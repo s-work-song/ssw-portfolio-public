@@ -464,10 +464,6 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
   .footerAction .listButton {
     width: 100%;
   }
-
-  .bodyParagraph {
-    word-break: normal;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

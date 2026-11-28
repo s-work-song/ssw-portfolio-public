@@ -198,6 +198,9 @@ body {
   color: var(--text, #eef0f6);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* 한글도 글자 사이가 아니라 공백에서 줄을 바꾼다. 공백 없는 긴 낱말(URL 등)만 칸 끝에서 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   transition: background 0.3s ease, color 0.3s ease, padding-right 0.22s ease;
 }
 
@@ -921,7 +924,7 @@ input, select, textarea, button {
   margin-top: 10px;
   width: fit-content;
   max-width: 85%;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 .chat-msg.user {
   background: var(--accent);
