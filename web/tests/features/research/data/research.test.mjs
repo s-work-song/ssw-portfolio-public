@@ -260,7 +260,7 @@ test('SIMD 카드의 기록 깨기는 접힌 채 두고 소개 페이지와 최�
     assert.doesNotMatch(track1Code, /\bunsafe\b|\bfixed\s*\(|\b(?:byte|sbyte|short|int|long|void)\*/u, file);
   }
   // 소개 페이지·성능 최적화 미리보기·최적화 탭의 주의점 카드에는 드러내지 않는다.
-  const overview = renderSitePage('app/about-me/page.tsx', { pathname: '/about-me' }).html;
+  const overview = (await renderSitePage('app/about-me/page.tsx', { pathname: '/about-me' })).html;
   const preview = renderResearchPart('features/research/ui/OptimizationPreview.tsx').html;
   const optimization = renderResearchPanels('optimization').html;
   const caution = optimization.slice(optimization.indexOf('id="research-optimization-caution"'));

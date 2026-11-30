@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { ACCENTS, DEFAULT_ACCENT } from '../../src/features/settings/state/accentPalette.ts';
 import { ACCENTS as ACCENT_KEYS } from '../../src/features/portfolio-tools/settings.ts';
+import { renderSitePage } from '../support/recordedRender.mjs';
 
 const css = await readFile(new URL('../../src/app/globals.css', import.meta.url), 'utf8');
 function tokens(selector) {
@@ -76,19 +77,20 @@ test('반전 이동 버튼은 강조색 글자 규칙에서 제외하고 라이�
   const darkHover = css.match(/:root\[data-theme='dark'\] \.hover-btn-primary:hover\s*\{([^}]+)\}/)?.[1];
   assert.ok(darkHover);
   assert.doesNotMatch(darkHover, /color:/);
-  for (const path of [
-    '../../src/app/about-me/page.tsx',
-    '../../src/app/about-me/resume/page.tsx',
-    '../../src/app/about-me/cover-letter/page.tsx',
-    '../../src/app/about-me/log/page.tsx',
-    '../../src/features/research/ui/ResearchViewer.tsx',
+  // 페이지 끝의 다음 장 이동 단추는 페이지마다 하나이고, 라이트에서는 글자색 바탕에 배경색 글자로 반전한다.
+  for (const [entry, pathname] of [
+    ['app/about-me/page.tsx', '/about-me'],
+    ['app/about-me/resume/page.tsx', '/about-me/resume'],
+    ['app/about-me/cover-letter/page.tsx', '/about-me/cover-letter'],
+    ['app/about-me/log/page.tsx', '/about-me/log'],
+    ['features/research/ui/ResearchViewer.tsx', '/about-me/research'],
   ]) {
-    const source = await readFile(new URL(path, import.meta.url), 'utf8');
-    const styles = source.match(/className="hover-btn-primary hover-btn-inverse" style=\{\{([\s\S]*?)\}\}/)?.[1];
-    assert.ok(styles, path);
-    assert.match(styles, /background: 'var\(--text\)'/);
-    assert.match(styles, /color: 'var\(--bg\)'/);
-    assert.equal((source.match(/hover-btn-inverse/g) ?? []).length, 1, path);
+    const page = await renderSitePage(entry, { pathname });
+    const inverse = page.filter(({ props }) => typeof props?.className === 'string' && props.className.split(' ').includes('hover-btn-inverse'));
+    assert.equal(inverse.length, 1, entry);
+    assert.equal(inverse[0].props.className, 'hover-btn-primary hover-btn-inverse', entry);
+    assert.equal(inverse[0].props.style.background, 'var(--text)', entry);
+    assert.equal(inverse[0].props.style.color, 'var(--bg)', entry);
   }
   for (const selector of [':root', "[data-theme='dark']"]) {
     const theme = tokens(selector);

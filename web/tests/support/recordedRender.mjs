@@ -61,21 +61,39 @@ export const swiperStubs = {
   'swiper/modules': new Proxy({}, { get: (_, name) => (typeof name === 'string' ? { name } : undefined) }),
 };
 
+// Radix 부품도 같은 까닭으로 받은 값을 남기고 자식만 그리는 틀로 둔다(asChild 부품은 자식이 곧 DOM이다).
+const passThrough = (name) => Object.defineProperty(({ children }) => children ?? null, 'name', { value: name });
+const radixStubs = {
+  '@radix-ui/react-tabs': { Root: passThrough('TabsRoot'), List: passThrough('TabsList'), Trigger: passThrough('TabsTrigger'), Content: passThrough('TabsContent') },
+};
+
 /**
  * 사이트 페이지(src 기준 경로, 예: 'app/about-me/page.tsx')를 서버 렌더한다. 채팅·테마·경로는 빈 값으로,
- * next 모듈과 Swiper는 위 틀로 대신한다. 페이지가 보여 주는 글과 구조만 볼 때 쓴다.
+ * next 모듈·Swiper·Radix는 위 틀로, 기록 목록 조회는 빈 목록으로 대신한다. 페이지가 보여 주는 글과 구조만
+ * 볼 때 쓴다. 서버 컴포넌트(async 페이지)도 그리므로 늘 Promise를 돌려준다.
  */
-export function renderSitePage(entry, { pathname = '/' } = {}) {
+export async function renderSitePage(entry, { pathname = '/', props = {} } = {}) {
   const inert = () => new Proxy({}, { get: () => () => undefined });
   const themeModule = loadTsxModule('features/settings/state/ThemeContext.tsx');
   const page = loadTsxModule(entry, { stubs: {
     ...nextStubs,
     ...swiperStubs,
+    ...radixStubs,
     'react/jsx-runtime': recordingRuntime,
-    'next/navigation': { usePathname: () => pathname, useRouter: inert },
+    'next/navigation': { usePathname: () => pathname, useRouter: inert, useSearchParams: () => new URLSearchParams() },
     '@/features/chat': { AskAiButton: () => null, useChat: inert },
+    'features/logs/api/logStatic': { loadStaticLogList: async () => null, loadStaticLogDetail: async () => null },
     'features/settings/state/ThemeContext': { ...themeModule,
       useTheme: () => new Proxy({ motion: 'off', mode: 'light', pageTransition: 'none' }, { get: (target, key) => (key in target ? target[key] : () => undefined) }) },
-  } });
-  return renderRecorded(page.default);
+  } }).default;
+  recorded = [];
+  try {
+    // 서버 컴포넌트는 먼저 불러 요소 트리를 받고, 그 트리를 그린다.
+    const tree = page.constructor.name === 'AsyncFunction' ? await page(props) : React.createElement(page, props);
+    const html = renderToStaticMarkup(tree);
+    const elements = recorded;
+    return { html, elements, find: (predicate) => elements.find(predicate), filter: (predicate) => elements.filter(predicate) };
+  } finally {
+    recorded = null;
+  }
 }
