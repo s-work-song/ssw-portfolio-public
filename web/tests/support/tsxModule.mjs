@@ -13,7 +13,8 @@ const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
  * 않고 모듈을 실행하므로, 테스트는 렌더 결과(DOM)와 동작만 본다.
  *
  * stubs는 import 문자열 또는 src 기준 경로(확장자 없이, 예: 'features/chat/state/ChatContext')를
- * 열쇠로 그 모듈 대신 쓸 값을 준다. CSS 모듈은 클래스 이름을 그대로 돌려주는 객체가 된다.
+ * 열쇠로 그 모듈 대신 쓸 값을 준다. CSS 모듈은 클래스 이름을 그대로 돌려주는 객체가 되고, 패키지
+ * 스타일시트('swiper/css' 등)도 같은 객체로 대신한다.
  */
 export function loadTsxModule(entry, { stubs = {} } = {}) {
   const cache = new Map();
@@ -50,7 +51,10 @@ export function loadTsxModule(entry, { stubs = {} } = {}) {
         if (!target) throw new Error(`${specifier}를 ${file}에서 찾지 못했습니다.`);
         return load(target);
       }
-      return createRequire(file)(specifier);
+      const packageRequire = createRequire(file);
+      // 'swiper/css'처럼 패키지 경로로 부르는 스타일시트도 CSS 모듈과 같이 빈 값으로 둔다.
+      if (packageRequire.resolve(specifier).endsWith('.css')) return cssModule;
+      return packageRequire(specifier);
     };
     new Function('require', 'module', 'exports', compiled)(localRequire, loaded, loaded.exports);
     return loaded.exports;
