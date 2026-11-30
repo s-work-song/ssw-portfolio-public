@@ -79,8 +79,9 @@ const radixStubs = {
 /**
  * 사이트 모듈(src 기준 경로)을 화면 검사용 틀과 함께 불러온다. 채팅·테마·경로는 빈 값으로, next 모듈·Swiper·Radix는
  * 위 틀로, 기록 목록 조회는 빈 목록으로 대신한다. react를 주면 그 모듈들이 그 React(상태 초깃값을 바꾼 것 등)를 쓴다.
+ * stubs를 주면 그 모듈(src 기준 경로나 import 문자열)을 주어진 값으로 대신한다(무거운 하위 그림을 기록용 틀로 바꿀 때).
  */
-export function loadSiteModule(entry, { pathname = '/', motion = 'off', react } = {}) {
+export function loadSiteModule(entry, { pathname = '/', motion = 'off', react, stubs = {} } = {}) {
   const inert = () => new Proxy({}, { get: () => () => undefined });
   const themeModule = loadTsxModule('features/settings/state/ThemeContext.tsx');
   return loadTsxModule(entry, { stubs: {
@@ -94,6 +95,7 @@ export function loadSiteModule(entry, { pathname = '/', motion = 'off', react } 
     'features/logs/api/logStatic': { loadStaticLogList: async () => null, loadStaticLogDetail: async () => null },
     'features/settings/state/ThemeContext': { ...themeModule,
       useTheme: () => new Proxy({ motion, mode: 'light', pageTransition: 'none' }, { get: (target, key) => (key in target ? target[key] : () => undefined) }) },
+    ...stubs,
   } });
 }
 

@@ -4,7 +4,6 @@ import Image from 'next/image';
 import {
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -22,6 +21,9 @@ import { useMediaSwiperSpeed } from './useMediaSwiperMotion';
 import ZoomableImage from './ZoomableImage';
 import { FILL_IMAGE_FRAME_STYLE } from './fillImageFrame';
 import { syncArchiveVideoPlayback } from './archiveVideoPlayback';
+import MediaDialog from './MediaDialog';
+import { mediaDialogOutsideCloseAllowed } from './mediaDialogPolicy';
+import { useSwiperPinchGuard } from './useSwiperPinchGuard';
 import styles from './ArchiveVideoGallery.module.css';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -45,21 +47,17 @@ export default function ArchiveVideoGallery({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [hasOpened, setHasOpened] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const swiperRef = useRef<SwiperInstance | null>(null);
   const activeIndexRef = useRef(0);
   const isOpenRef = useRef(false);
   const dragMoved = useRef(false);
-  const activeTouchPointers = useRef(new Set<number>());
-  const pinchActive = useRef(false);
   const suppressOverlayClose = useRef(false);
   const suppressOverlayCloseTimer = useRef<number | null>(null);
-  const pinchReleaseFrame = useRef<number | null>(null);
+  const lastDragFinishedAt = useRef<number | null>(null);
   const videoElements = useRef(new Map<string, HTMLVideoElement>());
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const titleId = useId();
   const speed = useMediaSwiperSpeed();
   const mediaItems = useMemo<ArchiveMediaItem[]>(() => [
     ...images.map((image) => ({ kind: 'image' as const, ...image })),
@@ -81,27 +79,42 @@ export default function ArchiveVideoGallery({
 
   const suppressOverlayCloseBriefly = useCallback(() => {
     blockAccidentalClicks();
+    lastDragFinishedAt.current = window.performance.now();
     suppressOverlayCloseTimer.current = window.setTimeout(() => {
       suppressOverlayClose.current = false;
       suppressOverlayCloseTimer.current = null;
     }, 500);
   }, [blockAccidentalClicks]);
 
+  // 사진의 핀치·경계 스와이프는 공통 이미지 뷰어가 단독으로 처리한다.
+  const pinch = useSwiperPinchGuard({
+    swipers: () => [swiperRef.current],
+    ignoreTarget: (target) => Boolean(target.closest('[data-image-zoom-root]')),
+    onLock: () => {
+      dragMoved.current = false;
+      setIsDragging(false);
+      blockAccidentalClicks();
+    },
+    onRelease: suppressOverlayCloseBriefly,
+    restore: (swiper) => {
+      swiper.slideTo(activeIndexRef.current, 0);
+      swiper.allowTouchMove = isOpenRef.current && mediaItems.length > 1 && mediaItems[activeIndexRef.current]?.kind === 'video';
+    },
+  });
+  const resetPinch = pinch.reset;
+
+  // 닫으면 보기 전체를 내린다. 다시 열면 누른 항목에서 시작하고, 영상은 내려가면서 멈춘다.
   const closeViewer = useCallback(() => {
     isOpenRef.current = false;
     setIsOpen(false);
     dragMoved.current = false;
     setIsDragging(false);
-    activeTouchPointers.current.clear();
-    pinchActive.current = false;
+    resetPinch();
     suppressOverlayClose.current = false;
+    lastDragFinishedAt.current = null;
     if (suppressOverlayCloseTimer.current !== null) {
       window.clearTimeout(suppressOverlayCloseTimer.current);
       suppressOverlayCloseTimer.current = null;
-    }
-    if (pinchReleaseFrame.current !== null) {
-      window.cancelAnimationFrame(pinchReleaseFrame.current);
-      pinchReleaseFrame.current = null;
     }
     const swiper = swiperRef.current;
     if (swiper && !swiper.destroyed) {
@@ -109,8 +122,7 @@ export default function ArchiveVideoGallery({
       swiper.allowSlideNext = true;
       swiper.allowSlidePrev = true;
     }
-    window.requestAnimationFrame(() => lastTriggerRef.current?.focus());
-  }, []);
+  }, [resetPinch]);
 
   const openViewer = (
     index: number,
@@ -120,20 +132,18 @@ export default function ArchiveVideoGallery({
     activeIndexRef.current = index;
     isOpenRef.current = true;
     setActiveIndex(index);
-    setHasOpened(true);
     setIsOpen(true);
   };
 
   const moveViewer = (direction: -1 | 1) => {
     const swiper = swiperRef.current;
-    if (!swiper || swiper.destroyed || swiper.animating || pinchActive.current) return;
+    if (!swiper || swiper.destroyed || swiper.animating || pinch.isLocked()) return;
     if (direction === -1) swiper.slidePrev();
     else swiper.slideNext();
   };
 
   const handlePointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
     const target = event.target instanceof Element ? event.target : null;
-    // 사진의 핀치·경계 스와이프는 공통 이미지 뷰어가 단독으로 처리한다.
     if (target?.closest('[data-image-zoom-root]')) return;
     const video = target?.closest('video');
     if (video) {
@@ -146,44 +156,7 @@ export default function ArchiveVideoGallery({
         swiperRef.current.allowTouchMove = false;
       }
     }
-    if (event.pointerType !== 'touch') return;
-    activeTouchPointers.current.add(event.pointerId);
-    if (activeTouchPointers.current.size > 1) {
-      pinchActive.current = true;
-      dragMoved.current = false;
-      setIsDragging(false);
-      blockAccidentalClicks();
-      const swiper = swiperRef.current;
-      if (swiper && !swiper.destroyed) {
-        // 이미 시작된 스와이프도 핀치 종료 시 다른 슬라이드로 넘어가지 않게 한다.
-        swiper.allowTouchMove = false;
-        swiper.allowSlideNext = false;
-        swiper.allowSlidePrev = false;
-      }
-    }
-  };
-
-  const handlePointerEndCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.target instanceof Element && event.target.closest('[data-image-zoom-root]')) return;
-    if (event.pointerType !== 'touch') return;
-    activeTouchPointers.current.delete(event.pointerId);
-    if (activeTouchPointers.current.size === 0 && pinchActive.current) {
-      suppressOverlayCloseBriefly();
-      if (pinchReleaseFrame.current !== null) {
-        window.cancelAnimationFrame(pinchReleaseFrame.current);
-      }
-      // Swiper가 현재 pointerup을 처리한 다음 이동 잠금을 해제한다.
-      pinchReleaseFrame.current = window.requestAnimationFrame(() => {
-        pinchReleaseFrame.current = null;
-        pinchActive.current = false;
-        const swiper = swiperRef.current;
-        if (!swiper || swiper.destroyed) return;
-        swiper.allowSlideNext = true;
-        swiper.allowSlidePrev = true;
-        swiper.slideTo(activeIndexRef.current, 0);
-        swiper.allowTouchMove = isOpenRef.current && mediaItems.length > 1 && mediaItems[activeIndexRef.current]?.kind === 'video';
-      });
-    }
+    pinch.handlers.onPointerDownCapture(event);
   };
 
   const handleSwiperTouchStart = (
@@ -199,15 +172,10 @@ export default function ArchiveVideoGallery({
     dragMoved.current = false;
     swiper.allowTouchMove = isOpenRef.current
       && mediaItems.length > 1
-      && !pinchActive.current
+      && !pinch.isLocked()
       && mediaItems[activeIndexRef.current]?.kind === 'video'
       && !target?.closest('button')
       && !isVideoControlArea;
-  };
-
-  const handleOverlayClick = () => {
-    if (suppressOverlayClose.current) return;
-    closeViewer();
   };
 
   useEffect(() => {
@@ -215,7 +183,7 @@ export default function ArchiveVideoGallery({
     const frame = window.requestAnimationFrame(() => {
       const swiper = swiperRef.current;
       if (!swiper || swiper.destroyed) return;
-      // 첫 오픈 뒤 숨겨서 보관한 Swiper도 재오픈한 실제 크기로 갱신한다.
+      // 열린 크기로 Swiper를 갱신하고 누른 항목에 맞춘다.
       const requestedIndex = activeIndexRef.current;
       swiper.update();
       swiper.slideTo(requestedIndex, 0);
@@ -228,33 +196,17 @@ export default function ArchiveVideoGallery({
     if (suppressOverlayCloseTimer.current !== null) {
       window.clearTimeout(suppressOverlayCloseTimer.current);
     }
-    if (pinchReleaseFrame.current !== null) {
-      window.cancelAnimationFrame(pinchReleaseFrame.current);
-    }
   }, []);
 
   useEffect(() => {
     syncArchiveVideoPlayback(mediaItems, videoElements.current, { isOpen, activeIndex });
-  }, [activeIndex, isOpen, mediaItems]);
-
-  useEffect(() => {
     if (!isOpen) return;
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      closeViewer();
-    };
-
-    document.body.classList.add(styles.bodyLocked);
-    window.addEventListener('keydown', closeOnEscape);
-    window.requestAnimationFrame(() => closeButtonRef.current?.focus());
-
-    return () => {
-      document.body.classList.remove(styles.bodyLocked);
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [closeViewer, isOpen]);
+    // 대화창은 포털이라 연 직후의 커밋보다 한 박자 늦게 영상이 붙는다. 다음 프레임에 한 번 더 맞춘다.
+    const frame = window.requestAnimationFrame(() => {
+      syncArchiveVideoPlayback(mediaItems, videoElements.current, { isOpen, activeIndex });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeIndex, isOpen, mediaItems]);
 
   return (
     <>
@@ -266,6 +218,7 @@ export default function ArchiveVideoGallery({
                 className={styles.posterButton}
                 style={FILL_IMAGE_FRAME_STYLE}
                 onClick={(event) => openViewer(index, event)}
+                aria-haspopup="dialog"
                 aria-label={media.kind === 'video'
                   ? `${media.title} 크게 보기 및 재생`
                   : `${media.alt} 크게 보기`}
@@ -295,28 +248,26 @@ export default function ArchiveVideoGallery({
           ))}
       </div>
 
-      {hasOpened && activeMedia && (
-        <div
-          className={styles.overlay}
-          role="presentation"
-          hidden={!isOpen}
-          onClick={handleOverlayClick}
-          onPointerUpCapture={handlePointerEndCapture}
-          onPointerCancelCapture={handlePointerEndCapture}
+      {isOpen && activeMedia && (
+        <MediaDialog
+          open={isOpen}
+          onOpenChange={(open) => { if (!open) closeViewer(); }}
+          title={activeMedia.kind === 'video' ? activeMedia.title : projectTitle}
+          overlayClassName={styles.overlay}
+          contentClassName={`${styles.dialog} ${activeMedia.kind === 'image' ? styles.imageDialog : ''}`}
+          initialFocusRef={closeButtonRef}
+          returnFocus={() => lastTriggerRef.current}
+          // 드래그·핀치 직후의 바깥 누름은 닫기로 보지 않는다.
+          canCloseFromOutside={() => !suppressOverlayClose.current && mediaDialogOutsideCloseAllowed(
+            pinch.isLocked(), lastDragFinishedAt.current, window.performance.now(),
+          )}
         >
-          <section
-            className={`${styles.dialog} ${activeMedia.kind === 'image' ? styles.imageDialog : ''}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            onClick={(event) => event.stopPropagation()}
-          >
             <header className={styles.header}>
               <div>
                 <span className={styles.eyebrow}>
                   {activeMedia.kind === 'video' ? 'VIDEO ARCHIVE' : 'IMAGE ARCHIVE'}
                 </span>
-                <h2 id={titleId}>
+                <h2>
                   {activeMedia.kind === 'video' ? activeMedia.title : projectTitle}
                 </h2>
                 <p>{activeMedia.caption}</p>
@@ -332,6 +283,8 @@ export default function ArchiveVideoGallery({
             <div
               className={`${styles.mediaViewport} ${isDragging ? styles.dragging : ''} ${activeMedia.kind === 'video' ? styles.videoViewport : styles.imageViewport}`}
               onPointerDownCapture={handlePointerDownCapture}
+              onPointerUpCapture={pinch.handlers.onPointerUpCapture}
+              onPointerCancelCapture={pinch.handlers.onPointerCancelCapture}
               onDragStart={(event) => event.preventDefault()}
             >
               <Swiper
@@ -358,20 +311,20 @@ export default function ArchiveVideoGallery({
                 aria-label={`${projectTitle} 미디어`}
                 onSwiper={(swiper) => { swiperRef.current = swiper; }}
                 onSlideChange={(swiper) => {
-                  if (pinchActive.current) return;
+                  if (pinch.isLocked()) return;
                   activeIndexRef.current = swiper.realIndex;
                   swiper.allowTouchMove = isOpenRef.current && mediaItems.length > 1 && mediaItems[swiper.realIndex]?.kind === 'video';
                   setActiveIndex(swiper.realIndex);
                 }}
                 onTouchStart={handleSwiperTouchStart}
                 onSliderFirstMove={(swiper) => {
-                  if (!swiper.allowTouchMove || pinchActive.current) return;
+                  if (!swiper.allowTouchMove || pinch.isLocked()) return;
                   dragMoved.current = true;
                   blockAccidentalClicks();
                   setIsDragging(true);
                 }}
                 onTouchEnd={(swiper) => {
-                  if (pinchActive.current) swiper.slideTo(activeIndexRef.current, 0);
+                  if (pinch.isLocked()) swiper.slideTo(activeIndexRef.current, 0);
                   if (dragMoved.current) suppressOverlayCloseBriefly();
                   dragMoved.current = false;
                   setIsDragging(false);
@@ -409,7 +362,7 @@ export default function ArchiveVideoGallery({
                         <source src={`${basePath}${media.src}`} type="video/mp4" />
                         브라우저에서 MP4 영상을 재생할 수 없습니다.
                       </video>
-                    ) : isOpen && index === activeIndex ? (
+                    ) : index === activeIndex ? (
                       <ZoomableImage key={media.src} src={`${basePath}${media.src}`} alt={media.alt}
                         onNavigate={mediaItems.length > 1 ? moveViewer : undefined} onDragEnd={suppressOverlayCloseBriefly} />
                     ) : (
@@ -456,8 +409,7 @@ export default function ArchiveVideoGallery({
                 </>
               )}
             </div>
-          </section>
-        </div>
+        </MediaDialog>
       )}
     </>
   );

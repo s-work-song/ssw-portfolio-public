@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { A11y } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperInstance } from 'swiper';
@@ -12,6 +12,7 @@ import MediaDialog from '../../../components/media/MediaDialog';
 import ZoomableImage from '../../../components/media/ZoomableImage';
 import { mediaDialogOutsideCloseAllowed } from '../../../components/media/mediaDialogPolicy';
 import { FILL_IMAGE_FRAME_STYLE } from '../../../components/media/fillImageFrame';
+import { useSwiperPinchGuard } from '../../../components/media/useSwiperPinchGuard';
 import styles from './ProjectMediaCarousel.module.css';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -52,78 +53,48 @@ export default function ProjectMediaCarousel({
   const expandedSwiperRef = useRef<SwiperInstance | null>(null);
   const slideButtonRefs = useRef(new Map<number, HTMLButtonElement>());
   const lightboxCloseRef = useRef<HTMLButtonElement | null>(null);
-  const touchPointers = useRef(new Set<number>());
-  const pinchLocked = useRef(false);
-  const unlockFrame = useRef<number | null>(null);
   const lastDragFinishedAt = useRef<number | null>(null);
   const speed = useMediaSwiperSpeed();
   const { images } = gallery;
   const hasMultipleImages = images.length > 1;
   const recordImageDragEnd = useCallback(() => { lastDragFinishedAt.current = window.performance.now(); }, []);
 
+  // 두 손가락 제스처는 브라우저 확대에 맡긴다. 이동 거리/인덱스 계산은 Swiper가 담당한다.
+  const pinch = useSwiperPinchGuard({
+    swipers: () => [inlineSwiperRef.current, expandedSwiperRef.current],
+    restore: (swiper) => {
+      swiper.allowTouchMove = hasMultipleImages && swiper === inlineSwiperRef.current;
+      if (hasMultipleImages) swiper.slideToLoop(activeIndexRef.current, 0, false);
+    },
+    onRelease: () => { lastDragFinishedAt.current = window.performance.now(); },
+  });
+  const resetPinch = pinch.reset;
+
   const resetGesture = useCallback(() => {
-    touchPointers.current.clear();
-    pinchLocked.current = false;
-    if (unlockFrame.current !== null) {
-      window.cancelAnimationFrame(unlockFrame.current);
-      unlockFrame.current = null;
-    }
+    resetPinch();
     [inlineSwiperRef.current, expandedSwiperRef.current].forEach((swiper) => {
       if (!swiper || swiper.destroyed) return;
       swiper.allowTouchMove = hasMultipleImages && swiper === inlineSwiperRef.current;
       swiper.allowSlideNext = true;
       swiper.allowSlidePrev = true;
     });
-  }, [hasMultipleImages]);
+  }, [hasMultipleImages, resetPinch]);
   const closeExpandedView = useCallback(() => {
     resetGesture();
     isExpandedRef.current = false;
     setIsExpanded(false);
   }, [resetGesture]);
 
-  useEffect(() => () => {
-    if (unlockFrame.current !== null) window.cancelAnimationFrame(unlockFrame.current);
-  }, []);
-
   const liveSwipers = () => [inlineSwiperRef.current, expandedSwiperRef.current]
     .filter((swiper): swiper is SwiperInstance => Boolean(swiper && !swiper.destroyed));
 
-  // 두 손가락 제스처는 브라우저 확대에 맡긴다. 이동 거리/인덱스 계산은 Swiper가 담당한다.
-  const capturePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'touch') return;
-    touchPointers.current.add(event.pointerId);
-    if (touchPointers.current.size < 2) return;
-    if (unlockFrame.current !== null) window.cancelAnimationFrame(unlockFrame.current);
-    pinchLocked.current = true;
-    liveSwipers().forEach((swiper) => {
-      swiper.allowTouchMove = false;
-      swiper.allowSlideNext = false;
-      swiper.allowSlidePrev = false;
-    });
-  };
-  const capturePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
-    touchPointers.current.delete(event.pointerId);
-    if (!pinchLocked.current || touchPointers.current.size > 0) return;
-    lastDragFinishedAt.current = window.performance.now();
-    // Swiper의 document pointerup 처리가 끝난 뒤 잠금을 해제한다.
-    unlockFrame.current = window.requestAnimationFrame(() => {
-      liveSwipers().forEach((swiper) => {
-        swiper.allowTouchMove = hasMultipleImages && swiper === inlineSwiperRef.current;
-        swiper.allowSlideNext = true;
-        swiper.allowSlidePrev = true;
-        if (hasMultipleImages) swiper.slideToLoop(activeIndexRef.current, 0, false);
-      });
-      pinchLocked.current = false;
-      unlockFrame.current = null;
-    });
-  };
   const recordDragEnd = (swiper: SwiperInstance) => {
-    if (!swiper.allowClick || pinchLocked.current) {
+    if (!swiper.allowClick || pinch.isLocked()) {
       lastDragFinishedAt.current = window.performance.now();
     }
   };
   const acceptSlide = (swiper: SwiperInstance) => {
-    if (!swiper.initialized || pinchLocked.current) return;
+    if (!swiper.initialized || pinch.isLocked()) return;
     // slideToLoop는 RAF 뒤 slideChange를 발생시킨다. 동기화 대상의 echo는 수락하지 않는다.
     const authoritativeSwiper = isExpandedRef.current ? expandedSwiperRef.current : inlineSwiperRef.current;
     if (swiper !== authoritativeSwiper) return;
@@ -149,17 +120,17 @@ export default function ProjectMediaCarousel({
   const visibleSwiper = () => isExpanded ? expandedSwiperRef.current : inlineSwiperRef.current;
   const move = (direction: -1 | 1) => {
     const swiper = visibleSwiper();
-    if (!hasMultipleImages || !swiper || swiper.destroyed || swiper.animating || pinchLocked.current) return;
+    if (!hasMultipleImages || !swiper || swiper.destroyed || swiper.animating || pinch.isLocked()) return;
     if (direction === 1) swiper.slideNext();
     else swiper.slidePrev();
   };
   const selectSlide = (index: number) => {
     const swiper = visibleSwiper();
-    if (!swiper || swiper.destroyed || swiper.animating || pinchLocked.current) return;
+    if (!swiper || swiper.destroyed || swiper.animating || pinch.isLocked()) return;
     if (mediaSlideIndex(index, images.length) !== null) swiper.slideToLoop(index);
   };
   const openExpandedView = () => {
-    if (pinchLocked.current || (lastDragFinishedAt.current !== null
+    if (pinch.isLocked() || (lastDragFinishedAt.current !== null
       && window.performance.now() - lastDragFinishedAt.current < 250)) return;
     isExpandedRef.current = true;
     setIsExpanded(true);
@@ -205,8 +176,7 @@ export default function ProjectMediaCarousel({
         aria-roledescription="carousel" aria-label={`${projectTitle} 이미지`}>
         <div className={`${styles.frame} ${hasMultipleImages ? styles.interactiveFrame : ''}`}
           style={frameAspectRatio ? { aspectRatio: frameAspectRatio } : undefined}
-          onPointerDownCapture={capturePointerDown} onPointerUpCapture={capturePointerEnd}
-          onPointerCancelCapture={capturePointerEnd}>
+          {...pinch.handlers}>
           <Swiper {...swiperProps} className={styles.swiper}
             onSwiper={(swiper) => { inlineSwiperRef.current = swiper; }}>
             {images.map((image, index) => (
@@ -261,7 +231,7 @@ export default function ProjectMediaCarousel({
           initialFocusRef={lightboxCloseRef}
           returnFocus={() => slideButtonRefs.current.get(activeIndexRef.current)}
           canCloseFromOutside={() => mediaDialogOutsideCloseAllowed(
-            pinchLocked.current, lastDragFinishedAt.current, window.performance.now(),
+            pinch.isLocked(), lastDragFinishedAt.current, window.performance.now(),
           )}>
             <button ref={lightboxCloseRef} type="button" className={styles.lightboxClose}
               onClick={closeExpandedView} aria-label="크게 보기 닫기" />

@@ -117,16 +117,36 @@ test('사진 캐러셀은 소수점 폭에서 이웃 사진이 비치지 않도�
   assert.doesNotMatch(css, /swiperSlide[^}]*visibility: hidden/s, '전환 중 이전·다음 사진은 함께 이동해야 한다');
 });
 
-test('아카이브는 비순환 경계·기본 영상 컨트롤·hidden 재오픈·pause 계약을 유지한다', () => {
+test('아카이브는 공통 미디어 대화창·비순환 경계·기본 영상 컨트롤·누른 위치 재오픈·pause 계약을 유지한다', (t) => {
   const props = { videos: VIDEOS, images: [], projectTitle: '작품' };
-  // 한 번도 열지 않았으면 보기를 그리지 않는다. 연 뒤에는 hidden으로 숨겼다 다시 연다.
-  assert.equal(renderArchive(props).filter(({ type }) => type === Swiper).length, 0);
+  // 열지 않았으면 보기를 그리지 않고, 열면 공통 미디어 대화창 안에 누른 항목부터 그린다.
+  const closed = renderArchive(props);
+  assert.equal(closed.filter(({ type }) => type === Swiper).length, 0);
+  assert.equal(closed.filter(componentNamed('MediaDialog')).length, 0);
+  assert.deepEqual(closed.filter(({ type, props: button }) => type === 'button' && button['aria-haspopup'] === 'dialog').length, VIDEOS.length);
   const opened = renderArchive(props, { opened: true });
+  const dialog = opened.find(componentNamed('MediaDialog'));
+  assert.equal(dialog.props.open, true);
+  assert.equal(dialog.props.title, VIDEOS[0].title);
+  assert.equal(typeof dialog.props.initialFocusRef, 'object');
+  assert.equal(typeof dialog.props.returnFocus, 'function');
   const swiper = opened.find(({ type }) => type === Swiper);
+  assert.equal(swiper.props.initialSlide, 0);
   assert.equal(swiper.props.loop, false);
   assert.equal(swiper.props.rewind, false);
   assert.equal(swiper.props.noSwipingSelector, 'button, [data-swiper-native-controls], [data-image-zoom-root]');
-  assert.equal(opened.find(({ props: overlay }) => overlay.role === 'presentation').props.hidden, false);
+  // 바깥 누름은 평소엔 닫고, 두 손가락 핀치 중에는 닫지 않는다.
+  const oldWindow = globalThis.window;
+  const oldElement = globalThis.Element;
+  t.after(() => { globalThis.window = oldWindow; globalThis.Element = oldElement; });
+  globalThis.Element = class {};
+  globalThis.window = { performance: { now: () => 10_000 }, cancelAnimationFrame() {}, requestAnimationFrame: () => 1, setTimeout: () => 0, clearTimeout() {} };
+  assert.equal(dialog.props.canCloseFromOutside(), true);
+  const viewport = opened.filter(({ props: element }) => typeof element.onPointerDownCapture === 'function').at(-1);
+  const touch = (pointerId) => ({ pointerType: 'touch', pointerId, clientX: 0, clientY: 0, target: {} });
+  viewport.props.onPointerDownCapture(touch(1));
+  viewport.props.onPointerDownCapture(touch(2));
+  assert.equal(dialog.props.canCloseFromOutside(), false);
   const previous = opened.find(({ type, props: button }) => type === 'button' && /이전/u.test(button['aria-label'] ?? ''));
   const next = opened.find(({ type, props: button }) => type === 'button' && /다음/u.test(button['aria-label'] ?? ''));
   assert.equal(previous.props.disabled, true);

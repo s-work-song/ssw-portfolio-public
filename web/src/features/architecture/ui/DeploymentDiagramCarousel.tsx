@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { A11y } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperInstance } from 'swiper';
@@ -10,6 +10,7 @@ import SharedInfrastructureDeploymentDiagram from '../diagrams/SharedInfrastruct
 import PortfolioDeploymentDiagram from '../diagrams/PortfolioDeploymentDiagram';
 import { mediaSlideIndex } from '../../../components/media/mediaSwiperPolicy';
 import { useMediaSwiperSpeed } from '../../../components/media/useMediaSwiperMotion';
+import { useSwiperPinchGuard } from '../../../components/media/useSwiperPinchGuard';
 import styles from './DeploymentDiagramCarousel.module.css';
 
 type DeploymentDiagram = {
@@ -37,9 +38,6 @@ export default function DeploymentDiagramCarousel({ diagrams }: { diagrams: read
   const activeIndexRef = useRef(0);
   const swiperRef = useRef<SwiperInstance | null>(null);
   const contentRefs = useRef(new Map<number, HTMLDivElement>());
-  const touchPointers = useRef(new Set<number>());
-  const pinchLocked = useRef(false);
-  const unlockFrame = useRef<number | null>(null);
   const speed = useMediaSwiperSpeed();
   const hasMultiple = diagrams.length > 1;
 
@@ -66,42 +64,17 @@ export default function DeploymentDiagramCarousel({ diagrams }: { diagrams: read
     };
   }, [activeIndex, diagrams.length, heldHeight]);
 
-  useEffect(() => () => {
-    if (unlockFrame.current !== null) window.cancelAnimationFrame(unlockFrame.current);
-  }, []);
-
-  const capturePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'touch') return;
-    touchPointers.current.add(event.pointerId);
-    if (touchPointers.current.size < 2) return;
-    if (unlockFrame.current !== null) window.cancelAnimationFrame(unlockFrame.current);
-    pinchLocked.current = true;
-    const swiper = swiperRef.current;
-    if (!swiper || swiper.destroyed) return;
-    swiper.allowTouchMove = false;
-    swiper.allowSlideNext = false;
-    swiper.allowSlidePrev = false;
-  };
-
-  const capturePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
-    touchPointers.current.delete(event.pointerId);
-    if (!pinchLocked.current || touchPointers.current.size > 0) return;
-    // Swiper의 document pointerup 처리가 끝난 뒤 원래 슬라이드로 복귀한다.
-    unlockFrame.current = window.requestAnimationFrame(() => {
-      const swiper = swiperRef.current;
-      if (swiper && !swiper.destroyed) {
-        swiper.allowTouchMove = hasMultiple;
-        swiper.allowSlideNext = true;
-        swiper.allowSlidePrev = true;
-        swiper.slideTo(activeIndexRef.current, 0, false);
-      }
-      pinchLocked.current = false;
-      unlockFrame.current = null;
-    });
-  };
+  // 두 손가락 핀치 중에는 넘기지 않고, 손을 모두 떼면 원래 그림으로 되돌린다.
+  const pinch = useSwiperPinchGuard({
+    swipers: () => [swiperRef.current],
+    restore: (swiper) => {
+      swiper.allowTouchMove = hasMultiple;
+      swiper.slideTo(activeIndexRef.current, 0, false);
+    },
+  });
 
   const acceptSlide = (swiper: SwiperInstance) => {
-    if (!swiper.initialized || pinchLocked.current) return;
+    if (!swiper.initialized || pinch.isLocked()) return;
     const nextIndex = mediaSlideIndex(swiper.realIndex, diagrams.length);
     if (nextIndex === null || nextIndex === activeIndexRef.current) return;
     const previousContent = contentRefs.current.get(activeIndexRef.current);
@@ -135,7 +108,7 @@ export default function DeploymentDiagramCarousel({ diagrams }: { diagrams: read
 
   const selectSlide = (index: number) => {
     const swiper = swiperRef.current;
-    if (!swiper || swiper.destroyed || swiper.animating || pinchLocked.current) return;
+    if (!swiper || swiper.destroyed || swiper.animating || pinch.isLocked()) return;
     if (mediaSlideIndex(index, diagrams.length) !== null) swiper.slideTo(index);
   };
 
@@ -183,8 +156,8 @@ export default function DeploymentDiagramCarousel({ diagrams }: { diagrams: read
           다음 <span aria-hidden="true">→</span>
         </button>
       </div>
-      <div className={styles.frame} data-deployment-height-held={heldHeight ?? undefined} onPointerDownCapture={capturePointerDown}
-        onPointerUpCapture={capturePointerEnd} onPointerCancelCapture={capturePointerEnd}>
+      <div className={styles.frame} data-deployment-height-held={heldHeight ?? undefined}
+        {...pinch.handlers}>
         <Swiper className={styles.swiper} modules={swiperModules} a11y={swiperA11y}
           slidesPerView={1} loop={false} autoHeight speed={speed} threshold={10}
           allowTouchMove={hasMultiple} touchStartPreventDefault={false}
