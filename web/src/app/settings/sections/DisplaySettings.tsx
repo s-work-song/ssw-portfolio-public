@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useTheme, ACCENTS, type Accent } from "../../../features/settings/state/ThemeContext";
 import { PAGE_TRANSITION_OPTIONS, THEME_MODE_OPTIONS, settingOptionLabels } from "../../../features/settings/state/settingOptions";
 import { ACCENTS as ACCENT_KEYS } from "../../../features/portfolio-tools/schema";
-import { SettingsRadioGroup, SettingsRadioItem } from "../../../features/settings/ui/SettingsRadioGroup";
+import { RadioGroup, RadioItem } from "../../../components/ui/RadioGroup";
 import { SettingsDescription, SettingsHeading, SettingsNote, SettingsSection } from "../../../features/settings/ui/SettingsSection";
 import { OptionCard } from "../../../features/settings/ui/OptionCard";
 import { SegmentGroup, SegmentItem } from "../../../features/settings/ui/Segmented";
@@ -121,7 +121,7 @@ export function PageTransitionSection() {
       <SettingsDescription id="page-transition-description" relaxed>
         소개 페이지의 탭을 이동할 때 본문이 바뀌는 방식을 정합니다. 기본값은 페이드입니다.
       </SettingsDescription>
-      <SettingsRadioGroup value={pageTransition}
+      <RadioGroup value={pageTransition}
         role="radiogroup"
         aria-labelledby="page-transition-title"
         aria-describedby="page-transition-description"
@@ -142,7 +142,7 @@ export function PageTransitionSection() {
             data-value={option.value}
           />
         ))}
-      </SettingsRadioGroup>
+      </RadioGroup>
       <SettingsNote>
         슬라이드는 다음 탭과 이전 탭의 방향을 구분하며, 모션을 끄면 선택값과 관계없이 즉시 전환됩니다.
       </SettingsNote>
@@ -169,11 +169,11 @@ export function AccentSection() {
         }
       />
       <SettingsDescription>버튼과 강조 요소에 쓰이는 색입니다.</SettingsDescription>
-      <SettingsRadioGroup value={accent} role="radiogroup" aria-label="포인트 컬러" className={styles.accentGroup}>
+      <RadioGroup value={accent} role="radiogroup" aria-label="포인트 컬러" className={styles.accentGroup}>
         {accentKeys.map((key) => {
           const meta = ACCENTS[key];
           return (
-            <SettingsRadioItem value={key}
+            <RadioItem value={key}
               key={key}
               onClick={() => setAccent(key)}
               aria-label={`${meta.label} (${meta.color.toUpperCase()})`}
@@ -189,10 +189,10 @@ export function AccentSection() {
               <svg className={`${selectionStyles.optCheck} ${styles.accentCheck}`} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
-            </SettingsRadioItem>
+            </RadioItem>
           );
         })}
-      </SettingsRadioGroup>
+      </RadioGroup>
     </SettingsSection>
   );
 }

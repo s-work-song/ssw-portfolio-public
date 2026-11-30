@@ -3,17 +3,17 @@
  *
  * 선택된 모양(바탕·테두리·체크 배지 보이기)은 React 상태가 아니라 쓰는 쪽이 넘기는
  * 선택 표시 클래스(className·checkClassName)가 그린다. aria-checked만 상태를 따른다.
- * 라디오 그룹의 키보드 이동은 감싸는 라디오 그룹(SettingsRadioGroup)이 맡는다.
+ * 라디오 그룹의 키보드 이동은 감싸는 라디오 그룹(RadioGroup)이 맡는다.
  */
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { SettingsRadioItem } from './SettingsRadioGroup';
+import { RadioItem } from '@/components/ui/RadioGroup';
 import styles from './OptionCard.module.css';
 
 function join(...names: (string | false | undefined)[]): string {
   return names.filter(Boolean).join(' ');
 }
 
-type OptionCardProps = Omit<ComponentPropsWithoutRef<typeof SettingsRadioItem>, 'children' | 'onClick' | 'role'> & {
+type OptionCardProps = Omit<ComponentPropsWithoutRef<typeof RadioItem>, 'children' | 'onClick' | 'role'> & {
   label: ReactNode;
   description: ReactNode;
   checked: boolean;
@@ -51,7 +51,7 @@ export function OptionCard({
     </span>
   );
   return (
-    <SettingsRadioItem
+    <RadioItem
       type="button"
       onClick={onSelect}
       role="radio"
@@ -71,6 +71,6 @@ export function OptionCard({
         </span>
       )}
       <span className={styles.description}>{description}</span>
-    </SettingsRadioItem>
+    </RadioItem>
   );
 }

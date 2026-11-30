@@ -22,9 +22,9 @@ const SKIPPED_PIECES = [
     reason: '실제 사진·영상 항목과 확대·대화 상자 상태가 있어야 해서 뺐다. 소개 화면의 아카이브·프로젝트 카드에서 쓴다.',
   },
   {
-    name: 'SettingsRadioGroup',
-    path: 'features/settings/ui',
-    reason: '설정 값과 묶인 선택 부품이다. 설정 화면에서 직접 본다.',
+    name: 'RadioGroup',
+    path: 'components/ui',
+    reason: '선택 값이 바깥 상태와 묶인 라디오 그룹이다. 설정 화면·연구 연표·배경음악 판 선택에서 직접 본다.',
   },
   {
     name: '채팅 위젯 · AskAiButton · 둘러보기',

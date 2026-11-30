@@ -12,7 +12,7 @@ import {
   useChatActions,
   useChatSettings,
 } from "../../../features/chat";
-import { SettingsRadioGroup, SettingsRadioItem } from "../../../features/settings/ui/SettingsRadioGroup";
+import { RadioGroup, RadioItem } from "../../../components/ui/RadioGroup";
 import { SettingsDescription, SettingsHeading, SettingsNote, SettingsSection } from "../../../features/settings/ui/SettingsSection";
 import { OptionCard } from "../../../features/settings/ui/OptionCard";
 import { SegmentGroup, SegmentItem } from "../../../features/settings/ui/Segmented";
@@ -124,7 +124,7 @@ export function StreamAnimationSection() {
         답변이 생성되며 도착하는 글자에 입히는 효과예요. PC와 모바일 모두에 적용됩니다.
       </SettingsDescription>
       <div>
-        <SettingsRadioGroup value={streamAnimation}
+        <RadioGroup value={streamAnimation}
           role="radiogroup"
           aria-label="응답 텍스트 애니메이션"
           aria-describedby="stream-animation-description"
@@ -146,7 +146,7 @@ export function StreamAnimationSection() {
               data-value={option.value}
             />
           ))}
-        </SettingsRadioGroup>
+        </RadioGroup>
         <div className={styles.streamPreview}>
           <div className={styles.streamPreviewHead}>
             <div>
@@ -174,7 +174,7 @@ export function StreamAnimationSection() {
               다시 재생
             </button>
           </div>
-          <SettingsRadioGroup value={String(streamPreviewSpeed)}
+          <RadioGroup value={String(streamPreviewSpeed)}
             role="radiogroup"
             aria-label="미리보기 재생 속도"
             className={styles.speedGroup}
@@ -183,7 +183,7 @@ export function StreamAnimationSection() {
               재생 속도
             </span>
             {STREAM_PREVIEW_SPEED_OPTIONS.map((option) => (
-              <SettingsRadioItem value={String(option.value)}
+              <RadioItem value={String(option.value)}
                 key={option.value}
                 type="button"
                 role="radio"
@@ -194,9 +194,9 @@ export function StreamAnimationSection() {
                 title={option.description}
               >
                 {option.label}
-              </SettingsRadioItem>
+              </RadioItem>
             ))}
-          </SettingsRadioGroup>
+          </RadioGroup>
           <div className={styles.bubbleRow}>
             <span aria-hidden="true" className={styles.bubbleAvatar}>
               챗봇

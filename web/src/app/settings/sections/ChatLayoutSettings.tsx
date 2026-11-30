@@ -19,7 +19,7 @@ import {
   chatFontSizePixels,
 } from "../../../features/settings/state/settingOptions";
 import { CHAT_DOCK_MIN_VIEWPORT_WIDTH } from "../../../features/portfolio-tools/schema";
-import { SettingsRadioGroup, SettingsRadioItem } from "../../../features/settings/ui/SettingsRadioGroup";
+import { RadioGroup, RadioItem } from "../../../components/ui/RadioGroup";
 import { SettingsDescription, SettingsHeading, SettingsNote, SettingsSection } from "../../../features/settings/ui/SettingsSection";
 import { SettingValue, optionClass, selectionStyles } from "./selection";
 import styles from "./sections.module.css";
@@ -37,14 +37,14 @@ export function ChatLayoutSection() {
       <SettingsDescription id="chat-layout-description" relaxed>
         넓은 PC 화면에서 채팅을 콘텐츠 위에 띄울지, IDE처럼 오른쪽 영역을 전용 패널로 사용할지 정합니다.
       </SettingsDescription>
-      <SettingsRadioGroup value={chatLayout}
+      <RadioGroup value={chatLayout}
         role="radiogroup"
         aria-labelledby="chat-layout-title"
         aria-describedby="chat-layout-description"
         className={styles.layoutGroup}
       >
         {CHAT_LAYOUT_OPTIONS.map((option) => (
-          <SettingsRadioItem value={option.value}
+          <RadioItem value={option.value}
             key={option.value}
             type="button"
             role="radio"
@@ -60,9 +60,9 @@ export function ChatLayoutSection() {
             <span className={styles.layoutDescription}>
               {option.description}
             </span>
-          </SettingsRadioItem>
+          </RadioItem>
         ))}
-      </SettingsRadioGroup>
+      </RadioGroup>
       {/* 오른쪽 고정 패널을 골랐을 때만 보인다. 여닫기는 CSS가 맡는다. */}
       <div className={`${selectionStyles.whenChatDock} ${styles.dockPanel}`}>
         <div className={styles.dockHead}>
@@ -122,14 +122,14 @@ export function ChatTypographySection() {
         채팅 메시지와 입력창, 추천 질문의 글꼴과 크기를 조절합니다. 코드 블록은 고정폭 글꼴을 유지합니다.
       </SettingsDescription>
 
-      <SettingsRadioGroup value={chatFont}
+      <RadioGroup value={chatFont}
         role="radiogroup"
         aria-label="채팅 글꼴"
         aria-describedby="chat-font-description"
         className={styles.fontGroup}
       >
         {CHAT_FONT_OPTIONS.map((option) => (
-          <SettingsRadioItem value={option.value}
+          <RadioItem value={option.value}
             key={option.value}
             type="button"
             role="radio"
@@ -147,11 +147,11 @@ export function ChatTypographySection() {
             <span className={styles.fontDescription}>
               {option.description}
             </span>
-          </SettingsRadioItem>
+          </RadioItem>
         ))}
-      </SettingsRadioGroup>
+      </RadioGroup>
 
-      <SettingsRadioGroup value={chatFontSize}
+      <RadioGroup value={chatFontSize}
         role="radiogroup"
         aria-label="채팅 글자 크기"
         className={styles.fontSizeGroup}
@@ -159,7 +159,7 @@ export function ChatTypographySection() {
         {CHAT_FONT_SIZE_OPTIONS.map((option) => {
           const pixels = chatFontSizePixels(option.value);
           return (
-            <SettingsRadioItem value={option.value}
+            <RadioItem value={option.value}
               key={option.value}
               type="button"
               role="radio"
@@ -176,10 +176,10 @@ export function ChatTypographySection() {
               <span className={styles.fontSizePixels}>
                 {pixels}px
               </span>
-            </SettingsRadioItem>
+            </RadioItem>
           );
         })}
-      </SettingsRadioGroup>
+      </RadioGroup>
 
       <div className={styles.fontSample}>
         선택한 글꼴과 크기로 포트폴리오 챗봇의 답변을 표시합니다.

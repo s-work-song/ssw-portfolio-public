@@ -8,7 +8,7 @@
  */
 import Link from "next/link";
 import { SEASON_EFFECT_LAYER_OPTIONS } from "../../../features/settings/state/settingOptions";
-import { SettingsRadioGroup } from "../../../features/settings/ui/SettingsRadioGroup";
+import { RadioGroup } from "../../../components/ui/RadioGroup";
 import { SettingsDescription, SettingsHeading, SettingsSection } from "../../../features/settings/ui/SettingsSection";
 import { OptionCard } from "../../../features/settings/ui/OptionCard";
 import { SegmentGroup, SegmentItem } from "../../../features/settings/ui/Segmented";
@@ -52,7 +52,7 @@ export function SeasonThemeSection() {
       <SettingsDescription relaxed>
         소개 카드와 광장 카드 등에 계절·행사 장식을 둡니다. 본문과 기록 내용은 그대로입니다.
       </SettingsDescription>
-      <SettingsRadioGroup value={seasonTheme}
+      <RadioGroup value={seasonTheme}
         role="radiogroup"
         aria-label="시즌 테마"
         className={styles.compactGrid}
@@ -71,7 +71,7 @@ export function SeasonThemeSection() {
             data-value={option.value}
           />
         ))}
-      </SettingsRadioGroup>
+      </RadioGroup>
 
       <div className={styles.seasonEffects}>
         <div className={styles.seasonEffectsHeading}>

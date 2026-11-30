@@ -2,9 +2,10 @@
 
 import { Root } from '@radix-ui/react-radio-group';
 import { useEffect, useRef, type ComponentProps, type SyntheticEvent } from 'react';
-import { SettingsRadioKeyboardSelection } from './settingsRadioKeyboardPolicy';
+import { RadioKeyboardSelection } from './radioKeyboardPolicy';
 
-export { Item as SettingsRadioItem } from '@radix-ui/react-radio-group';
+/** 라디오 항목이다(Radix Item 그대로). 선택 변경은 각 항목의 onClick이 맡는다. */
+export { Item as RadioItem } from '@radix-ui/react-radio-group';
 
 function radioWithin(event: SyntheticEvent<HTMLDivElement>): HTMLButtonElement | null {
   const target = event.target;
@@ -14,11 +15,19 @@ function radioWithin(event: SyntheticEvent<HTMLDivElement>): HTMLButtonElement |
     ? target : null;
 }
 
-/** DOM 래퍼를 추가하지 않고 기존 typed onClick으로 누락 선택만 전달한다. */
-export function SettingsRadioGroup({
+/**
+ * 단일 선택 라디오 그룹이다(Radix RadioGroup Root). 설정 화면·경력 연표·배경음악 판 선택·
+ * 스타일 가이드 시즌 단추가 함께 쓴다.
+ *
+ * 방향키로 포커스를 옮기면 그 항목이 골라지고(Radix 로빙 포커스), Tab은 고른 항목 하나로만 들어온다.
+ * 값은 바깥 상태를 value로 받고, 선택 변경은 각 RadioItem의 onClick에서 한 번만 처리한다
+ * (onValueChange를 함께 걸면 같은 선택을 두 번 처리한다).
+ * DOM 래퍼를 추가하지 않고, 빠른 keyup 때문에 Radix가 빠뜨린 방향키 선택 클릭만 보완한다.
+ */
+export function RadioGroup({
   onKeyDown, onFocus, onClickCapture, onPointerDownCapture, onBlur, ...props
 }: ComponentProps<typeof Root>) {
-  const selectionRef = useRef(new SettingsRadioKeyboardSelection<HTMLButtonElement>());
+  const selectionRef = useRef(new RadioKeyboardSelection<HTMLButtonElement>());
   const timerRef = useRef<number | null>(null);
 
   const cancelPending = () => {

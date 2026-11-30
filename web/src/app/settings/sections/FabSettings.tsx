@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useTheme, type FabMode } from "../../../features/settings/state/ThemeContext";
 import { FAB_ANIMATION_OPTIONS } from "../../../features/settings/state/settingOptions";
-import { SettingsRadioGroup } from "../../../features/settings/ui/SettingsRadioGroup";
+import { RadioGroup } from "../../../components/ui/RadioGroup";
 import { SettingsDescription, SettingsHeading, SettingsSection } from "../../../features/settings/ui/SettingsSection";
 import { OptionCard } from "../../../features/settings/ui/OptionCard";
 import { SettingValue, optionClass, selectionStyles } from "./selection";
@@ -44,7 +44,7 @@ export function FabSection() {
         우하단 버튼을 눌렀을 때 채팅을 바로 열지, 빠른 기능을 먼저 보여줄지 정합니다.
       </SettingsDescription>
       <div className={styles.fabBody}>
-        <SettingsRadioGroup value={fabMode} role="radiogroup" aria-label="플로팅 버튼 동작" className={styles.fabModes}>
+        <RadioGroup value={fabMode} role="radiogroup" aria-label="플로팅 버튼 동작" className={styles.fabModes}>
           {FAB_MODES.map((option) => (
             <OptionCard value={option.value}
               key={option.value}
@@ -59,7 +59,7 @@ export function FabSection() {
               data-value={option.value}
             />
           ))}
-        </SettingsRadioGroup>
+        </RadioGroup>
 
         <div className={`${selectionStyles.fabPreview} ${styles.fabPreviewBox}`}>
           <div className={styles.previewLabel}>PREVIEW</div>
@@ -107,7 +107,7 @@ export function FabSection() {
         <SettingsDescription id="fab-animation-description" size="sub">
           빠른 기능이 열리고 닫힐 때의 효과예요. 닫을 때는 반대 순서로 재생됩니다.
         </SettingsDescription>
-        <SettingsRadioGroup value={fabAnim}
+        <RadioGroup value={fabAnim}
           role="radiogroup"
           aria-labelledby="fab-animation-title"
           aria-describedby="fab-animation-description"
@@ -127,7 +127,7 @@ export function FabSection() {
               data-value={option.value}
             />
           ))}
-        </SettingsRadioGroup>
+        </RadioGroup>
       </div>
     </SettingsSection>
   );

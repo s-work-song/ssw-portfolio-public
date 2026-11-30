@@ -7,7 +7,7 @@ interface RadioArrowInput {
 }
 
 /** 포커스 이동은 Radix가 소유하고, 빠른 keyup으로 빠진 선택 클릭만 보완한다. */
-export class SettingsRadioKeyboardSelection<T> {
+export class RadioKeyboardSelection<T> {
   private sequence = 0;
   private pending: { token: number; origin: T } | null = null;
 

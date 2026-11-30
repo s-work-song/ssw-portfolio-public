@@ -1,26 +1,8 @@
-import { createRequire } from 'node:module';
 import { loadTsxModule } from '../../../support/tsxModule.mjs';
 import { nextStubs, recordingRuntime, renderRecorded } from '../../../support/recordedRender.mjs';
+import { RadioGroup, RadioItem, RadixRadioItem, RadixRadioRoot, radioGroupStubs, radioMembers } from '../../../components/ui/radioGroupRender.mjs';
 
-const React = createRequire(import.meta.url)('react');
-
-/**
- * Radix 라디오 부품은 위 단계 node_modules의 다른 React 사본을 써서, 받은 값을 남기고 자기 태그로만 그리는 틀로 둔다.
- * 실제 Radix의 키보드 이동은 Radix가 맡고, 여기서는 설정 화면이 Radix에 넘기는 값과 연결만 본다.
- */
-const withoutAsChild = (props) => Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'asChild' && name !== 'children'));
-/** 라디오 항목이 어느 그룹(Root) 안에 그려졌는지다. 항목을 부품으로 감싸도 실제 트리 기준으로 짝을 짓는다. */
-export const radioMembers = [];
-const RadioRootContext = React.createContext(null);
-export function RadixRadioRoot(props) {
-  return React.createElement(RadioRootContext.Provider, { value: props },
-    React.createElement('div', withoutAsChild(props), props.children));
-}
-export function RadixRadioItem(props) {
-  radioMembers.push({ root: React.useContext(RadioRootContext), item: props });
-  return React.createElement('button', withoutAsChild(props), props.children);
-}
-export const radixRadioStub = { Root: RadixRadioRoot, Item: RadixRadioItem };
+export { RadioGroup, RadioItem, RadixRadioItem, RadixRadioRoot, radioMembers };
 
 /** 설정을 바꾸는 함수(set*·reset*) 호출을 [이름, ...인자]로 모은다. */
 export const settingCalls = [];
@@ -47,16 +29,10 @@ export const CHAT_STATE = {
   streamAnimation: chatConstants.DEFAULT_CHAT_STREAM_ANIMATION, effectiveStreamAnimation: chatConstants.DEFAULT_CHAT_STREAM_ANIMATION,
 };
 
-const SettingsRadio = loadTsxModule('features/settings/ui/SettingsRadioGroup.tsx', { stubs: {
-  'react/jsx-runtime': recordingRuntime, '@radix-ui/react-radio-group': radixRadioStub,
-} });
-/** 설정 화면이 쓰는 실제 라디오 그룹 래퍼(SettingsRadioGroup)다. Radix 부분만 위 틀로 바꿨다. */
-export const { SettingsRadioGroup, SettingsRadioItem } = SettingsRadio;
-
 const page = loadTsxModule('app/settings/page.tsx', { stubs: {
   ...nextStubs,
   'react/jsx-runtime': recordingRuntime,
-  'features/settings/ui/SettingsRadioGroup': SettingsRadio,
+  ...radioGroupStubs,
   'features/settings/state/ThemeContext': { ...themeModule, useTheme: () => recordSetters({ ...THEME_STATE }),
     useChatDockWidth: () => recordSetters({ ...THEME_STATE }) },
   'features/seasonal/SeasonController': recordSetters({ ...seasonModule }),
