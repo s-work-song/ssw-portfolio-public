@@ -9,7 +9,7 @@
 
 import type { ZodMiniType } from "zod/mini";
 import { logDetailResponseSchema, logListResponseSchema } from "./logResponseSchemas.ts";
-import type { LogDetailResponse, LogListResponse, LogSummary } from "./logResponseSchemas.ts";
+import type { LogDetailResponse, LogListResponse } from "./logResponseSchemas.ts";
 import { createLogResponseCache, type LogResponseSnapshot } from "./logResponseCache.ts";
 
 const logListCache = createLogResponseCache<LogListResponse>();
