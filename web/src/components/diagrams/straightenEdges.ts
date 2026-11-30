@@ -45,6 +45,23 @@ const isVertical = (direction: Direction) => direction === 'up' || direction ===
 const sign = (direction: Direction) => (direction === 'down' || direction === 'right' ? 1 : -1);
 const center = (box: Box): Point => ({ x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 });
 
+/**
+ * Mermaid가 경로에 base64 JSON으로 남긴 원래 점 목록(data-points)의 마지막 점을 읽는다.
+ * 외부 라이브러리가 만든 값이라 깨졌거나 비었거나 좌표가 숫자가 아니면 null을 돌려 펴기를 건너뛴다.
+ */
+export function lastEncodedPoint(encoded: string): Point | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(atob(encoded));
+  } catch {
+    return null;
+  }
+  const last: unknown = Array.isArray(raw) ? raw.at(-1) : undefined;
+  if (!last || typeof last !== 'object') return null;
+  const { x, y } = last as Record<string, unknown>;
+  return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
 /** 겹친 점과 한 직선 위의 가운데 점을 지운다. */
 export function compact(points: Point[]): Point[] {
   const result: Point[] = [];
@@ -394,8 +411,9 @@ export function straightenRenderedEdges(svg: SVGSVGElement): boolean {
       geometry: undefined as EdgeGeometry | undefined, loop: undefined as LoopGeometry | undefined,
     };
     if (!path.dataset.points || nodes.length === 0) return [edge];
-    const raw = JSON.parse(atob(path.dataset.points)) as Point[];
-    const boundaryEnd = new DOMPoint(raw.at(-1)!.x, raw.at(-1)!.y).matrixTransform(fromPath);
+    const rawEnd = lastEncodedPoint(path.dataset.points);
+    if (!rawEnd) return [edge];
+    const boundaryEnd = new DOMPoint(rawEnd.x, rawEnd.y).matrixTransform(fromPath);
     const source = nearest(points[0]);
     const target = nearest(boundaryEnd);
     if (distanceTo(points[0], source) > 2 || distanceTo(boundaryEnd, target) > 2) return [edge];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { compact, rerouteLoop, segmentsOf, straightenEdge } from '../../../src/components/diagrams/straightenEdges.ts';
+import { compact, lastEncodedPoint, rerouteLoop, segmentsOf, straightenEdge } from '../../../src/components/diagrams/straightenEdges.ts';
 
 const box = (left, top, right, bottom, inset) => ({ left, top, right, bottom, ...(inset === undefined ? {} : { inset }) });
 const bends = (points) => compact(points).length - 2;
@@ -103,4 +103,13 @@ test('챗봇 구조 실험 카드의 흐름도만 꺾임 정리를 켠다', asyn
   assert.match(component, /straightenEdges = false/u);
   // 접힌 상태에서 다시 그려 크기를 잴 수 없으면 보이게 될 때 편다.
   assert.match(component, /new ResizeObserver/u);
+});
+
+test('Mermaid가 남긴 점 목록은 마지막 점만 읽고, 깨졌거나 비었거나 좌표가 숫자가 아니면 펴기를 건너뛴다', () => {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64');
+  assert.deepEqual(lastEncodedPoint(encode([{ x: 1, y: 2 }, { x: 30.5, y: -4 }])), { x: 30.5, y: -4 });
+  for (const broken of ['%%%', Buffer.from('{not json').toString('base64'), encode([]), encode({ x: 1, y: 2 }),
+    encode([{ x: '1', y: 2 }]), encode([null]), encode([{ x: 1 }])]) {
+    assert.equal(lastEncodedPoint(broken), null, broken);
+  }
 });

@@ -190,6 +190,20 @@ test('조회 도구는 실행기 출력을 그대로 돌려주고 연구 상세 
     [['started', '2025'], ['failed', '2025']]);
 });
 
+test('연구 상세 제어의 서버 인자가 검증을 통과하지 못하면 진행 표시에 싣지 않고 실행 없이 실패로 끝낸다', async t => {
+  const f = fixture(t);
+  const signal = new AbortController().signal;
+  for (const [index, args] of [{ action: 'expand', target: '<img>' }, { action: 'explode', target: '2025' },
+    { action: 'expand', target: '2025', extra: true }].entries()) {
+    const result = await runBrowserToolCall({ callId: `bad-${index}`, name: 'control_portfolio_research_details', arguments: args }, f.deps, signal);
+    assert.deepEqual(result, { callId: `bad-${index}`, ok: false, output: { error: 'execution_failed' } });
+  }
+  assert.deepEqual(f.state.executed, []);
+  assert.equal(f.state.beforeNavigate, 0);
+  assert.ok(f.state.reports.every(item => item.status === 'failed' && item.target === undefined && item.action === undefined),
+    '검증 전 값은 진행 표시에 남지 않는다');
+});
+
 test('실행기 예외는 execution_failed 결과로 바꾸고 원문 오류를 결과에 싣지 않는다', async t => {
   const f = fixture(t, { execute: async () => { throw new TypeError('secret executor stack'); } });
   const signal = new AbortController().signal;

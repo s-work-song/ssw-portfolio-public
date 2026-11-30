@@ -14,6 +14,7 @@ import {
   CHAT_DOCK_NARROW_NOTICE,
   CHOICE_SETTING_TARGETS,
   PORTFOLIO_CHAT_TOOLS,
+  PORTFOLIO_UI_TOOLS,
   SEASON_EFFECT_SETTING_KEYS,
   SEASON_EFFECT_THEMES,
   type PortfolioChoiceSetting,
@@ -211,7 +212,8 @@ export async function runBrowserToolCall(
     }
 
     if (name === "control_portfolio_research_details") {
-      const details = { action: String(input.action ?? ""), target: input.target as ToolResult["target"] };
+      // 서버가 보낸 인자는 검증을 통과한 값만 진행 표시에 싣는다. 어긋나면 아래 catch가 실패로 바꾼다.
+      const details = PORTFOLIO_UI_TOOLS.control_portfolio_research_details.parse(input);
       deps.report({ callId, tool: name, ...details, label, status: "started" });
       // 상세 제어도 그 연도 앵커로 이동해 대상에 포커스를 준다. 입력창 복원을 예약하지 않으면
       // 포커스가 본문에 남아 대화를 이으려면 입력창을 다시 눌러야 한다.

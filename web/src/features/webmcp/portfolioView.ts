@@ -475,18 +475,22 @@ export function consumePortfolioResearchDetailsRequest(): PortfolioResearchDetai
   }
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as Partial<PortfolioResearchDetailsRequest>;
-    if (parsed.mode !== 'expand' && parsed.mode !== 'collapse') return null;
-    if (parsed.year !== undefined && !isPortfolioResearchYear(parsed.year)) {
-      return null;
-    }
-    return {
-      mode: parsed.mode,
-      ...(parsed.year ? { year: parsed.year } : {}),
-    };
+    return portfolioResearchDetailsRequestFrom(JSON.parse(raw));
   } catch {
     return null;
   }
+}
+
+/** 저장소나 이벤트로 받은 상세 제어 지시를 검증한다. 동작·연도가 어긋나면 null이다. */
+export function portfolioResearchDetailsRequestFrom(value: unknown): PortfolioResearchDetailsRequest | null {
+  if (!value || typeof value !== 'object') return null;
+  const parsed = value as Partial<Record<keyof PortfolioResearchDetailsRequest, unknown>>;
+  if (parsed.mode !== 'expand' && parsed.mode !== 'collapse') return null;
+  if (parsed.year !== undefined && !isPortfolioResearchYear(parsed.year)) return null;
+  return {
+    mode: parsed.mode,
+    ...(parsed.year ? { year: parsed.year } : {}),
+  };
 }
 
 /**

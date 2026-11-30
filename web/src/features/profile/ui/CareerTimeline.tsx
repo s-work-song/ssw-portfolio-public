@@ -17,6 +17,7 @@ import { AskAiButton } from '@/features/chat';
 import {
   consumePortfolioResearchDetailsRequest,
   PORTFOLIO_RESEARCH_DETAILS_EVENT,
+  portfolioResearchDetailsRequestFrom,
   type PortfolioResearchDetailsRequest,
   type PortfolioResearchYear,
 } from '@/features/webmcp/portfolioView';
@@ -124,7 +125,8 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
       if (event.detail?.mode !== 'expand' && event.detail?.mode !== 'collapse') {
         return;
       }
-      const request = consumePortfolioResearchDetailsRequest();
+      // 저장소가 막힌 환경에서는 저장된 지시가 없으므로 이벤트에 실린 지시를 대신 쓴다.
+      const request = consumePortfolioResearchDetailsRequest() ?? portfolioResearchDetailsRequestFrom(event.detail);
       if (request) applyRequest(request);
     };
 

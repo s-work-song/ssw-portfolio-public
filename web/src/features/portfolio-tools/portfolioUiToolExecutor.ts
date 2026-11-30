@@ -213,6 +213,10 @@ export function executePortfolioUiTool(
         message: '포트폴리오 설정 페이지로 이동을 시작했습니다.',
       };
     }
+    default: {
+      // 도구 이름을 더하고 여기서 처리하지 않으면 타입 검사가 실패한다. 실행 중 모르는 이름은 거절한다.
+      const unhandled: never = command.name;
+      throw new TypeError('지원하지 않는 포트폴리오 UI 도구입니다.', { cause: unhandled });
+    }
   }
-  throw new TypeError('지원하지 않는 포트폴리오 UI 도구입니다.');
 }
