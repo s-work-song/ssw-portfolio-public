@@ -41,7 +41,7 @@ export default function OverviewPage() {
         {/* 시즌 장식 기간에만 보이는 전구 줄·전나무(본문 뒤, 순수 장식). */}
         <SeasonDecoration slot="intro" />
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <h2 style={{ fontSize: 'clamp(1.5rem, 5vw, 2.25rem)', fontWeight: 800, margin: 0, color: 'var(--text)', lineHeight: 1.2 }}>
+          <h2 style={{ fontSize: 'clamp(1.5rem, 5vw, 2.25rem)', fontWeight: 800, margin: 0, color: 'var(--text)' }}>
             안녕하세요, 송상운입니다.
           </h2>
           <div style={{
@@ -94,7 +94,6 @@ export default function OverviewPage() {
               <p style={{ 
                 margin: 0, 
                 fontSize: '0.975rem', 
-                lineHeight: 1.6, 
                 color: 'var(--text-dim)',
                 flex: 1
               }}>
@@ -130,7 +129,7 @@ export default function OverviewPage() {
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
             과거 작업 아카이브
           </h3>
-          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7 }}>
+          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)' }}>
             AI·SI 에이전트를 본격적으로 활용하기 전에 직접 구현하고 사용했던 작업과 실험을 실행 화면과 함께 정리했습니다.
           </p>
         </div>
@@ -155,7 +154,7 @@ export default function OverviewPage() {
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
             AI·SI(Super Intelligence, 초지능) 협업 프로젝트
           </h3>
-          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7 }}>
+          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)' }}>
             요구사항과 운영 환경에 맞춰 구조와 기술을 선택하고, AI·SI 에이전트의 구현 결과를 검토·테스트하며 진행한 프로젝트입니다.
           </p>
         </div>
@@ -178,7 +177,7 @@ export default function OverviewPage() {
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
             오픈웨이트 모델 실험
           </h3>
-          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7 }}>
+          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)' }}>
             오픈웨이트 모델을 직접 실행하고 서비스에 연결하며, 이미지·영상 생성과 파인튜닝을 실험합니다.
           </p>
         </div>

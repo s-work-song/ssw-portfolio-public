@@ -71,7 +71,7 @@ export default function ChatbotArchitectureDetails() {
               straightenEdges
             />
 
-            <p style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.7, color: 'var(--text-dim)' }}>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-dim)' }}>
               {chatbotArchitectureFlowLegend}
             </p>
 
@@ -103,7 +103,6 @@ export default function ChatbotArchitectureDetails() {
                     paddingLeft: '12px',
                     borderLeft: '3px solid var(--border-strong)',
                     fontSize: '0.9rem',
-                    lineHeight: 1.7,
                     color: 'var(--text-dim)',
                   }}>
                     <strong style={{ color: 'var(--text)' }}>{stage.outcome.label}</strong>: {stage.outcome.text}

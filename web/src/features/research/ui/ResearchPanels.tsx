@@ -37,7 +37,7 @@ export default function ResearchPanels({ activeTab }: { activeTab: ResearchTabId
               <h3 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 12px 0', color: 'var(--text)' }}>
                 연구·실험 개요 및 목적
               </h3>
-              <p style={{ margin: 0, fontSize: '1rem', lineHeight: 1.7, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-dim)' }}>
                 하드웨어와 소프트웨어의 계층별 성능 특성을 측정하고 병목 요인을 분석하는 것을 목적으로 수행한 개인 학습 및 실험 기록입니다.
                 웹 SI(시스템 통합) 실무 이후 CPU 파이프라인(분기 예측), SIMD 명령어(AVX2), 메모리·파일 입출력(Memory Mapped File),
                 비트 수준 직렬화와 무선 전송 대역폭을 대상으로 구현 방식과 측정 결과를 비교했습니다.
@@ -70,7 +70,7 @@ export default function ResearchPanels({ activeTab }: { activeTab: ResearchTabId
               <h3 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 12px 0', color: 'var(--text)' }}>
                 성능 최적화 연구 개요
               </h3>
-              <p style={{ margin: 0, fontSize: '1rem', lineHeight: 1.7, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-dim)' }}>
                 CPU 파이프라인과 SIMD 벡터화, 메모리 배치와 파일 입출력, 직렬화와 전송 크기까지
                 실행 계층별 병목을 분리해 측정하고 개선한 기록입니다. 공개 가능한 실험은 독립 실행 가능한
                 코드와 테스트, 벤치마크 러너로 재구성해 아래에 연결했습니다.
@@ -108,7 +108,7 @@ export default function ResearchPanels({ activeTab }: { activeTab: ResearchTabId
                   Instruction Set
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                 에이전트와 함께라면 SIMD나 프리페치 같은 저수준 최적화도 이제 어렵지 않게 시도할 수 있습니다.
                 다만 빨라진 코드가 어디서나 실행된다는 보장은 없습니다. 특정 명령어 집합을 쓰는 코드는 그 명령어를 지원하는 CPU에서만 돌아갑니다.
                 에이전트가 남긴 지원 확인 경고를 놓치고 실행 환경을 이해하지 못한 채 밀어붙이면, 성능 개선이 장애로 바뀔 수 있습니다.
@@ -129,7 +129,7 @@ export default function ResearchPanels({ activeTab }: { activeTab: ResearchTabId
               </ul>
               <div className={INSET} style={{ padding: '16px' }}>
                 <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text)' }}>대표 사례: AVX-512의 파편화(Fragmentation)</div>
-                <p style={{ margin: '8px 0 0', fontSize: '0.8125rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ margin: '8px 0 0', fontSize: '0.8125rem', color: 'var(--text-dim)' }}>
                   AVX-512는 명령어 집합 하나가 아니라 F·CD·BW·DQ·VL·VNNI·BF16·FP16 같은 여러 하위 집합의 묶음이고, CPU 제품군마다 지원하는 조합이 다릅니다.
                   나중에 나온 제품이 앞 제품의 조합을 모두 포함한다는 보장도 없습니다. Cooper Lake의 BF16은 이후 나온 Ice Lake 서버 제품에 없고,
                   Tiger Lake의 VP2INTERSECT는 Sapphire Rapids에 없습니다.
@@ -139,7 +139,7 @@ export default function ResearchPanels({ activeTab }: { activeTab: ResearchTabId
                   같은 &ldquo;AVX-512 지원&rdquo;이라도 실제로 쓸 수 있는 명령은 CPU마다 다를 수 있다는 뜻입니다.
                 </p>
                 <Avx512SupportTable />
-                <p style={{ margin: '12px 0 0', fontSize: '0.8125rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ margin: '12px 0 0', fontSize: '0.8125rem', color: 'var(--text-dim)' }}>
                   이 연구의 공개 벤치마크도 AVX2까지만 씁니다. 원 실험 PC(i5-9600K)가 AVX-512를 지원하지 않기도 하지만,
                   더 많은 환경에서 같은 조건으로 재현할 수 있게 하려는 이유도 있습니다.
                 </p>
@@ -167,7 +167,7 @@ export default function ResearchPanels({ activeTab }: { activeTab: ResearchTabId
                     CPU Architecture
                   </span>
                 </div>
-                <p style={{ marginTop: '10px', fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ marginTop: '10px', fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                   바이트 배열에서 범위 조건을 충족하는 값을 필터링하여 합산하는 동작을 표준 조건 분기, 부호 비트 트릭을 이용한 브랜치리스(Branchless),
                   그리고 256비트 AVX2 SIMD 벡터 연산으로 각각 구현하여 처리 시간을 비교했습니다.
                 </p>
@@ -450,7 +450,7 @@ return Vector256.Sum(accumulator) + ScalarSum(src[남은_청크..]);`}
                   Low-level Memory
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                 바이트 배열(0~255)의 제한된 값 범위를 활용해 O(N) 계수 정렬(Counting Sort)을 구현하고, 표준 `Array.Sort` O(N log N)과 비교했습니다. 버퍼를 나눠 루프를 펼친 구현의 처리 시간과, 버퍼 수에 따른 레지스터 스필 영향도 측정했습니다.
               </p>
               <AskAiButton align="end" question="「바이트 배열 정렬 및 레지스터 스필링」 연구에서 선택한 최적화와 검증 결과를 설명해 주세요." />
@@ -483,7 +483,7 @@ for (; index < blockLength; index += 4)
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   <div className={INSET} style={{ padding: '16px', flex: 1 }}>
                     <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text)' }}>레지스터 스필링(Register Spilling) 실측</div>
-                    <p style={{ margin: '8px 0 0', fontSize: '0.8125rem', lineHeight: 1.5, color: 'var(--text-dim)' }}>
+                    <p style={{ margin: '8px 0 0', fontSize: '0.8125rem', color: 'var(--text-dim)' }}>
                       버퍼를 나눌수록 같은 칸을 연달아 갱신하는 의존성은 줄지만, 버퍼마다 시작 주소를 범용 레지스터에 들고 있어야 합니다.
                       공개 재구성 코드로 빈도를 세는 단계만 측정하면 4-Way와 8-Way는 비슷했고,
                       16-Way에서는 주소 일부가 스택으로 밀려나 반복마다 다시 읽히면서 <strong>4-Way보다 약 20% 느려졌습니다</strong>.
@@ -505,7 +505,7 @@ for (; index < blockLength; index += 4)
                       <div>• 4-Way 계수 정렬 (단일 스레드): 463 μs (~86배 개선)</div>
                       <div>• 병렬 계수 정렬 (구간별 로컬 버퍼 + Interlocked 병합): 321 μs (~124배 개선)</div>
                     </div>
-                    <p style={{ margin: '10px 0 0', fontSize: '0.75rem', lineHeight: 1.5, color: 'var(--text-mute)' }}>
+                    <p style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--text-mute)' }}>
                       측정 데이터: 고정 시드(20260727)로 만든 균등 분포 무작위 바이트 1 MiB(1,048,576바이트).
                       i5-9600K·.NET 8.0.23·BenchmarkDotNet 0.15.8, 프로세스 3회 평균입니다.
                       정렬 수치는 호출마다 원본을 복사한 뒤 정렬한 시간(복사 포함)이고, 스필링 수치는 빈도를 세는 단계만 잰 시간입니다.
@@ -535,7 +535,7 @@ for (; index < blockLength; index += 4)
                   DoD Layout
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                 Unity ECS/DOTS 환경 설계 및 C# 고성능 처리를 분석하며 AoS(Array of Structures, 구조체의 배열)와
                 SoA(Structure of Arrays, 배열의 구조체) 레이아웃에 따른 하드웨어 L1/L2 캐시 라인(64바이트) 충전 효율을 비교 분석했습니다.
               </p>
@@ -585,7 +585,7 @@ float[] vxs = new float[N];`}
                     File I/O
                   </span>
                 </div>
-                <p style={{ marginTop: '10px', fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ marginTop: '10px', fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                   10MB 텍스트 파일의 일치 여부를 비교하는 조건에서, OS의 가상 메모리 관리 기법을 활용한 메모리 매핑 파일(Memory Mapped File)과 일반 스트림 청크 방식의 처리 시간을 측정했습니다.
                 </p>
                 <AskAiButton align="end" question="「메모리 매핑 파일과 Stream 비교」 실험의 조건, 결과와 적용 판단 기준을 설명해 주세요." />
@@ -694,7 +694,7 @@ float[] vxs = new float[N];`}
                 <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text)' }}>
                   L3 캐시 대역폭 한계와 병렬 효율 연구 (i5-9600K 9MB L3 기준)
                 </div>
-                <p style={{ margin: '8px 0 0', fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ margin: '8px 0 0', fontSize: '0.875rem', color: 'var(--text-dim)' }}>
                   데이터 크기에 따른 병렬 처리 효과를 비교하기 위해 L3 캐시(9MB) 용량 전후로 연산 범위(8MB vs 16MB)를 나누어 벤치마크했습니다.
                   해당 측정에서 L3 캐시 용량 이내(8MB)에서는 병렬 처리 시간이 짧았으나, L3 캐시 용량을 초과한 16MB 데이터에서는 단일 스레드와 병렬 처리의 시간 차이가 관찰되지 않았습니다.
                   CPU 코어가 DRAM 버스 대역폭을 공유하는 조건에서 나타나는 <strong>메모리 대역폭 병목</strong>과 관련된 결과로 분석했습니다.
@@ -723,7 +723,7 @@ float[] vxs = new float[N];`}
                     Serialization
                   </span>
                 </div>
-                <p style={{ marginTop: '10px', fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ marginTop: '10px', fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                   게임 입력 프레임 기록(마우스 좌표 양자화, 버튼 비트, 스크롤 정규화) 데이터를 여러 포맷으로 직렬화·압축하고, 전송 데이터 크기의 차이를 비교했습니다.
                 </p>
                 <AskAiButton align="end" question="「프레임 기록 직렬화 크기 최적화」에서 비교한 포맷과 압축 결과를 설명해 주세요." />
@@ -878,7 +878,7 @@ ulong restored = Bmi2.X64.ParallelBitDeposit(bits, mask);`}
                   Bandwidth Bottlenecks
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                 대역폭이 제한된 환경에서는 <strong>물리 계층 전송 속도</strong>가 전체 처리 시간의 주요 병목이 될 수 있습니다.
                 아래 비교에 사용한 L1 캐시와 블루투스 전송은 나노초당 처리량에서 최대 약 1,800만 배의 차이가 있습니다. 이러한 조건에서는 CPU 압축 연산 비용과 전송량 감소에 따른 시간 절감 효과를 함께 비교할 필요가 있습니다.
               </p>
@@ -935,7 +935,7 @@ ulong restored = Bmi2.X64.ParallelBitDeposit(bits, mask);`}
                 <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text)' }}>
                   블루투스 파일 전송 및 GZip 압축 실험 (C# WPF 서버 ➔ Kotlin Android 클라이언트)
                 </div>
-                <p style={{ margin: '8px 0 0', fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ margin: '8px 0 0', fontSize: '0.875rem', color: 'var(--text-dim)' }}>
                   무선 직렬 전송 대역폭의 병목을 직접 측정하기 위해 PC와 안드로이드 스마트폰을 블루투스 SPP 소켓으로 연결하고 60MB 파일을 전송하는 앱을 제작했습니다.
                   <strong>비압축 원본 전송 시 대역폭 한계로 5분 이상</strong>이 소요되었으나, <strong>GZip 압축을 적용하자 전송 데이터 크기가 줄어 약 1분 이내로 완료</strong>되며 전송 시간을 5배 단축시켰습니다.
                   해당 전송 조건에서 CPU 압축 연산이 추가되더라도 전송 데이터 크기 감소로 전체 전송 시간이 줄어드는 것을 확인했습니다.
@@ -963,7 +963,7 @@ ulong restored = Bmi2.X64.ParallelBitDeposit(bits, mask);`}
                   Metaprogramming
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                 최적화 로직과 반복적인 데이터 바인딩 코드를 작성할 때 발생하는 수작업 오류를 줄이기 위해 C# Roslyn 컴파일러 기반 소스 생성기(Source Generator)를 구현했습니다.
               </p>
               <AskAiButton align="end" question="「Roslyn 기반 메타 프로그래밍 및 코드 생성기」의 목적, 구현 범위와 효과를 설명해 주세요." />
@@ -989,7 +989,7 @@ ulong restored = Bmi2.X64.ParallelBitDeposit(bits, mask);`}
                   Agent Orchestration
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                 AI·SI 에이전트를 개발·검증 과정에 활용하는 방법을 실험했습니다.
               </p>
               <AskAiButton align="end" question="「AI·SI 에이전트 기반 개발 및 검증 실험」에서 에이전트에 맡긴 역할과 사람이 검증한 범위를 설명해 주세요." />
@@ -1019,7 +1019,7 @@ ulong restored = Bmi2.X64.ParallelBitDeposit(bits, mask);`}
                   Chat Architecture
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dim)' }}>
                 이 포트폴리오의 오픈웨이트 모델 챗봇에서 답변과 화면 조작(도구 호출)을 어떻게 나눌지 다섯 단계에 걸쳐 실험했습니다.
                 단계마다 <strong>지침을 넣는 방식</strong>(처음에 한 번, 또는 역할이 바뀔 때마다)과 <strong>분류 방식</strong>(모델이 필요할 때, 또는 매 요청마다 코드로 강제)을 바꿔 보았습니다.
               </p>
@@ -1037,13 +1037,13 @@ ulong restored = Bmi2.X64.ParallelBitDeposit(bits, mask);`}
                 <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text)' }}>
                   돌아보면
                 </div>
-                <p style={{ margin: '8px 0 0', fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                <p style={{ margin: '8px 0 0', fontSize: '0.875rem', color: 'var(--text-dim)' }}>
                   지침은 &lsquo;처음에 한 번&rsquo;에서 &lsquo;역할마다 다시&rsquo;를 거쳐 다시 &lsquo;처음에 한 번&rsquo;으로 돌아왔습니다. 달라진 점은 지침을 역할별 세션으로 나눠 대화 중간에 바꿔 넣을 일이 없어졌다는 것입니다.
                   분류도 처음부터 모델이 했고, 바뀐 것은 분류를 거치는 방식입니다. 지금은 메인 세션이 고르는 것이 따를 지침이 아니라 부를 도구입니다.
                 </p>
               </div>
 
-              <p style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.6, color: 'var(--text-mute)' }}>
+              <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-mute)' }}>
                 실험 모델은 Gemma 4 26B A4B 지시 조정 모델을 4비트로 양자화한 버전이며, 위 내용은 이 모델에서 관찰한 결과입니다.
                 모델의 성능이나 크기가 바뀌면 알맞은 구조도 달라질 수 있습니다.
               </p>

@@ -52,7 +52,7 @@ export default function SimdRecordChallenge({ context }: Readonly<{ context: 're
           <li>트랙 2 기준(<code>Avx2PairedPrefetch</code>): <strong style={{ color: 'var(--text)' }}>12.72 μs</strong> (표준편차 0.21)</li>
           <li>참고 · {inResearch ? '위' : '연구 페이지'} C# SIMD의 공개 재구성(<code>Avx2Unrolled</code>): <strong style={{ color: 'var(--text)' }}>36.06 μs</strong> (표준편차 0.73)</li>
         </ul>
-        <p style={{ margin: '8px 0 0', fontSize: '0.75rem', lineHeight: 1.5, color: 'var(--text-mute)' }}>
+        <p style={{ margin: '8px 0 0', fontSize: '0.75rem', color: 'var(--text-mute)' }}>
           측정 환경: Intel Core i5-9600K(Coffee Lake, 3.7 GHz, 코어당 L2 256 KB), Windows 11, .NET 8.0.23(x64 RyuJIT, x86-64-v3),
           BenchmarkDotNet 0.15.8 기본 설정입니다. 입력은 아래 규칙과 같은 1 MiB 데이터에서 100 이상 200 이하 범위입니다.
           같은 PC에서도 실행마다 몇 %씩 흔들리므로, 비교는 기준 코드와 같은 실행 안에서 합니다.

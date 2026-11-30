@@ -220,7 +220,6 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
               color: 'var(--text-dim)',
               fontSize: '0.95rem',
               fontWeight: 500,
-              lineHeight: 1.6,
             }}>
               {descItem.summary}
             </p>

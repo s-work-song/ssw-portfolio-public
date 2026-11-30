@@ -252,7 +252,6 @@ export default function AboutMeLayout({
               fontWeight: 700,
               color: 'var(--text)',
               margin: 0,
-              lineHeight: 1.1,
               letterSpacing: '-0.02em'
             }}>
               소개 페이지<span className="about-title-suffix"><span className="about-title-suffix-sep"> · </span>구직용</span>

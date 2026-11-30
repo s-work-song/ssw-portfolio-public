@@ -418,7 +418,7 @@ export default function SettingsPage() {
             SITE SETTINGS
           </div>
           <h1 style={{ margin: "0 0 12px", fontSize: "clamp(28px, 4.4vw, 40px)", fontWeight: 800, letterSpacing: "-.02em" }}>사이트 설정</h1>
-          <p style={{ margin: 0, fontSize: "15px", lineHeight: 1.7, color: "var(--text-dim)", maxWidth: "560px" }}>
+          <p style={{ margin: 0, fontSize: "15px", color: "var(--text-dim)", maxWidth: "560px" }}>
             테마, 플로팅 버튼과 챗봇 응답 방식을 맞춰보세요. 변경 사항은 즉시 저장되어 사이트 전체에 적용됩니다.
           </p>
         </div>

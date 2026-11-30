@@ -77,7 +77,6 @@ export default function ResumePage() {
           <p style={{
             margin: 0,
             fontSize: 'clamp(0.95rem, 2vw, 1.0625rem)',
-            lineHeight: 1.7,
             color: 'var(--text-dim)',
             maxWidth: '850px'
           }}>
@@ -187,7 +186,7 @@ export default function ResumePage() {
         <h3 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text)' }}>
           성장 스토리와 가치관이 궁금하신가요?
         </h3>
-        <p style={{ color: 'var(--text-dim)', marginBottom: '24px', fontSize: '0.975rem', lineHeight: 1.6, maxWidth: '650px', margin: '0 auto 24px' }}>
+        <p style={{ color: 'var(--text-dim)', marginBottom: '24px', fontSize: '0.975rem', maxWidth: '650px', margin: '0 auto 24px' }}>
           단순한 기술 스택을 넘어, 어떤 가치관을 갖고 문제를 해결하는 개발자인지 자기소개서에서 확인해 보세요.
         </p>
         <Link href="/about-me/cover-letter" className="hover-btn-primary hover-btn-inverse" style={{
