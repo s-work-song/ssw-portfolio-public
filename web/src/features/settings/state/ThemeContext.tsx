@@ -18,6 +18,7 @@ import React, {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { ThemeProvider as NextThemesProvider, useTheme as useNextTheme } from "next-themes";
@@ -42,6 +43,15 @@ import {
   normalizeChatDockWidth,
 } from "./accentPalette";
 import { themeSettingsDataset } from "./settingsDataset";
+import {
+  SEASON_PRESET_STORAGE_KEY,
+  decideSeasonPreset,
+  type SeasonPresetThemeId,
+} from "./seasonPresets";
+import {
+  SEASON_CHANGE_EVENT,
+  hasSeasonThemeOverride,
+} from "../../seasonal/SeasonController";
 
 /**
  * 테마 토큰 표는 서버 컴포넌트인 `app/layout`도 읽어야 해서 순수 모듈로
@@ -106,6 +116,33 @@ function isAccent(value: unknown): value is Accent {
   return typeof value === "string" && Object.hasOwn(ACCENTS, value);
 }
 
+/** 지금 실제로 보이는 시즌 테마다. 부트 스크립트와 SeasonController가 심는다. */
+function activeSeasonTheme(): string | undefined {
+  return document.documentElement.dataset.season;
+}
+
+/**
+ * 시즌 설정 묶음을 마지막으로 적용한 테마 기록이다.
+ * 저장소를 쓸 수 없으면 탭 안의 사본(memory)만 보고 쓴다. 그래야 같은 탭에서
+ * 시즌 변화 이벤트가 날 때마다 묶음이 되풀이해 덮어쓰지 않는다.
+ */
+function readSeasonPresetRecord(memory: string | null): string | null {
+  try {
+    return localStorage.getItem(SEASON_PRESET_STORAGE_KEY) ?? memory;
+  } catch {
+    return memory;
+  }
+}
+
+function writeSeasonPresetRecord(theme: SeasonPresetThemeId | null): void {
+  try {
+    if (theme === null) localStorage.removeItem(SEASON_PRESET_STORAGE_KEY);
+    else localStorage.setItem(SEASON_PRESET_STORAGE_KEY, theme);
+  } catch {
+    // 저장소가 막힌 환경에서는 탭 안의 사본만 남는다.
+  }
+}
+
 /**
  * 브라우저에서는 useLayoutEffect, 서버에서는 useEffect다.
  *
@@ -159,6 +196,31 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
   );
   const [glow, setGlowState] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
+  // 시즌 설정 묶음 판정에 쓰는 값이다. 화면과 무관해 상태가 아니라 ref로 쥔다.
+  // hadStoredAccent는 복원 때 저장된 포인트 색이 있었는지(묶음 이전부터 오던 방문자인지)다.
+  // 복원 뒤에는 저장 effect가 늘 색을 써 두므로 저장소를 다시 읽어 판정하면 안 된다.
+  const hadStoredAccentRef = useRef(false);
+  const seasonPresetRecordRef = useRef<string | null>(null);
+
+  /**
+   * 실제 시즌 테마가 마지막 묶음 적용 테마와 다를 때만 그 테마의 설정 묶음을
+   * 상태에 써 넣고 기록을 갱신한다(판정은 `decideSeasonPreset`).
+   * 같은 테마에서 되풀이해 불러도 아무것도 바꾸지 않으므로, 사용자가 고른 값이 남는다.
+   * 주소 쿼리로 테마를 잠시 덮어쓴 탭에서는 적용도 기록도 건너뛴다.
+   */
+  const syncSeasonPreset = useCallback(() => {
+    const decision = decideSeasonPreset(
+      activeSeasonTheme(),
+      readSeasonPresetRecord(seasonPresetRecordRef.current),
+      hadStoredAccentRef.current,
+      hasSeasonThemeOverride(),
+    );
+    if (decision.preset?.accent) setAccentState(decision.preset.accent);
+    if (decision.record) {
+      seasonPresetRecordRef.current = decision.record;
+      writeSeasonPresetRecord(decision.record);
+    }
+  }, []);
 
   // 브라우저에 저장된 설정을 하이드레이션 직후 첫 페인트 전에 복원한다.
   // 스키마 버전으로 걸러 읽고, 저장소를 쓸 수 없으면 기본값 그대로 계속 동작한다.
@@ -173,7 +235,10 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
       }
       if (s) {
         const parsed = JSON.parse(s);
-        if (isAccent(parsed.accent)) setAccentState(parsed.accent);
+        if (isAccent(parsed.accent)) {
+          setAccentState(parsed.accent);
+          hadStoredAccentRef.current = true;
+        }
         // motion은 v2 스키마부터 신뢰한다. 버전 없는 블롭은 기본값이 "시스템 따름"이던
         // 구 사이트의 자동 저장이라 사용자의 명시적 선택으로 보지 않고, 새 기본값
         // "항상 켬"을 유지한 채 마이그레이션한다 (2026-07-27 결정).
@@ -265,8 +330,21 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.error("Failed to load custom theme from localStorage", e);
     }
+    // 저장값 위에 시즌 설정 묶음을 판정한다. 부트 스크립트가 같은 판정으로 첫 페인트의
+    // 색을 이미 골라 두었으므로, 여기서 상태를 맞춰도 화면은 바뀌지 않는다.
+    syncSeasonPreset();
     setMounted(true);
-  }, []);
+  }, [syncSeasonPreset]);
+
+  // 복원 뒤 실제 시즌 테마가 바뀌면(설정·챗봇 도구로 테마를 고름, 자동에서 날짜가 넘어감,
+  // 다른 탭의 변경) SeasonController가 SEASON_CHANGE_EVENT를 낸다. 그때마다 같은 판정을 한다.
+  // 구독하면서 한 번 더 판정해, 구독 전에 지나간 변화(부트 스크립트가 테마를 못 심은 경우 등)도 놓치지 않는다.
+  useEffect(() => {
+    if (!mounted) return;
+    window.addEventListener(SEASON_CHANGE_EVENT, syncSeasonPreset);
+    syncSeasonPreset();
+    return () => window.removeEventListener(SEASON_CHANGE_EVENT, syncSeasonPreset);
+  }, [mounted, syncSeasonPreset]);
 
   /**
    * 포인트 색상을 문서 루트의 CSS 변수로 적용한다.
@@ -424,11 +502,21 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
   /**
    * 모든 테마 옵션을 기본값으로 되돌린다.
    * 저장소 기록은 값이 바뀌면서 동기화 effect가 알아서 덮어쓴다.
+   *
+   * 포인트 색은 묶음 기록을 비우고 첫 방문처럼 다시 판정해, 지금 시즌 테마의 설정 묶음
+   * 값으로 맞춘다. 뒤이어 시즌 설정도 초기화돼 실제 테마가 바뀌면, 기록과 달라지므로
+   * 시즌 변화 이벤트에서 새 테마의 묶음이 다시 적용된다(호출 순서와 무관하게 같은 결과).
+   * 주소 쿼리로 테마를 덮어쓴 중이면 판정을 건너뛰고 기본색으로 두며, 덮어쓰기가 풀리는
+   * 시즌 변화 이벤트(시즌 설정 초기화 포함)에서 비운 기록 덕에 묶음이 적용된다.
    */
   const resetTheme = useCallback(() => {
     setModeState("system");
     setTheme("system");
     setAccentState(DEFAULT_ACCENT);
+    hadStoredAccentRef.current = false;
+    seasonPresetRecordRef.current = null;
+    writeSeasonPresetRecord(null);
+    syncSeasonPreset();
     setMotionState(DEFAULT_MOTION);
     setPageTransitionState("fade");
     setFabModeState("chat");
@@ -438,7 +526,7 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
     setChatFontSizeState(DEFAULT_CHAT_FONT_SIZE);
     setChatDockWidthState(CHAT_DOCK_DEFAULT_WIDTH);
     setGlowState(true);
-  }, [setTheme]);
+  }, [setTheme, syncSeasonPreset]);
 
   const value = useMemo<ThemeContextType>(
     () => ({

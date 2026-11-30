@@ -309,6 +309,27 @@ test('설정 초기화는 화면 설정이 모두 기본값이 된 것을 확인
   assert.deepEqual(f.state.reports.map(item => item.status), ['started', 'applied']);
 });
 
+test('설정 초기화는 포인트 색을 지금 시즌 테마의 설정 묶음 값과 견줘 확인한다', async t => {
+  const { DEFAULT_CHAT_UI_SETTINGS } = await import('../../../../src/features/chat/constants.ts');
+  const { SEASON_PRESETS } = await import('../../../../src/features/settings/state/seasonPresets.ts');
+  // 묶음 색이 기본색과 다른 테마 하나를 고른다.
+  const [season, preset] = Object.entries(SEASON_PRESETS).find(([, value]) => value.accent !== DEFAULT_CHAT_UI_SETTINGS.accent);
+  const run = async (accent, callId) => {
+    const f = fixture(t, {
+      execute(_command, state) {
+        state.settings = { ...DEFAULT_CHAT_UI_SETTINGS, accent, activeSeason: season };
+        return { ok: true };
+      },
+    });
+    const running = runBrowserToolCall({ callId, name: 'reset_portfolio_settings', arguments: {} },
+      f.deps, new AbortController().signal);
+    await f.drive(running);
+    return running;
+  };
+  assert.equal((await run(preset.accent, 'reset-preset')).ok, true);
+  assert.equal((await run(DEFAULT_CHAT_UI_SETTINGS.accent, 'reset-default')).ok, false);
+});
+
 test('설정 초기화 뒤에도 기본값과 다른 설정이 남으면 not_applied 실패로 돌려준다', async t => {
   const f = fixture(t, { execute: () => ({ ok: true }) });
   const running = runBrowserToolCall({ callId: 'reset-2', name: 'reset_portfolio_settings', arguments: {} },

@@ -2,7 +2,8 @@
  * 사이트 시즌 테마(사계절과 크리스마스 같은 행사)를 정하는 순수 모듈이다.
  *
  * 테마를 늘릴 때는 `SEASON_THEMES`에 한 줄을 더하고, 장식 그림(`SeasonDecoration`의
- * 테마별 표)과 색 토큰(globals.css)을 채운다. 판정 규칙은 이 파일 하나가 쥔다.
+ * 테마별 표)과 색 토큰(globals.css), 설정 묶음(`settings/state/seasonPresets`의 `SEASON_PRESETS`)을
+ * 채운다. 판정 규칙은 이 파일 하나가 쥔다.
  *
  * 장식은 React 상태가 아니라 `<html data-season>`을 보는 CSS가 켜고 끈다.
  * 부트 스크립트가 첫 페인트 전에 `seasonBootSnippet()`으로 속성을 심고,
@@ -240,6 +241,10 @@ export function seasonQueryBootSnippet(): string {
   ].join('');
 }
 
+/**
+ * 이 조각은 부트 스크립트 본문과 같은 함수 범위에서 돈다. `var`는 범위 전체에 걸리므로
+ * 본문이 뒤에서 쓰는 이름(`r` 문서 루트, `d`, `s` 등)을 다시 선언하면 본문이 깨진다.
+ */
 export function seasonBootSnippet(): string {
   const table = SEASON_THEMES.map((theme) => ({
     i: theme.id,
@@ -249,7 +254,7 @@ export function seasonBootSnippet(): string {
   const json = JSON.stringify(table).replace(/</g, '\\u003c');
   return [
     `var T=${json},p=d.seasonTheme,x=new Date(Date.now()+${KST_OFFSET_MS}),mo=x.getUTCMonth()+1,k=mo*100+x.getUTCDate(),sv="${SEASON_NONE}";`,
-    'if(p==="auto"){for(var i=0;i<T.length&&sv==="none";i++){var r=T[i].r;if(r){var a=r[0]*100+r[1],b=r[2]*100+r[3];if(a<=b?(k>=a&&k<=b):(k>=a||k<=b))sv=T[i].i;}}',
+    'if(p==="auto"){for(var i=0;i<T.length&&sv==="none";i++){var rg=T[i].r;if(rg){var a=rg[0]*100+rg[1],b=rg[2]*100+rg[3];if(a<=b?(k>=a&&k<=b):(k>=a||k<=b))sv=T[i].i;}}',
     'for(var j=0;j<T.length&&sv==="none";j++){if(T[j].m&&T[j].m.indexOf(mo)!==-1)sv=T[j].i;}}',
     'else if(p!=="off"){sv=p;}',
     'd.season=sv;',

@@ -101,6 +101,18 @@ test('부트 스크립트 조각은 resolveSeasonTheme과 같은 테마를 심�
   }
 });
 
+test('부트 스크립트 조각은 본문의 문서 루트 변수(r)를 덮어쓰지 않는다', () => {
+  for (const now of [kst(2026, 11, 22), kst(2026, 12, 1), kst(2027, 1, 1)]) {
+    const root = {};
+    const FakeDate = class extends Date {
+      constructor(...args) { super(...(args.length ? args : [now])); }
+      static now() { return now; }
+    };
+    const after = new Function('d', 'Date', 'root', `var r=root;${seasonBootSnippet()};return r;`)({ seasonTheme: 'auto' }, FakeDate, root);
+    assert.equal(after, root);
+  }
+});
+
 /** 부트 쿼리 조각을 가짜 location·sessionStorage·localStorage로 돌려 시즌 키를 읽는다. */
 function runQueryBoot(search, saved = {}) {
   const session = new Map();

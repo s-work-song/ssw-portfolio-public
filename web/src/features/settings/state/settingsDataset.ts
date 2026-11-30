@@ -72,6 +72,7 @@ import {
   seasonQueryBootSnippet,
 } from "../../seasonal/seasonPolicy";
 import { DEFAULT_SEASON_WEATHER_ENABLED, SEASON_WEATHER_EFFECTS, SEASON_WEATHER_IDS } from "../../seasonal/seasonWeatherPolicy";
+import { seasonPresetBootSnippet } from "./seasonPresets";
 
 /** next-themes가 화면 모드를 담아 두는 localStorage 키다. */
 export const THEME_MODE_STORAGE_KEY = "theme";
@@ -325,7 +326,8 @@ const K = SETTINGS_DATASET;
  * 하나씩 있어야 설정 화면 CSS가 언제나 정확히 하나를 선택하기 때문이다.
  *
  * 값 판정은 `SETTINGS_DATASET`의 허용 목록과 `ThemeContext` 복원 effect의
- * 스키마 버전 조건을 그대로 따라간다. 배열 `indexOf`로만 판정하므로
+ * 스키마 버전 조건을 그대로 따라간다. 포인트 색은 시즌 설정 묶음 판정(`seasonPresets`)을
+ * 한 번 더 거친다. 배열 `indexOf`로만 판정하므로
  * `__proto__` 같은 키가 표를 뚫지 못한다.
  */
 export const THEME_BOOT_SCRIPT = [
@@ -355,7 +357,11 @@ export const THEME_BOOT_SCRIPT = [
   "var v=s?s.v:null;",
   "function ver(list){return list.indexOf(v)!==-1;}",
   "function val(list,name){return(s&&ver(list))?s[name]:null;}",
-  `put(${inlineJson(K.accent.key)},s?s.accent:null);`,
+  // 포인트 색: 실제 테마가 마지막 묶음 적용 테마와 다르면 그 테마의 묶음 색을 먼저 칠한다
+  // (seasonPresets의 decideSeasonPreset과 같은 판정, 기록은 ThemeContext가 쓴다).
+  seasonPresetBootSnippet(),
+  "var sa=s?s.accent:null;",
+  `put(${inlineJson(K.accent.key)},spa(d.season,sa,typeof sa==="string"&&S[${inlineJson(K.accent.key)}].a.indexOf(sa)!==-1));`,
   `put(${inlineJson(K.motion.key)},val(${inlineJson(MOTION_VERSIONS)},"motion"));`,
   `put(${inlineJson(K.pageTransition.key)},val(${inlineJson(PAGE_TRANSITION_VERSIONS)},"pageTransition"));`,
   `put(${inlineJson(K.fabMode.key)},val(${inlineJson(FAB_MODE_VERSIONS)},"fabMode"));`,

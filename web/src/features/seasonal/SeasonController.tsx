@@ -49,6 +49,19 @@ function readStorage(key: string): string | null {
   }
 }
 
+/**
+ * 주소 쿼리(`?season=`)로 들어와 이 탭에서 시즌 테마를 잠시 덮어쓴 중인지 본다.
+ * 덮어쓰기는 탭 저장소에만 있고 설정 화면에서 직접 고르거나 초기화하면 지워진다.
+ * 시즌 설정 묶음(ThemeContext)은 덮어쓰는 동안 적용도 기록도 하지 않는다.
+ */
+export function hasSeasonThemeOverride(): boolean {
+  try {
+    return window.sessionStorage.getItem(SEASON_THEME_STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** 직접 고른 값은 저장하고, 같은 키의 쿼리 덮어쓰기는 지운다(고른 값이 바로 보이도록). */
 function writeStorage(key: string, value: string): void {
   try {

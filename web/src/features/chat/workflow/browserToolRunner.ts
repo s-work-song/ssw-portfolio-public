@@ -9,6 +9,7 @@
  */
 import { DEFAULT_CHAT_UI_SETTINGS, settingToolResultLabel } from "../constants.ts";
 import { waitForAbortableDelay } from "../../portfolio-tools/abortableDelay.ts";
+import { seasonPresetFor } from "../../settings/state/seasonPresets.ts";
 import {
   CHAT_DOCK_NARROW_NOTICE,
   CHOICE_SETTING_TARGETS,
@@ -53,11 +54,15 @@ function settingTarget(name: string, input: Record<string, unknown>): readonly [
   return SETTING_TOOLS[name];
 }
 
-/** 화면 설정이 모두 초기화 기본값과 같은지 본다. */
+/**
+ * 화면 설정이 모두 초기화 기본값과 같은지 본다.
+ * 초기화는 포인트 색 같은 값을 지금 시즌 테마의 설정 묶음으로 맞추므로, 묶음 값이 기본값보다 먼저다.
+ */
 function isDefaultSettings(settings: ChatUiSettings | null): boolean {
   if (!settings) return false;
+  const expected: Record<string, unknown> = { ...DEFAULT_CHAT_UI_SETTINGS, ...seasonPresetFor(settings.activeSeason) };
   return (Object.keys(DEFAULT_CHAT_UI_SETTINGS) as (keyof typeof DEFAULT_CHAT_UI_SETTINGS)[])
-    .every((key) => settings[key] === DEFAULT_CHAT_UI_SETTINGS[key]);
+    .every((key) => settings[key] === expected[key]);
 }
 
 /** 답변 말풍선에 띄울 설정 선택지다. current는 띄울 때의 설정 값이다. */
