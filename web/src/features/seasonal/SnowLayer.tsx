@@ -31,12 +31,10 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { SEASON_CHANGE_EVENT } from './SeasonController';
 import { SNOW_THEME_IDS, seasonSnowflakeCount } from './seasonPolicy';
 import { rootMotionAllowed, subscribeSeasonMotion } from './seasonMotion';
-import { advanceParticleFrontShare, changeParticlePlane, splitParticleAlpha, type ParticlePlane } from './particles/particlePlaneTransition';
-import { createParticleDensityTransition } from './particles/particleDensityTransition';
-import { createParticleSurface, paintParticleSprite, ParticleCanvases, prepareParticleSurface } from './particles/ParticleCanvases';
-import { shiftParticleY, trackParticleScroll } from './particles/particleScrollShift';
+import { ParticleCanvases } from './particles/ParticleCanvases';
+import { createParticleFrameLoop, observeWindowSize } from './particles/particleFrameLoop';
 import { SNOW_PARTICLE_TIMING } from './snowParticleTiming';
-import { makeSnowCrystalSprite, makeSnowFlake, SNOW_CRYSTAL_SIZES, type SnowFlake } from './snowParticles';
+import { makeSnowCrystalSprite, makeSnowFlake, SNOW_CRYSTAL_SIZES } from './snowParticles';
 
 const serverSnapshot = () => false;
 
@@ -45,131 +43,34 @@ function SnowCanvas() {
   const backRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const front = createParticleSurface(frontRef.current);
-    const back = createParticleSurface(backRef.current);
-    if (!front || !back) return;
-    const surfaces = { front, back };
-
-    let width = 0;
-    let height = 0;
-    let ratio = 1;
-    const flakes: SnowFlake[] = [];
+    const root = document.documentElement;
     let color = 'rgba(255,255,255,0.9)';
-    let sprites: HTMLCanvasElement[] = [];
-    let frame: number | null = null;
-    let last: number | null = null;
-    let spawnPlane: ParticlePlane = 'front';
+    const loop = createParticleFrameLoop(frontRef.current, backRef.current, {
+      timing: SNOW_PARTICLE_TIMING,
+      measure: () => ({ width: window.innerWidth, height: window.innerHeight }),
+      observeSize: observeWindowSize,
+      targetCount: (width, height, behind) => {
+        const { season, seasonSnow, seasonSnowAmount } = root.dataset;
+        if (seasonSnow !== 'true' || !SNOW_THEME_IDS.includes(season ?? '')) return 0;
+        return seasonSnowflakeCount(width, height, seasonSnowAmount, behind);
+      },
+      spawn: makeSnowFlake,
+      radius: (flake) => SNOW_CRYSTAL_SIZES[flake.size],
+      // 눈 색은 테마 토큰(--season-snow)을 따른다. 비어 있으면 앞서 읽은 색을 그대로 쓴다.
+      buildSprites: (ratio) => {
+        color = getComputedStyle(root).getPropertyValue('--season-snow').trim() || color;
+        return SNOW_CRYSTAL_SIZES.map((radius) => makeSnowCrystalSprite(radius, color, ratio));
+      },
+      followPageScroll: true,
+    });
+    if (!loop) return;
 
-    const currentCount = () => {
-      const { season, seasonSnow, seasonSnowAmount } = document.documentElement.dataset;
-      if (seasonSnow !== 'true' || !SNOW_THEME_IDS.includes(season ?? '')) return 0;
-      return seasonSnowflakeCount(width, height, seasonSnowAmount, spawnPlane === 'back');
-    };
-    const density = createParticleDensityTransition(0, SNOW_PARTICLE_TIMING);
-
-    const updateDensity = () => {
-      const nextBehindCards = document.documentElement.dataset.seasonSnowBehindCards === 'true';
-      if (nextBehindCards !== (spawnPlane === 'back')) {
-        spawnPlane = changeParticlePlane(nextBehindCards, flakes);
-      }
-      density.setTarget(currentCount(), flakes.length, height);
-    };
-
-    const buildSprites = () => {
-      sprites = SNOW_CRYSTAL_SIZES.map((radius) => makeSnowCrystalSprite(radius, color, ratio));
-    };
-
-    const readColor = () => {
-      color = getComputedStyle(document.documentElement).getPropertyValue('--season-snow').trim() || color;
-      buildSprites();
-    };
-
-    const resize = () => {
-      ratio = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      updateDensity();
-      buildSprites();
-    };
-
-    const draw = (now: number) => {
-      frame = null;
-      // 탭을 오래 가렸다 돌아오면 큰 한 걸음으로 튀지 않게 자른다.
-      const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.05);
-      last = now;
-      density.step(flakes, dt, () => makeSnowFlake(width, spawnPlane));
-      const shift = scroll.take();
-      const pixelWidth = Math.round(width * ratio);
-      const pixelHeight = Math.round(height * ratio);
-      prepareParticleSurface(front, flakes.some((flake) => flake.plane === 'front' || flake.frontShare > 0), pixelWidth, pixelHeight);
-      prepareParticleSurface(back, flakes.some((flake) => flake.plane === 'back'), pixelWidth, pixelHeight);
-      for (let i = 0; i < flakes.length; i += 1) {
-        const flake = flakes[i];
-        const radius = SNOW_CRYSTAL_SIZES[flake.size];
-        flake.y = shiftParticleY(flake.y, shift, radius, height);
-        flake.y += flake.speed * dt;
-        flake.phase += dt * 0.8;
-        flake.angle += flake.spin * dt;
-        if (flake.frontShare > 0) flake.frontShare = advanceParticleFrontShare(flake.frontShare, dt);
-        if (flake.y - radius > height) {
-          if (!density.isRetiring(i)) {
-            const next = makeSnowFlake(width, spawnPlane);
-            next.visibility = flake.visibility;
-            flakes[i] = next;
-          }
-          continue;
-        }
-        if (flake.visibility === 0 || flake.y < -radius) continue;
-        const sprite = sprites[flake.size];
-        const x = flake.x + Math.sin(flake.phase) * flake.sway;
-        const cos = Math.cos(flake.angle) * ratio;
-        const sin = Math.sin(flake.angle) * ratio;
-        const alpha = flake.alpha * flake.visibility * flake.visibility * (3 - 2 * flake.visibility);
-        if (flake.frontShare > 0) {
-          const blend = splitParticleAlpha(alpha, flake.frontShare);
-          paintParticleSprite(front.context, sprite, blend.front, cos, sin, x, flake.y, ratio);
-          paintParticleSprite(back.context, sprite, blend.back, cos, sin, x, flake.y, ratio);
-        } else {
-          paintParticleSprite(surfaces[flake.plane].context, sprite, alpha, cos, sin, x, flake.y, ratio);
-        }
-      }
-      requestDraw();
-      if (frame === null) last = null;
-    };
-
-    const requestDraw = () => {
-      if (frame === null && density.hasWork(flakes.length)) frame = window.requestAnimationFrame(draw);
-    };
-
-    const onSeasonChange = () => {
-      updateDensity();
-      requestDraw();
-    };
-
-    const onResize = () => {
-      resize();
-      requestDraw();
-    };
-
-    // 라이트·다크가 바뀌면 눈 색을 다시 읽고 결정 그림을 다시 만든다.
-    const themeObserver = new MutationObserver(readColor);
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    resize();
-    readColor();
-    const scroll = trackParticleScroll(() => flakes.length > 0);
-    window.addEventListener('resize', onResize);
+    const onSeasonChange = () => loop.update(root.dataset.seasonSnowBehindCards === 'true');
+    onSeasonChange();
     window.addEventListener(SEASON_CHANGE_EVENT, onSeasonChange);
-    requestDraw();
-
     return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-      window.removeEventListener('resize', onResize);
-      scroll.destroy();
       window.removeEventListener(SEASON_CHANGE_EVENT, onSeasonChange);
-      themeObserver.disconnect();
-      prepareParticleSurface(front, false, 0, 0);
-      prepareParticleSurface(back, false, 0, 0);
+      loop.destroy();
     };
   }, []);
 
