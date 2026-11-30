@@ -40,7 +40,6 @@
   },
   "dependencies": {
     "@mermaid-js/tiny": "12.1.0",
-    "@noble/hashes": "2.4.0",
     "@radix-ui/react-dialog": "1.1.23",
     "@radix-ui/react-radio-group": "1.4.7",
     "@radix-ui/react-tabs": "1.1.21",
