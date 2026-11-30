@@ -1,11 +1,18 @@
+'use client';
+
 /**
  * CareerItem 계약을 받아 경력·연구 항목을 여러 타임라인 배치로 표현한다.
- * 데이터 내용에는 관여하지 않고 레이아웃 선택, 모바일 강제 배치, 상세 펼침 상태만
- * 관리한다. layoutMode에 따른 렌더 분기는 동일 데이터를 교체 가능한 배치로
- * 투영하는 Strategy 패턴이며, 좁은 props 계약으로 데이터 모듈과 DIP를 유지한다.
+ * 데이터 내용에는 관여하지 않고 배치 선택, 상세 펼침 상태만 관리한다.
+ * layoutMode는 같은 데이터를 교체 가능한 배치로 투영하는 Strategy 선택이며, 좁은 props 계약으로
+ * 데이터 모듈과 DIP를 유지한다.
+ *
+ * 휴대폰 너비(768px 이하)에서는 늘 "한 방향" 배치로 보인다. 이 강제는 JS 판정이 아니라
+ * CareerTimeline.module.css의 미디어 쿼리가 맡아, 정적 HTML의 첫 페인트부터 화면 너비에 맞는 배치가
+ * 나오고 하이드레이션 뒤에 배치가 바뀌지 않는다. 배치마다 다른 모양도 모두 그 CSS에 있다.
  */
 import React from 'react';
 import { cardClassName } from '@/components/surface/Surface';
+import { RadioGroup, RadioItem } from '@/components/ui/RadioGroup';
 import { AskAiButton } from '@/features/chat';
 import {
   consumePortfolioResearchDetailsRequest,
@@ -14,25 +21,32 @@ import {
   type PortfolioResearchYear,
 } from '@/features/webmcp/portfolioView';
 import type { CareerItem, TimelineDescription } from '@/types/career';
+import styles from './CareerTimeline.module.css';
+
+type LayoutMode = 'right' | 'alternate' | 'center_period' | 'center_item';
+
+const LAYOUT_MODES: readonly { value: LayoutMode; label: string }[] = [
+  { value: 'right', label: '한 방향' },
+  { value: 'alternate', label: '지그재그 (연도별)' },
+  { value: 'center_period', label: '중심선 (연도별)' },
+  { value: 'center_item', label: '중심선 (개별)' },
+];
+
+/** 휴대폰 배치(한 방향 고정)와 같은 기준이다. 렌더가 아니라 입력 처리 때만 본다. */
+const NARROW_QUERY = '(max-width: 768px)';
+const isNarrowViewport = () => window.matchMedia(NARROW_QUERY).matches;
+
+/** 지그재그 배치의 이음선 끝 위치(%)다. 기둥선은 끝단에 가깝게 둔다. */
+const EDGE_PERCENT = 6;
+
+/** 항목 색을 연도 머리·카드 줄에 심는다. 옅은 바탕·테두리는 CSS가 color-mix로 섞는다. */
+const periodColorStyle = (color: string) => ({ '--period-color': color }) as React.CSSProperties;
 
 export default function CareerTimeline({ items }: { items: CareerItem[] }) {
-  const [layoutMode, setLayoutMode] = React.useState<'right' | 'alternate' | 'center_period' | 'center_item'>('center_period');
-  const [isMobile, setIsMobile] = React.useState(false);
+  const [layoutMode, setLayoutMode] = React.useState<LayoutMode>('center_period');
   const [pinnedCards, setPinnedCards] = React.useState<Record<number, boolean>>({});
   const [hoveredCardIndex, setHoveredCardIndex] = React.useState<number | null>(null);
   const [focusedCardIndex, setFocusedCardIndex] = React.useState<number | null>(null);
-
-  React.useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // 모바일에서는 가독성이 검증된 단일 축 전략을 강제하고 데스크톱에서만 선택 전략을 허용합니다.
-  const activeLayout = isMobile ? 'right' : layoutMode;
 
   const hasCardDetails = React.useCallback((item: CareerItem) => {
     if (typeof item.desc === 'string') return item.desc.trim().length > 0;
@@ -56,7 +70,7 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
 
   const toggleCardPin = (cardIndex: number) => {
     setFocusedCardIndex((current) => current === cardIndex ? null : current);
-    if (isMobile) {
+    if (isNarrowViewport()) {
       setHoveredCardIndex(null);
     }
     setPinnedCards((current) => ({
@@ -168,68 +182,34 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
     });
   }, [items]);
 
-  // ──────────── 공통 헬퍼: 토글 버튼 렌더링 ────────────
-  const renderToggleButton = (period: string, accentColor: string) => {
+  // ──────────── 공통 헬퍼: 연도 펼치기·접기 단추 ────────────
+  const renderToggleButton = (period: string) => {
     const isAnyOpen = isPeriodAnyExpanded(period);
     return (
       <button
-        className="timeline-control-button"
+        className={`timeline-control-button ${styles.periodToggle}`}
         type="button"
         onClick={() => isAnyOpen ? collapsePeriod(period) : expandPeriod(period)}
         aria-label={`${period} 카드 상세 ${isAnyOpen ? '모두 접기' : '모두 펼치기'}`}
-        style={{
-          padding: '5px 12px', background: 'var(--bg-elev)', border: '1px solid var(--border)',
-          borderRadius: '8px', fontSize: '0.75rem', fontWeight: 700,
-          color: isAnyOpen ? accentColor : 'var(--text-dim)', cursor: 'pointer',
-          boxShadow: 'var(--shadow)', transition: 'all 0.15s ease',
-          display: 'flex', alignItems: 'center', gap: '4px'
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.background = 'var(--bg-elev-2)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.color = isAnyOpen ? accentColor : 'var(--text-dim)'; e.currentTarget.style.background = 'var(--bg-elev)'; }}
+        data-open={isAnyOpen ? 'true' : undefined}
       >
         <span>{isAnyOpen ? '연도 상세 접기 ▲' : '연도 상세 펼치기 ▼'}</span>
       </button>
     );
   };
 
-  // ──────────── 공통 헬퍼: 기간 배지 렌더링 ────────────
-  const renderPeriodBadge = (
-    period: string,
-    accentColor: string,
-    anchorId?: string,
-  ) => (
-    <div id={anchorId} tabIndex={anchorId ? -1 : undefined} style={{
-      fontSize: '1.25rem', fontWeight: 800, color: accentColor,
-      display: 'inline-flex', alignItems: 'center', padding: '5px 14px',
-      background: `${accentColor}10`, borderRadius: '12px',
-      border: `1px solid ${accentColor}25`, lineHeight: 1,
-      scrollMarginTop: anchorId ? '96px' : undefined,
-    }}>
-      {period}
-    </div>
-  );
-
-  // ──────────── 공통 헬퍼: 펼친 카드의 설명 목록 렌더링 ────────────
+  // ──────────── 공통 헬퍼: 펼친 카드의 설명 목록 ────────────
   const renderDescItems = (descItems: TimelineDescription[]) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div className={styles.details}>
       {descItems.map((descItem, dIdx) => (
-        <div key={dIdx} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div key={dIdx} className={styles.detail}>
           {descItem.summary && (
-            <p style={{
-              margin: 0,
-              color: 'var(--text-dim)',
-              fontSize: '0.95rem',
-              fontWeight: 500,
-            }}>
+            <p className={styles.summary}>
               {descItem.summary}
             </p>
           )}
           {descItem.details && descItem.details.length > 0 && (
-            <ul style={{
-              margin: 0, paddingLeft: '22px', display: 'flex',
-              flexDirection: 'column', gap: '6px', color: 'var(--text-mute)',
-              fontSize: '0.925rem', lineHeight: 1.6
-            }}>
+            <ul className={styles.bullets}>
               {descItem.details.map((bullet, idx) => (
                 <li key={idx}>{bullet}</li>
               ))}
@@ -240,89 +220,47 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
     </div>
   );
 
+  const isAlternate = layoutMode === 'alternate';
+  const isCenter = layoutMode.startsWith('center');
+
   return (
-    <div style={{ position: 'relative' }}>
+    <div className={styles.timeline} data-layout={layoutMode}>
 
       {/* ── 전체 상세 및 레이아웃 모드 토글 ── */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'flex-end',
-        gap: '10px',
-        marginBottom: '28px',
-        zIndex: 15,
-        position: 'relative',
-      }}>
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-end',
-          gap: '10px',
-          maxWidth: '100%',
-          marginLeft: 'auto',
-        }}>
-          {!isMobile && (
-            <div role="radiogroup" aria-label="타임라인 배치" style={{
-              background: 'var(--bg-elev-2, rgba(255,255,255,0.05))', padding: '3px',
-              borderRadius: '10px', border: '1px solid var(--border)',
-              display: 'inline-flex', gap: '2px', boxShadow: 'var(--shadow)'
-            }}>
-              {(['right', 'alternate', 'center_period', 'center_item'] as const).map(mode => (
-                <button
-                  className="timeline-control-button"
-                  key={mode}
-                  onClick={() => setLayoutMode(mode)}
-                  role="radio"
-                  aria-checked={layoutMode === mode}
-                  style={{
-                    padding: '6px 14px', border: 'none', borderRadius: '8px',
-                    fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    background: layoutMode === mode ? 'var(--bg-elev)' : 'transparent',
-                    color: layoutMode === mode ? 'var(--text)' : 'var(--text-mute)',
-                    boxShadow: layoutMode === mode ? 'var(--shadow)' : 'none'
-                  }}
-                >
-                  {mode === 'right' ? '한 방향' : mode === 'alternate' ? '지그재그 (연도별)' : mode === 'center_period' ? '중심선 (연도별)' : '중심선 (개별)'}
-                </button>
-              ))}
-            </div>
-          )}
+      <div className={styles.controls}>
+        <div className={styles.controlStack}>
+          {/* 배치 선택은 넓은 화면에서만 보인다. 방향키로 배치를 옮겨 고른다(공용 RadioGroup). */}
+          <RadioGroup value={layoutMode} aria-label="타임라인 배치" className={styles.layoutPicker}>
+            {LAYOUT_MODES.map((mode) => (
+              <RadioItem
+                className={`timeline-control-button ${styles.layoutOption}`}
+                key={mode.value}
+                value={mode.value}
+                type="button"
+                onClick={() => setLayoutMode(mode.value)}
+                role="radio"
+                aria-checked={layoutMode === mode.value}
+              >
+                {mode.label}
+              </RadioItem>
+            ))}
+          </RadioGroup>
           <button
-            className="timeline-control-button"
+            className={`timeline-control-button ${styles.expandAll}`}
             type="button"
             onClick={() => setAllExpanded(!isAllExpanded)}
             aria-expanded={isAllExpanded}
-            style={{
-              padding: '8px 13px',
-              border: '1px solid var(--border)',
-              borderRadius: '9px',
-              background: isAllExpanded
-                ? 'var(--accent-soft, rgba(99,102,241,.14))'
-                : 'var(--bg-elev)',
-              color: isAllExpanded
-                ? 'var(--accent, #6366f1)'
-                : 'var(--text-dim)',
-              boxShadow: 'var(--shadow)',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-            }}
           >
             {isAllExpanded ? '전체 상세 접기 ▲' : '전체 상세 펼치기 ▼'}
           </button>
         </div>
       </div>
 
-      {/* ── 한 방향 보기: 고정 세로선 ── */}
-      {activeLayout === 'right' && (
-        <div style={{ position: 'absolute', left: '20px', top: '6px', bottom: '14px', width: '0', borderLeft: '2px solid var(--border)' }} />
-      )}
+      {/* ── 한 방향 보기: 고정 세로선(휴대폰은 늘 이 배치) ── */}
+      <div className={styles.axisRight} />
 
       {/* ── 중심선 교차 보기: 고정 세로선 ── */}
-      {activeLayout.startsWith('center') && (
-        <div style={{ position: 'absolute', left: '50%', top: '6px', bottom: '14px', width: '0', borderLeft: '2px solid var(--border)', transform: 'translateX(-50%)', zIndex: 0 }} />
-      )}
+      {isCenter && <div className={styles.axisCenter} />}
 
       {items.map((item, i) => {
         const showPeriodHeader = i === 0 || items[i - 1].period !== item.period;
@@ -343,59 +281,78 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
         const isCardExpanded =
           isCardPinned ||
           focusedCardIndex === i ||
-          (!isMobile && hoveredCardIndex === i);
+          hoveredCardIndex === i;
         const detailId = `timeline-card-detail-${i}`;
 
         const gIdx = itemGroupIndices[i];
-        const isLeft = activeLayout === 'alternate' && gIdx % 2 === 1;
-        const isPrevLeft = activeLayout === 'alternate' && (gIdx - 1) % 2 === 1;
-        const isCenterLeft = activeLayout === 'center_item' ? i % 2 === 0 : gIdx % 2 !== 0;
+        const isLeft = isAlternate && gIdx % 2 === 1;
+        const isPrevLeft = isAlternate && (gIdx - 1) % 2 === 1;
+        const isCenterLeft = layoutMode === 'center_item' ? i % 2 === 0 : gIdx % 2 !== 0;
+        const side = isAlternate ? (isLeft ? 'left' : 'right') : isCenter ? (isCenterLeft ? 'left' : 'right') : undefined;
 
-        // 교차 모드에서 시작/끝 기둥선 위치 백분율 (좌/우)
-        const EDGE_PERCENT = 6; // 타임라인 기둥선은 끝단에 가깝게 유지
-        const CARD_SHRINK_PERCENT = 10; // 카드를 화면 중앙 쪽으로 좁히기 위한 바깥쪽 여백 (%)
+        // 지그재그 이음선의 시작·끝 위치(viewBox 0~1000 기준)
         const startXCoord = isPrevLeft ? (100 - EDGE_PERCENT) * 10 : EDGE_PERCENT * 10;
         const endXCoord = isLeft ? (100 - EDGE_PERCENT) * 10 : EDGE_PERCENT * 10;
         const direction = endXCoord > 500 ? -1 : 1;
         const lineY = item.periodDesc ? 90 : 50;
 
+        const badge = (
+          <div id={periodAnchorId} tabIndex={periodAnchorId ? -1 : undefined} className={styles.badge}>
+            {item.period}
+          </div>
+        );
+
         return (
           <React.Fragment key={i}>
 
             {/* ════════════════════════════════════════════════════════
-                [첫 번째 연도 · 교차 모드 전용 헤더]
+                [연도 머리] 한 방향 배치가 기본이고, 넓은 화면에서는 고른 배치 모양을 CSS가 덧씌운다.
                ════════════════════════════════════════════════════════ */}
-            {showPeriodHeader && activeLayout === 'alternate' && i === 0 && (
+            {showPeriodHeader && (
               <div
-                style={{ position: 'relative' }}
+                className={styles.header}
+                style={periodColorStyle(accentColor)}
+                data-first={i === 0 ? 'true' : undefined}
+                data-described={item.periodDesc ? 'true' : undefined}
+                data-turn={isPrevLeft ? 'low' : undefined}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+                {/* 지그재그: 이후 연도의 Z자 이음선(양끝 마커 도트는 생략) */}
+                {isAlternate && i > 0 && (
+                  <svg className={`${styles.altOnly} ${styles.connector}`} viewBox="0 0 1000 160" preserveAspectRatio="none">
+                    <path
+                      d={[
+                        `M ${startXCoord} 0`,
+                        `L ${startXCoord} ${lineY - 20}`,
+                        `Q ${startXCoord} ${lineY}, ${startXCoord > 500 ? startXCoord - 20 : startXCoord + 20} ${lineY}`,
+                        `L ${endXCoord > 500 ? endXCoord - 20 : endXCoord + 20} ${lineY}`,
+                        `Q ${endXCoord} ${lineY}, ${endXCoord} ${lineY + 20}`,
+                        `L ${endXCoord} 160`
+                      ].join(' ')}
+                      fill="none" stroke="var(--border)" strokeWidth="2"
+                    />
+                  </svg>
+                )}
+                {/* 지그재그: 첫 연도 위에서 내려오는 짧은 선 */}
+                {isAlternate && i === 0 && <div className={`${styles.altOnly} ${styles.firstLineTop}`} />}
 
-                  <div style={{
-                    width: '2px', height: '56px', background: 'var(--border)',
-                    marginTop: '-32px', position: 'relative', zIndex: 2
-                  }} />
+                {/* 한 방향 배치의 연도 표시 점 */}
+                <div className={styles.headerDot} />
 
-                  <div style={{
-                    position: 'relative', zIndex: 1, textAlign: 'center',
-                    background: 'var(--bg)', padding: '0 24px'
-                  }}>
-                    {renderPeriodBadge(item.period, accentColor, periodAnchorId)}
-                    {item.periodDesc && (
-                      <div style={{
-                        fontSize: '0.95rem', fontWeight: 500, color: 'var(--text-mute)',
-                        lineHeight: 1.5, textAlign: 'center', marginTop: '8px'
-                      }}>
-                        {item.periodDesc}
-                      </div>
-                    )}
-                  </div>
+                <div className={styles.headerLabel}>
+                  <div className={styles.badgeSlot}>{badge}</div>
+                  {item.periodDesc && (
+                    <div className={styles.periodDescription}>
+                      <span className={styles.dash}>— </span>{item.periodDesc}
+                    </div>
+                  )}
+                </div>
 
-                  <div style={{ width: '2px', height: '20px', background: 'var(--border)' }} />
-
+                {/* 지그재그: 첫 연도 아래로 갈라지는 이음선 */}
+                {isAlternate && i === 0 && <div className={`${styles.altOnly} ${styles.firstLineMiddle}`} />}
+                {isAlternate && i === 0 && (
                   <svg
+                    className={`${styles.altOnly} ${styles.firstConnector}`}
                     viewBox="0 0 1000 80"
-                    style={{ width: '100%', height: '80px', display: 'block', overflow: 'visible', alignSelf: 'stretch' }}
                     preserveAspectRatio="none"
                   >
                     <path
@@ -412,142 +369,11 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
                       strokeWidth="2"
                     />
                   </svg>
-                </div>
-
-                <div style={{ position: 'absolute', right: 0, top: '28px', zIndex: 10 }}>
-                  {renderToggleButton(item.period, accentColor)}
-                </div>
-              </div>
-            )}
-
-            {/* ════════════════════════════════════════════════════════
-                [이후 연도 헤더: 교차 보기 전용 (Z자 연결선)]
-               ════════════════════════════════════════════════════════ */}
-            {showPeriodHeader && activeLayout === 'alternate' && i > 0 && (
-              <div style={{
-                position: 'relative', width: '100%',
-                display: 'flex', flexDirection: 'column', alignItems: 'center',
-                height: '160px', margin: '0', paddingTop: '20px'
-              }}>
-                {/* 연결부의 시각적 흐름을 방해하지 않기 위해 양끝 마커 도트는 생략 */}
-
-                <svg
-                  style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0 }}
-                  viewBox="0 0 1000 160"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d={[
-                      `M ${startXCoord} 0`,
-                      `L ${startXCoord} ${lineY - 20}`,
-                      `Q ${startXCoord} ${lineY}, ${startXCoord > 500 ? startXCoord - 20 : startXCoord + 20} ${lineY}`,
-                      `L ${endXCoord > 500 ? endXCoord - 20 : endXCoord + 20} ${lineY}`,
-                      `Q ${endXCoord} ${lineY}, ${endXCoord} ${lineY + 20}`,
-                      `L ${endXCoord} 160`
-                    ].join(' ')}
-                    fill="none" stroke="var(--border)" strokeWidth="2"
-                  />
-                </svg>
-
-                <div style={{
-                  position: 'relative', zIndex: 1, textAlign: 'center',
-                  background: 'var(--bg)', padding: '13px 24px', borderRadius: '24px'
-                }}>
-                  <div style={{ marginBottom: item.periodDesc ? '12px' : '0' }}>
-                    {renderPeriodBadge(item.period, accentColor, periodAnchorId)}
-                  </div>
-                  {item.periodDesc && (
-                    <div style={{ color: 'var(--text-mute)', fontSize: '0.9rem', maxWidth: '600px', lineHeight: 1.6, margin: '0 auto' }}>
-                      {item.periodDesc}
-                    </div>
-                  )}
-                </div>
-
-                {/* 토글 버튼 (가로선과 겹치지 않게 빈 공간에 배치) */}
-                <div style={{
-                  position: 'absolute', right: 0,
-                  top: isPrevLeft ? `${lineY + 20}px` : '28px',
-                  zIndex: 10
-                }}>
-                  {renderToggleButton(item.period, accentColor)}
-                </div>
-              </div>
-            )}
-
-            {/* ════════════════════════════════════════════════════════
-                [헤더: 한 방향 보기 전용]
-               ════════════════════════════════════════════════════════ */}
-            {showPeriodHeader && activeLayout === 'right' && (
-              <div style={{
-                position: 'relative',
-                padding: i > 0 ? '72px 0 20px 56px' : '16px 0 20px 56px',
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                textAlign: 'left',
-                flexWrap: 'wrap',
-                gap: '12px'
-              }}>
-                {/* 한 방향 보기 네온 마커 도트 */}
-                <div style={{
-                  position: 'absolute', left: '20px',
-                  top: i > 0 ? '90px' : '34px',
-                  transform: 'translate(-50%, -50%)',
-                  width: '14px', height: '14px', borderRadius: '50%',
-                  background: 'var(--bg)', border: '3px solid var(--accent, #6366f1)',
-                  boxShadow: '0 0 14px 3px rgba(99,102,241,0.35)', zIndex: 2
-                }} />
-
-                {/* 헤더 텍스트 */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '14px',
-                  flex: '1 1 0%',
-                  minWidth: '0'
-                }}>
-                  {renderPeriodBadge(item.period, accentColor, periodAnchorId)}
-                  {item.periodDesc && (
-                    <span style={{
-                      fontSize: '0.95rem', fontWeight: 500, color: 'var(--text-mute)',
-                      lineHeight: 1.5
-                    }}>
-                      — {item.periodDesc}
-                    </span>
-                  )}
-                </div>
-
-                {/* 토글 버튼 */}
-                <div style={{ zIndex: 10 }}>
-                  {renderToggleButton(item.period, accentColor)}
-                </div>
-              </div>
-            )}
-
-            {/* ════════════════════════════════════════════════════════
-                [헤더: 중심선 교차 보기 전용]
-               ════════════════════════════════════════════════════════ */}
-            {showPeriodHeader && activeLayout.startsWith('center') && (
-              <div style={{
-                position: 'relative',
-                padding: i > 0 ? '72px 0 32px 0' : '24px 0 32px 0',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                textAlign: 'center',
-              }}>
-                <div style={{ zIndex: 1, background: 'var(--bg)', padding: '8px 16px', borderRadius: '24px' }}>
-                  {renderPeriodBadge(item.period, accentColor, periodAnchorId)}
-                </div>
-                {item.periodDesc && (
-                  <div style={{ zIndex: 1, background: 'var(--bg)', padding: '4px 16px', marginTop: '12px', color: 'var(--text-mute)', fontSize: '0.9rem', maxWidth: '600px', lineHeight: 1.6 }}>
-                    {item.periodDesc}
-                  </div>
                 )}
-                {/* 토글 버튼 */}
-                <div style={{ position: 'absolute', right: 0, top: i > 0 ? '72px' : '24px', zIndex: 10 }}>
-                  {renderToggleButton(item.period, accentColor)}
+
+                {/* 토글 버튼(지그재그에서는 가로선과 겹치지 않게 빈 공간에 둔다) */}
+                <div className={styles.toggleSlot}>
+                  {renderToggleButton(item.period)}
                 </div>
               </div>
             )}
@@ -555,61 +381,21 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
             {/* ════════════════════════════════════════════════════════
                 [카드 배치 컨테이너]
                ════════════════════════════════════════════════════════ */}
-            <div style={{
-              position: 'relative',
-              padding: activeLayout === 'alternate'
-                ? (isLeft 
-                    ? `0 calc(${EDGE_PERCENT}% + 36px) 28px ${CARD_SHRINK_PERCENT}%` 
-                    : `0 ${CARD_SHRINK_PERCENT}% 28px calc(${EDGE_PERCENT}% + 36px)`)
-                : activeLayout.startsWith('center')
-                  ? (isCenterLeft ? `0 calc(50% + 30px) 28px 0` : `0 0 28px calc(50% + 30px)`)
-                  : '0 0 24px 56px',
-              width: '100%',
-              transition: 'all 0.3s ease'
-            }}>
+            <div className={styles.row} style={periodColorStyle(accentColor)} data-side={side}>
 
-              {/* 카드 영역 세로 기둥선 */}
-              {activeLayout === 'alternate' && (
-                <div style={{
-                  position: 'absolute',
-                  left: `${isLeft ? 100 - EDGE_PERCENT : EDGE_PERCENT}%`,
-                  marginLeft: '-1px', // 1px 어긋남 보정 (2px 선형의 중앙을 SVG 스트로크와 정확히 일치)
-                  top: 0, bottom: 0, width: '2px',
-                  background: 'var(--border)', zIndex: 0
-                }} />
-              )}
+              {/* 지그재그: 카드 영역 세로 기둥선(1px 어긋남 보정으로 SVG 선과 중앙을 맞춘다) */}
+              {isAlternate && <div className={`${styles.altOnly} ${styles.pillar}`} />}
 
               {/* 중심선 교차 보기: 도트와 카드를 연결하는 짧은 가로선 */}
-              {activeLayout.startsWith('center') && (
-                <div style={{
-                  position: 'absolute',
-                  top: '26px',
-                  width: '30px',
-                  height: '2px',
-                  background: 'var(--border)',
-                  left: isCenterLeft ? 'calc(50% - 30px)' : '50%',
-                  zIndex: 0
-                }} />
-              )}
+              {isCenter && <div className={styles.centerLink} />}
 
               {/* 카드 연결 도트 */}
-              <div style={{
-                position: 'absolute',
-                left: activeLayout === 'alternate' ? `${isLeft ? 100 - EDGE_PERCENT : EDGE_PERCENT}%` 
-                      : activeLayout.startsWith('center') ? '50%' : '20px',
-                top: '20px', transform: 'translateX(-50%)',
-                width: '14px', height: '14px', borderRadius: '50%',
-                background: 'var(--bg-elev)', border: '2px solid var(--accent, #6366f1)',
-                boxShadow: '0 0 0 4px var(--bg)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1
-              }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--decor-accent)' }} />
+              <div className={styles.rowDot}>
+                <div className={styles.rowDotCore} />
               </div>
 
               {/* 카드 */}
-              <div className={cardClassName({ raised: true }, 'hover-timeline-card')} data-research-year={periodYear} style={{
-                padding: '20px', textAlign: 'left', zIndex: 2
-              }}
+              <div className={cardClassName({ raised: true }, `hover-timeline-card ${styles.card}`)} data-research-year={periodYear}
                 tabIndex={hasDetails ? 0 : undefined}
                 onFocus={(event) => {
                   if (hasDetails && event.target === event.currentTarget) {
@@ -631,7 +417,8 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
                   }
                 }}
                 onPointerEnter={(event) => {
-                  if (event.pointerType === 'mouse' && hasDetails) {
+                  // 휴대폰 배치에서는 포인터를 올려 미리 펼치지 않는다.
+                  if (event.pointerType === 'mouse' && hasDetails && !isNarrowViewport()) {
                     setHoveredCardIndex(i);
                   }
                 }}
@@ -642,66 +429,36 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
                 }}
               >
                 {/* 제목 행 */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <h4 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text)' }}>
+                <div className={styles.titleRow}>
+                  <h4 className={styles.role}>
                     {item.role}
                   </h4>
-                  <span style={{
-                    fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px',
-                    background: `${accentColor}15`, color: accentColor,
-                    border: `1px solid ${accentColor}20`, whiteSpace: 'nowrap'
-                  }}>
+                  <span className={styles.periodTag}>
                     {item.period}
                   </span>
-                  {item.org && <span style={{ color: 'var(--text-mute)', fontSize: '0.95rem', fontWeight: 500 }}>{item.org}</span>}
+                  {item.org && <span className={styles.organization}>{item.org}</span>}
                   {item.tags && item.tags.length > 0 && (
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div className={styles.tags}>
                       {item.tags.map(tag => (
-                        <span key={tag} style={{
-                          fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '6px',
-                          background: 'var(--bg)', color: 'var(--text-dim)',
-                          border: '1px solid var(--border)', whiteSpace: 'nowrap'
-                        }}>{tag}</span>
+                        <span key={tag} className={styles.tag}>{tag}</span>
                       ))}
                     </div>
                   )}
                 </div>
 
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                  marginTop: '14px',
-                }}>
+                <div className={styles.actions}>
                   <AskAiButton
                     question={`연구 경험의 「${item.role}」 항목을 배경, 수행 내용, 검증 결과 중심으로 자세히 설명해 주세요.`}
                   />
                   {hasDetails && (
                     <button
                       type="button"
+                      className={styles.pin}
                       onClick={() => toggleCardPin(i)}
                       aria-expanded={isCardExpanded}
                       aria-pressed={isCardPinned}
                       aria-controls={detailId}
                       aria-label={isCardPinned ? '상세 고정 해제' : '상세 고정'}
-                      style={{
-                        minHeight: '34px',
-                        padding: '7px 11px',
-                        border: '1px solid var(--border)',
-                        borderRadius: '9px',
-                        background: isCardPinned
-                          ? 'var(--accent-soft, rgba(99,102,241,.14))'
-                          : 'var(--bg-elev-2)',
-                        color: isCardPinned
-                          ? 'var(--accent, #6366f1)'
-                          : 'var(--text-dim)',
-                        cursor: 'pointer',
-                        fontSize: '12.5px',
-                        fontWeight: 700,
-                        transition: 'color 180ms ease, background 180ms ease, border-color 180ms ease',
-                      }}
                     >
                       {isCardPinned ? '고정 해제' : '상세 고정'}
                     </button>

@@ -1,0 +1,617 @@
+/*
+ * 경력·연구 연표의 배치다.
+ *
+ * 배치는 두 단계로 정한다.
+ * 1. 기본 규칙은 "한 방향" 배치다(왼쪽 세로선 + 오른쪽 카드). 휴대폰 너비(768px 이하)는 늘 이 배치다.
+ * 2. 넓은 화면(768px 초과)에서만 루트의 data-layout(사용자가 고른 배치)에 따라 지그재그·중심선 규칙을 덧씌운다.
+ * 휴대폰 판정을 JS로 하지 않고 미디어 쿼리로 하므로, 정적 HTML의 첫 페인트부터 화면 너비에 맞는 배치가 나온다.
+ *
+ * 항목 색은 각 연도 머리와 카드 줄에 심은 --period-color(항목 HEX 색 또는 포인트 색)를 쓴다.
+ * 옅은 바탕·테두리는 color-mix로 섞는다. 비율은 예전 HEX 알파 접미사와 같은 값이다
+ * (10 → 16/255 ≈ 6.2745%, 15 → 21/255 ≈ 8.2353%, 20 → 32/255 ≈ 12.549%, 25 → 37/255 ≈ 14.5098%).
+ */
+.timeline {
+  position: relative;
+}
+
+/* ---------- 위쪽 단추(배치 선택·전체 펼치기) ---------- */
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 28px;
+  z-index: 15;
+  position: relative;
+}
+
+.controlStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+/* 배치 선택은 넓은 화면에서만 보인다(휴대폰은 한 방향 배치로 고정). */
+.layoutPicker {
+  display: none;
+  background: var(--bg-elev-2, rgba(255, 255, 255, 0.05));
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  gap: 2px;
+  box-shadow: var(--shadow);
+}
+
+.layoutOption {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: transparent;
+  color: var(--text-mute);
+  box-shadow: none;
+}
+
+.layoutOption[aria-checked="true"] {
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.expandAll {
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.expandAll[aria-expanded="true"] {
+  background: var(--accent-soft, rgba(99, 102, 241, .14));
+  color: var(--accent, #6366f1);
+}
+
+/* ---------- 세로 축 ---------- */
+.axisRight {
+  position: absolute;
+  left: 20px;
+  top: 6px;
+  bottom: 14px;
+  width: 0;
+  border-left: 2px solid var(--border);
+}
+
+.axisCenter {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  bottom: 14px;
+  width: 0;
+  border-left: 2px solid var(--border);
+  transform: translateX(-50%);
+  z-index: 0;
+}
+
+/* ---------- 연도 머리 ---------- */
+.header {
+  position: relative;
+  padding: 72px 0 20px 56px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.header[data-first="true"] {
+  padding-top: 16px;
+}
+
+/* 한 방향 배치의 연도 표시 점 */
+.headerDot {
+  position: absolute;
+  left: 20px;
+  top: 90px;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 3px solid var(--accent, #6366f1);
+  box-shadow: 0 0 14px 3px rgba(99, 102, 241, 0.35);
+  z-index: 2;
+}
+
+.header[data-first="true"] .headerDot {
+  top: 34px;
+}
+
+/* 연도 배지와 설명 한 줄 */
+.headerLabel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+/* 한 방향 배치에서는 배지가 설명 줄의 바로 한 칸이 된다. */
+.badgeSlot {
+  display: contents;
+}
+
+.periodDescription {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+
+.toggleSlot {
+  z-index: 10;
+}
+
+/* 지그재그 배치의 이음선·기둥 */
+.altOnly {
+  display: none;
+}
+
+.badge {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--period-color);
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  background: color-mix(in srgb, var(--period-color) 6.2745%, transparent);
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--period-color) 14.5098%, transparent);
+  line-height: 1;
+}
+
+/* 이동 도착점(연도 앵커)은 고정 머리글 아래로 내려 멈춘다. */
+.badge[id] {
+  scroll-margin-top: 96px;
+}
+
+/* 연도별 펼치기·접기 */
+.periodToggle {
+  padding: 5px 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.periodToggle[data-open="true"] {
+  color: var(--period-color);
+}
+
+.periodToggle:hover {
+  color: var(--text);
+  background: var(--bg-elev-2);
+}
+
+/* ---------- 카드 줄 ---------- */
+.row {
+  position: relative;
+  padding: 0 0 24px 56px;
+  width: 100%;
+  transition: all 0.3s ease;
+}
+
+.rowDot {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg-elev);
+  border: 2px solid var(--accent, #6366f1);
+  box-shadow: 0 0 0 4px var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.rowDotCore {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--decor-accent);
+}
+
+.card {
+  padding: 20px;
+  text-align: left;
+  z-index: 2;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.role {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.periodTag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--period-color) 8.2353%, transparent);
+  color: var(--period-color);
+  border: 1px solid color-mix(in srgb, var(--period-color) 12.549%, transparent);
+  white-space: nowrap;
+}
+
+.organization {
+  color: var(--text-mute);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pin {
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-elev-2);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.pin[aria-pressed="true"] {
+  background: var(--accent-soft, rgba(99, 102, 241, .14));
+  color: var(--accent, #6366f1);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summary {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.bullets {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-mute);
+  font-size: 0.925rem;
+  line-height: 1.6;
+}
+
+/* ---------- 넓은 화면: 고른 배치 ---------- */
+@media (width > 768px) {
+  .layoutPicker {
+    display: inline-flex;
+  }
+
+  /* 한 방향 배치가 아니면 왼쪽 세로선과 연도 점을 감춘다. */
+  .timeline:not([data-layout="right"]) .axisRight,
+  .timeline:not([data-layout="right"]) .headerDot {
+    display: none;
+  }
+
+  /* 중심선 배치(연도별·개별) */
+  .timeline[data-layout^="center"] .axisCenter {
+    display: block;
+  }
+
+  .timeline[data-layout^="center"] .header {
+    padding: 72px 0 32px 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: normal;
+    text-align: center;
+    flex-wrap: nowrap;
+    gap: normal;
+  }
+
+  .timeline[data-layout^="center"] .header[data-first="true"] {
+    padding-top: 24px;
+  }
+
+  /* 배지와 설명을 따로 떠 있는 두 알약으로 둔다. */
+  .timeline[data-layout^="center"] .headerLabel {
+    display: contents;
+  }
+
+  .timeline[data-layout^="center"] .badgeSlot {
+    display: block;
+    z-index: 1;
+    background: var(--bg);
+    padding: 8px 16px;
+    border-radius: 24px;
+  }
+
+  .timeline[data-layout^="center"] .periodDescription {
+    z-index: 1;
+    background: var(--bg);
+    padding: 4px 16px;
+    margin-top: 12px;
+    font-size: 0.9rem;
+    font-weight: normal;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+
+  .timeline[data-layout^="center"] .toggleSlot {
+    position: absolute;
+    right: 0;
+    top: 72px;
+  }
+
+  .timeline[data-layout^="center"] .header[data-first="true"] .toggleSlot {
+    top: 24px;
+  }
+
+  .timeline[data-layout^="center"] .row {
+    padding: 0 0 28px calc(50% + 30px);
+  }
+
+  .timeline[data-layout^="center"] .row[data-side="left"] {
+    padding: 0 calc(50% + 30px) 28px 0;
+  }
+
+  .timeline[data-layout^="center"] .rowDot {
+    left: 50%;
+  }
+
+  /* 지그재그 배치(연도별) */
+  .timeline[data-layout="alternate"] .altOnly {
+    display: block;
+  }
+
+  .timeline[data-layout="alternate"] .header {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: normal;
+    /* 예전 지그재그 머리는 정렬을 따로 정하지 않고 바깥 정렬을 물려받았다. */
+    text-align: inherit;
+    flex-wrap: nowrap;
+    gap: normal;
+    height: 160px;
+    margin: 0;
+    padding: 20px 0 0;
+  }
+
+  .timeline[data-layout="alternate"] .headerLabel {
+    display: block;
+    flex: initial;
+    min-width: auto;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    background: var(--bg);
+    padding: 13px 24px;
+    border-radius: 24px;
+  }
+
+  .timeline[data-layout="alternate"] .badgeSlot {
+    display: block;
+  }
+
+  .timeline[data-layout="alternate"] .header[data-described="true"] .badgeSlot {
+    margin-bottom: 12px;
+  }
+
+  .timeline[data-layout="alternate"] .periodDescription {
+    font-size: 0.9rem;
+    font-weight: normal;
+    max-width: 600px;
+    line-height: 1.6;
+    margin: 0 auto;
+  }
+
+  .timeline[data-layout="alternate"] .toggleSlot {
+    position: absolute;
+    right: 0;
+    top: 28px;
+  }
+
+  /* 앞 연도가 오른쪽 끝에서 끝나면 가로 이음선 아래로 단추를 내린다. */
+  .timeline[data-layout="alternate"] .header[data-turn="low"] .toggleSlot {
+    top: 70px;
+  }
+
+  .timeline[data-layout="alternate"] .header[data-turn="low"][data-described="true"] .toggleSlot {
+    top: 110px;
+  }
+
+  .timeline[data-layout="alternate"] .connector {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  /* 첫 연도: 위에서 내려오는 짧은 선 + 배지 + 아래로 갈라지는 이음선 */
+  .timeline[data-layout="alternate"] .header[data-first="true"] {
+    height: auto;
+    padding: 0;
+  }
+
+  .timeline[data-layout="alternate"] .header[data-first="true"] .headerLabel {
+    padding: 0 24px;
+    border-radius: 0;
+  }
+
+  .timeline[data-layout="alternate"] .header[data-first="true"] .badgeSlot {
+    display: contents;
+  }
+
+  .timeline[data-layout="alternate"] .header[data-first="true"] .periodDescription {
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.5;
+    max-width: none;
+    margin: 8px 0 0;
+  }
+
+  .timeline[data-layout="alternate"] .firstLineTop {
+    width: 2px;
+    height: 56px;
+    background: var(--border);
+    margin-top: -32px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .timeline[data-layout="alternate"] .firstLineMiddle {
+    width: 2px;
+    height: 20px;
+    background: var(--border);
+  }
+
+  .timeline[data-layout="alternate"] .firstConnector {
+    width: 100%;
+    height: 80px;
+    display: block;
+    overflow: visible;
+    align-self: stretch;
+  }
+
+  .timeline[data-layout="alternate"] .row {
+    padding: 0 10% 28px calc(6% + 36px);
+  }
+
+  .timeline[data-layout="alternate"] .row[data-side="left"] {
+    padding: 0 calc(6% + 36px) 28px 10%;
+  }
+
+  .timeline[data-layout="alternate"] .pillar {
+    position: absolute;
+    left: 6%;
+    margin-left: -1px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+
+  .timeline[data-layout="alternate"] .row[data-side="left"] .pillar {
+    left: 94%;
+  }
+
+  .timeline[data-layout="alternate"] .rowDot {
+    left: 6%;
+  }
+
+  .timeline[data-layout="alternate"] .row[data-side="left"] .rowDot {
+    left: 94%;
+  }
+}
+
+/* 한 방향 배치의 설명 앞 줄표는 휴대폰과 한 방향 배치에서만 보인다. */
+.dash {
+  display: inline;
+}
+
+@media (width > 768px) {
+  .timeline:not([data-layout="right"]) .dash {
+    display: none;
+  }
+}
+
+/* 중심선 배치의 점과 카드를 잇는 짧은 가로선(중심선 배치에서만 그린다). */
+.centerLink {
+  display: none;
+}
+
+@media (width > 768px) {
+  .timeline[data-layout^="center"] .centerLink {
+    display: block;
+    position: absolute;
+    top: 26px;
+    width: 30px;
+    height: 2px;
+    background: var(--border);
+    left: 50%;
+    z-index: 0;
+  }
+
+  .timeline[data-layout^="center"] .row[data-side="left"] .centerLink {
+    left: calc(50% - 30px);
+  }
+}
