@@ -1,0 +1,76 @@
+/*
+ * 페이지 맨 아래 "다음 페이지로" 안내 패널이다.
+ * 패널 모양(fill 바탕)은 공통 표면이 맡고, 글자·단추 모양은 여기서 정한다.
+ *
+ * 두 변형의 값은 지금 페이지들이 쓰던 값을 그대로 옮긴 것이다(통일 후보).
+ * - compact: 소개·이력서·연구. 제목 1.4rem/700, 좁은 설명, 단추 그림자.
+ * - spacious: 자기소개서·기록. 제목 1.5rem/600, 단추 그림자 없음.
+ */
+.cta {
+  text-align: center;
+}
+
+.offset-md {
+  margin-top: 20px;
+}
+
+.offset-lg {
+  margin-top: 40px;
+}
+
+/* 제목은 아래 여백만 정한다(위 여백은 h3 기본값 그대로). */
+.title {
+  color: var(--text);
+}
+
+.compact .title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.spacious .title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.description {
+  color: var(--text-dim);
+}
+
+.compact .description {
+  font-size: 0.975rem;
+  max-width: 650px;
+  margin: 0 auto 24px;
+}
+
+/* 위 여백은 p 기본값 그대로 둔다. */
+.spacious .description {
+  margin-bottom: 24px;
+}
+
+/* 반전 단추(.hover-btn-primary.hover-btn-inverse)와 함께 쓴다. */
+.link {
+  display: inline-block;
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/*
+ * compact 단추의 transition은 전역 .hover-btn-primary의 transition(transform·filter·box-shadow 0.2s)을
+ * 덮어 모든 속성 0.15s로 움직인다. 예전 인라인 스타일이 그렇게 덮던 동작을 그대로 둔다(통일 후보).
+ * 선택자를 두 단계로 둬 전역 규칙보다 늘 앞선다.
+ */
+.compact .link {
+  padding: 12px 28px;
+  box-shadow: var(--shadow);
+  transition: all 0.15s ease;
+}
+
+.spacious .link {
+  padding: 12px 24px;
+}

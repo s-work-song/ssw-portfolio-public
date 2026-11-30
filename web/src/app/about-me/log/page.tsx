@@ -4,9 +4,8 @@
  * 정적 레이아웃과 API 조회 클라이언트의 진입점만 책임진다.
  */
 import React from 'react';
-import Link from 'next/link';
-import AboutDecorativeGrid from '@/components/layout/AboutDecorativeGrid';
-import { Panel } from '@/components/surface/Surface';
+import { NextStepCta } from '@/components/page/NextStepCta';
+import { PageHero, PageHeroLead, PageHeroTitle } from '@/components/page/PageHero';
 import SeasonDecoration from '@/features/seasonal/SeasonDecoration';
 import LogEntries from '../../../features/logs/list/LogEntries';
 import { loadStaticLogList } from '@/features/logs/api/logStatic';
@@ -21,23 +20,12 @@ export default async function LogPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
       
-      {/* Log Header Section */}
-      <Panel id="log-overview" tabIndex={-1} guidedTourTarget="log-overview" style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-        overflow: 'hidden',
-        scrollMarginTop: '96px'
-      }}>
-        {/* Subtle grid background watermark */}
-        <AboutDecorativeGrid />
-        {/* 시즌 장식 기간에만 보이는 모서리 별(순수 장식). */}
-        <SeasonDecoration slot="panel" />
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <h2 style={{ fontSize: 'clamp(1.45rem, 5vw, 2rem)', fontWeight: 700, margin: 0, color: 'var(--text)' }}>
-            기록 (Log)
-          </h2>
-          <p style={{ fontSize: 'clamp(0.98rem, 2.4vw, 1.0625rem)', color: 'var(--text-dim)', maxWidth: '850px', margin: 0 }}>
+      {/* Log Header Section: 시즌 장식 기간에만 보이는 모서리 별(순수 장식). */}
+      <PageHero id="log-overview" guidedTourTarget="log-overview" decoration={<SeasonDecoration slot="panel" />}>
+        <PageHeroTitle size="md">
+          기록 (Log)
+        </PageHeroTitle>
+        <PageHeroLead size="md-steep">
             모든 주제는 개인적인 생각, 회고, 그리고 기술적 성찰의 기록들입니다.
             <br />
             AI·SI 에이전트와의 인터뷰 형식으로 내용을 정리하며, 사실관계와 표현은 직접
@@ -45,29 +33,19 @@ export default async function LogPage() {
             <br />
             RDBMS를 사용하지 않고 AI·SI 에이전트와 협업해 Markdown(MD) 파일로
             기록을 관리하는 실험도 함께 진행하고 있습니다.
-          </p>
-        </div>
-      </Panel>
+        </PageHeroLead>
+      </PageHero>
 
       <LogEntries initialList={initialList} />
 
-      <Panel tone="fill" padding="lg" style={{ textAlign: 'center', marginTop: '40px' }}>
-        <h3 style={{ fontSize: '1.5rem', fontWeight: 600, marginBottom: '16px', color: 'var(--text)' }}>소개 페이지로 돌아가기</h3>
-        <p style={{ color: 'var(--text-dim)', marginBottom: '24px' }}>
-          저의 전체 프로필 및 각 영역의 자세한 요약을 다시 확인하시려면 아래 버튼을 눌러주세요.
-        </p>
-        <Link href="/about-me" className="hover-btn-primary hover-btn-inverse" style={{
-          display: 'inline-block',
-          padding: '12px 24px',
-          background: 'var(--text)',
-          color: 'var(--bg)',
-          borderRadius: '8px',
-          textDecoration: 'none',
-          fontWeight: 600,
-        }}>
-          소개(Overview) 홈으로 가기
-        </Link>
-      </Panel>
+      <NextStepCta
+        variant="spacious"
+        offset="lg"
+        title="소개 페이지로 돌아가기"
+        description="저의 전체 프로필 및 각 영역의 자세한 요약을 다시 확인하시려면 아래 버튼을 눌러주세요."
+        href="/about-me"
+        label="소개(Overview) 홈으로 가기"
+      />
 
     </div>
   );

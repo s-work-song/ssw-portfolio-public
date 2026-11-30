@@ -5,10 +5,7 @@
  */
 import React from 'react';
 import ResearchViewer from '@/features/research/ui/ResearchViewer';
-import { panelClassName } from '@/components/surface/Surface';
-
-/** 공통 표면(components/surface) 모양 클래스. */
-const PANEL = panelClassName();
+import { PageHero, PageHeroLead, PageHeroTitle } from '@/components/page/PageHero';
 
 export const metadata = {
   title: '연구 경험 | Research Experience',
@@ -19,34 +16,15 @@ export default function ResearchExperiencePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
 
-      {/* Research Experience Intro */}
-      <section className={PANEL} style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-        overflow: 'hidden',
-      }}>
-        {/* Subtle grid background watermark */}
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundImage: 'radial-gradient(var(--border) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-          opacity: 'var(--surface-pattern-opacity, 0.3)',
-          pointerEvents: 'none'
-        }} />
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <h2 style={{ fontSize: 'clamp(1.45rem, 5vw, 2rem)', fontWeight: 700, margin: 0, color: 'var(--text)' }}>
-            연구 경험 (Research Experience)
-          </h2>
-          <p style={{ fontSize: 'clamp(0.98rem, 2.4vw, 1.0625rem)', color: 'var(--text-dim)', maxWidth: '850px', margin: 0 }}>
-            하드웨어 구성과 성능 측정, 저수준 소프트웨어 최적화, 개발 도구 및 AI·SI 활용에 관한 실험 과정과 결과를 정리했습니다.
-          </p>
-        </div>
-      </section>
+      {/* Research Experience Intro: 예전부터 표면 표식 없이 그려 시즌 썰매가 첫 패널로 잡지 않는다(통일 후보). */}
+      <PageHero panelMarker={false}>
+        <PageHeroTitle size="md">
+          연구 경험 (Research Experience)
+        </PageHeroTitle>
+        <PageHeroLead size="md-steep">
+          하드웨어 구성과 성능 측정, 저수준 소프트웨어 최적화, 개발 도구 및 AI·SI 활용에 관한 실험 과정과 결과를 정리했습니다.
+        </PageHeroLead>
+      </PageHero>
 
       {/* Interactive Research Content */}
       <ResearchViewer />

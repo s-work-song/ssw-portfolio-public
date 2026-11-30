@@ -1,0 +1,92 @@
+/*
+ * 소개 하위 페이지 첫 패널(점 격자 + 제목 + 리드)의 배치와 글자 크기다.
+ * 패널 모양(모서리·테두리·바탕·그림자)은 공통 표면(components/surface)이 맡는다.
+ *
+ * 제목·리드 크기는 페이지마다 조금씩 달라 지금 값을 변형으로 그대로 둔다(통일 후보).
+ */
+.hero {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 이동 도착점(id)이 있을 때만 고정 머리글 아래로 내려 멈춘다. */
+.anchor {
+  scroll-margin-top: 96px;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.gap-md {
+  gap: 16px;
+}
+
+.gap-lg {
+  gap: 20px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+}
+
+/* lg: 소개·이력서 */
+.title-lg {
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  font-weight: 800;
+}
+
+/* lg-steep: 자기소개서(좁은 화면에서 더 빨리 커진다) */
+.title-lg-steep {
+  font-size: clamp(1.5rem, 5.5vw, 2.25rem);
+  font-weight: 800;
+}
+
+/* md: 연구·기록 */
+.title-md {
+  font-size: clamp(1.45rem, 5vw, 2rem);
+  font-weight: 700;
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-dim);
+  max-width: 850px;
+}
+
+/* lg: 소개(여러 문단) */
+.lead-lg {
+  font-size: clamp(0.95rem, 2vw, 1.125rem);
+}
+
+/* lg-steep: 자기소개서 */
+.lead-lg-steep {
+  font-size: clamp(1rem, 2.6vw, 1.125rem);
+}
+
+/* md: 이력서 */
+.lead-md {
+  font-size: clamp(0.95rem, 2vw, 1.0625rem);
+}
+
+/* md-steep: 연구·기록 */
+.lead-md-steep {
+  font-size: clamp(0.98rem, 2.4vw, 1.0625rem);
+}
+
+/* 문단 여러 개를 한 리드로 묶을 때(소개). */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  line-height: 1.7;
+}
+
+.stack > p {
+  margin: 0;
+}

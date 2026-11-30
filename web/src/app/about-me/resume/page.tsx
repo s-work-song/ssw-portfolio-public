@@ -5,8 +5,9 @@
  */
 import React from 'react';
 import Link from 'next/link';
-import AboutDecorativeGrid from '@/components/layout/AboutDecorativeGrid';
 import { Card, Panel } from '@/components/surface/Surface';
+import { NextStepCta } from '@/components/page/NextStepCta';
+import { PageHero, PageHeroLead, PageHeroTitle } from '@/components/page/PageHero';
 import SkillTagGroup from '@/components/ui/SkillTagGroup';
 import {
   certificationItems,
@@ -15,6 +16,7 @@ import {
   workExperiences,
 } from '@/features/profile/data/resume';
 import { BENCHMARK_ROOT_URL } from '@/features/research/data/benchmarks';
+import styles from './Resume.module.css';
 
 export const metadata = {
   title: '이력서 | Resume',
@@ -23,104 +25,80 @@ export const metadata = {
 
 export default function ResumePage() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
-      
+    <div className={styles.page}>
+
       {/* Profile / Hero Section */}
-      <Panel id="resume-overview" tabIndex={-1} style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        overflow: 'hidden',
-        scrollMarginTop: '96px'
-      }}>
-        {/* Subtle grid background watermark */}
-        <AboutDecorativeGrid />
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-            <div>
-              <h2 style={{ fontSize: 'clamp(1.5rem, 5vw, 2.25rem)', fontWeight: 800, margin: 0, color: 'var(--text)' }}>
-                송상운
-              </h2>
-              <p style={{ fontSize: 'clamp(1rem, 3vw, 1.125rem)', fontWeight: 600, color: 'var(--accent-text)', margin: '8px 0 0' }}>
-                Software Engineer
-              </p>
-            </div>
-            
-            {/* Contact Details */}
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              fontSize: 'clamp(0.85rem, 2vw, 0.9375rem)',
-              color: 'var(--text-dim)',
-              alignItems: 'flex-start',
-              minWidth: '200px'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span aria-hidden="true">📍</span> <span>Seoul, South Korea</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span aria-hidden="true">✉️</span> <a href="mailto:sworksong@gmail.com" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>sworksong@gmail.com</a>
-              </div>
-              {/* 이력서만 훑는 사람도 측정 근거로 바로 갈 수 있게 연구와 공개 코드 링크를 연락처 옆에 둔다. */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span aria-hidden="true">🔬</span> <Link href="/about-me/research" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>성능 측정 연구</Link>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span aria-hidden="true">💻</span> <a href={BENCHMARK_ROOT_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>벤치마크 코드 (GitHub)</a>
-              </div>
-            </div>
+      <PageHero id="resume-overview" gap="lg">
+        <div className={styles.identity}>
+          <div>
+            <PageHeroTitle size="lg">
+              송상운
+            </PageHeroTitle>
+            <p className={styles.role}>
+              Software Engineer
+            </p>
           </div>
 
-          <div style={{ height: '1px', background: 'var(--border)' }} />
-
-          <p style={{
-            margin: 0,
-            fontSize: 'clamp(0.95rem, 2vw, 1.0625rem)',
-            color: 'var(--text-dim)',
-            maxWidth: '850px'
-          }}>
-            Spring 기반 웹 서비스와 Android 앱, 프런트엔드 웹앱 개발 등 Java·JavaScript 환경에서 실무를 경험한 이후,
-            Unity와 WPF를 통해 C#을 주력 언어로 사용해 왔습니다.
-            BenchmarkDotNet과 프로파일링을 바탕으로 CPU·메모리·직렬화 병목을 측정하고 개선해 왔습니다.
-            지금은 타이핑과 세부 구현을 AI 에이전트에 맡기고, 구조 결정과 코드 리뷰·검증에 집중하는 방식으로 일하고 있습니다.
-          </p>
+          {/* Contact Details */}
+          <div className={styles.contacts}>
+            <div className={styles.contact}>
+              <span aria-hidden="true">📍</span> <span>Seoul, South Korea</span>
+            </div>
+            <div className={styles.contact}>
+              <span aria-hidden="true">✉️</span> <a href="mailto:sworksong@gmail.com" className={styles.contactLink}>sworksong@gmail.com</a>
+            </div>
+            {/* 이력서만 훑는 사람도 측정 근거로 바로 갈 수 있게 연구와 공개 코드 링크를 연락처 옆에 둔다. */}
+            <div className={styles.contact}>
+              <span aria-hidden="true">🔬</span> <Link href="/about-me/research" className={styles.contactLink}>성능 측정 연구</Link>
+            </div>
+            <div className={styles.contact}>
+              <span aria-hidden="true">💻</span> <a href={BENCHMARK_ROOT_URL} target="_blank" rel="noopener noreferrer" className={styles.contactLink}>벤치마크 코드 (GitHub)</a>
+            </div>
+          </div>
         </div>
-      </Panel>
+
+        <div className={styles.divider} />
+
+        <PageHeroLead size="md">
+          Spring 기반 웹 서비스와 Android 앱, 프런트엔드 웹앱 개발 등 Java·JavaScript 환경에서 실무를 경험한 이후,
+          Unity와 WPF를 통해 C#을 주력 언어로 사용해 왔습니다.
+          BenchmarkDotNet과 프로파일링을 바탕으로 CPU·메모리·직렬화 병목을 측정하고 개선해 왔습니다.
+          지금은 타이핑과 세부 구현을 AI 에이전트에 맡기고, 구조 결정과 코드 리뷰·검증에 집중하는 방식으로 일하고 있습니다.
+        </PageHeroLead>
+      </PageHero>
 
       {/* Main Layout Grid */}
       <div
         id="resume-experience-skills"
-        className="about-grid"
+        className={`about-grid ${styles.grid}`}
         tabIndex={-1}
-        style={{ scrollMarginTop: '96px' }}
       >
-        
+
         {/* Left Column: Experience & Research */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-          
+        <div className={styles.mainColumn}>
+
           {/* EXPERIENCE */}
-          <Panel style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <h3 style={{ fontSize: '1.4rem', fontWeight: 700, borderBottom: '2px solid var(--border-strong, var(--text))', paddingBottom: '12px', margin: 0, color: 'var(--text)' }}>
+          <Panel className={styles.experience}>
+            <h3 className={styles.experienceTitle}>
               Work Experience (경력)
             </h3>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+
+            <div className={styles.experienceList}>
               {workExperiences.map((experience, index) => (
                 <React.Fragment key={`${experience.organization}-${experience.period}`}>
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px' }}>
-                      <h4 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0, color: 'var(--text)' }}>
-                        {experience.title} <span style={{ fontWeight: 500, color: 'var(--text-mute)', fontSize: '0.9375rem' }}>— {experience.organization}</span>
+                    <div className={styles.experienceHead}>
+                      <h4 className={styles.position}>
+                        {experience.title} <span className={styles.organization}>— {experience.organization}</span>
                       </h4>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-mute)', fontFamily: 'monospace' }}>{experience.period}</span>
+                      <span className={styles.period}>{experience.period}</span>
                     </div>
-                    <ul style={{ paddingLeft: '20px', marginTop: '10px', color: 'var(--text-dim)', lineHeight: 1.6, fontSize: '0.9375rem' }}>
+                    <ul className={styles.bullets}>
                       {experience.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
                     </ul>
                   </div>
                   {index < workExperiences.length - 1 && (
-                    <div style={{ height: '1px', background: 'var(--border)', opacity: 0.6 }} />
+                    <div className={styles.experienceRule} />
                   )}
                 </React.Fragment>
               ))}
@@ -130,15 +108,15 @@ export default function ResumePage() {
         </div>
 
         {/* Right Column: Skills, Education, Certs */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
-          
+        <div className={styles.sideColumn}>
+
           {/* SKILLS */}
-          <Card as="section" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 20px', color: 'var(--text)', borderBottom: '1px solid var(--border)', paddingBottom: '8px', whiteSpace: 'nowrap' }}>
+          <Card as="section" className={styles.sideCard}>
+            <h3 className={styles.sideTitle}>
               Skills (기술 스택)
             </h3>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+            <div className={styles.skillGroups}>
               {skillGroups.map((group) => (
                 <SkillTagGroup key={group.title} title={group.title} skills={group.skills} />
               ))}
@@ -146,32 +124,32 @@ export default function ResumePage() {
           </Card>
 
           {/* EDUCATION & TRAINING */}
-          <Card as="section" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 20px', color: 'var(--text)', borderBottom: '1px solid var(--border)', paddingBottom: '8px', whiteSpace: 'nowrap' }}>
+          <Card as="section" className={styles.sideCard}>
+            <h3 className={styles.sideTitle}>
               Education & Training (학력 및 수료)
             </h3>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', fontSize: '0.9375rem', lineHeight: 1.5 }}>
+
+            <div className={styles.facts}>
               {educationItems.map((item) => (
                 <div key={item.title}>
-                  <div style={{ fontWeight: 700, color: 'var(--text)' }}>{item.title}</div>
-                  <div style={{ color: 'var(--text-dim)', fontSize: '0.875rem' }}>{item.meta}</div>
+                  <div className={styles.factTitle}>{item.title}</div>
+                  <div className={styles.factMeta}>{item.meta}</div>
                 </div>
               ))}
             </div>
           </Card>
 
           {/* CERTIFICATION & SERVICE */}
-          <Card as="section" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 20px', color: 'var(--text)', borderBottom: '1px solid var(--border)', paddingBottom: '8px', whiteSpace: 'nowrap' }}>
+          <Card as="section" className={styles.sideCard}>
+            <h3 className={styles.sideTitle}>
               Certification & Service (기타)
             </h3>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', fontSize: '0.9375rem', lineHeight: 1.5 }}>
+
+            <div className={styles.facts}>
               {certificationItems.map((item) => (
                 <div key={item.title}>
-                  <div style={{ fontWeight: 700, color: 'var(--text)' }}>{item.title}</div>
-                  <div style={{ color: 'var(--text-dim)', fontSize: '0.875rem' }}>{item.meta}</div>
+                  <div className={styles.factTitle}>{item.title}</div>
+                  <div className={styles.factMeta}>{item.meta}</div>
                 </div>
               ))}
             </div>
@@ -182,27 +160,13 @@ export default function ResumePage() {
       </div>
 
       {/* Call to action for Cover Letter page */}
-      <Panel tone="fill" style={{ textAlign: 'center', marginTop: '20px' }}>
-        <h3 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text)' }}>
-          성장 스토리와 가치관이 궁금하신가요?
-        </h3>
-        <p style={{ color: 'var(--text-dim)', marginBottom: '24px', fontSize: '0.975rem', maxWidth: '650px', margin: '0 auto 24px' }}>
-          단순한 기술 스택을 넘어, 어떤 가치관을 갖고 문제를 해결하는 개발자인지 자기소개서에서 확인해 보세요.
-        </p>
-        <Link href="/about-me/cover-letter" className="hover-btn-primary hover-btn-inverse" style={{
-          display: 'inline-block',
-          padding: '12px 28px',
-          background: 'var(--text)',
-          color: 'var(--bg)',
-          borderRadius: '8px',
-          textDecoration: 'none',
-          fontWeight: 600,
-          boxShadow: 'var(--shadow)',
-          transition: 'all 0.15s ease'
-        }}>
-          자기소개서(Cover Letter) 읽기
-        </Link>
-      </Panel>
+      <NextStepCta
+        variant="compact"
+        title="성장 스토리와 가치관이 궁금하신가요?"
+        description="단순한 기술 스택을 넘어, 어떤 가치관을 갖고 문제를 해결하는 개발자인지 자기소개서에서 확인해 보세요."
+        href="/about-me/cover-letter"
+        label="자기소개서(Cover Letter) 읽기"
+      />
 
     </div>
   );

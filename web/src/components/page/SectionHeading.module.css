@@ -1,0 +1,59 @@
+/*
+ * 패널 안 섹션 머리(작은 머리말 + 제목 + 리드)의 두 모양이다.
+ * 두 모양의 머리말·제목 크기는 지금 페이지 값을 그대로 둔다(통일 후보).
+ */
+
+/* anchored: 소개 페이지. 이동 도착점이 되는 상자에 머리를 담는다. */
+.anchored {
+  border-radius: 14px;
+  padding: 10px;
+  scroll-margin-top: 108px;
+}
+
+.anchored .eyebrow {
+  margin: 0 0 8px;
+  color: var(--decor-accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.anchored .title {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+}
+
+.anchored .intro {
+  margin: 10px 0 0;
+  color: var(--text-dim);
+}
+
+/* stacked: 자기소개서. 머리말·제목·리드 문단을 12px 간격으로 쌓는다. */
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stacked .eyebrow {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-text);
+}
+
+.stacked .title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.stacked .intro {
+  margin: 0;
+  font-size: 1.03125rem;
+  color: var(--text-dim);
+}

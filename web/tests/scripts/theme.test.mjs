@@ -92,10 +92,15 @@ test('반전 이동 버튼은 강조색 글자 규칙에서 제외하고 라이�
     const page = await renderSitePage(entry, { pathname });
     const inverse = page.filter(({ props }) => typeof props?.className === 'string' && props.className.split(' ').includes('hover-btn-inverse'));
     assert.equal(inverse.length, 1, entry);
-    assert.equal(inverse[0].props.className, 'hover-btn-primary hover-btn-inverse', entry);
-    assert.equal(inverse[0].props.style.background, 'var(--text)', entry);
-    assert.equal(inverse[0].props.style.color, 'var(--bg)', entry);
+    // 다섯 페이지 모두 공용 NextStepCta 단추(전역 반전 버튼 클래스 + 부품의 link 클래스)를 쓴다.
+    assert.deepEqual(inverse[0].props.className.split(' '), ['hover-btn-primary', 'hover-btn-inverse', 'link'], entry);
   }
+  // 라이트에서의 반전(글자색 바탕에 배경색 글자)은 그 link 클래스가 칠한다.
+  const ctaCss = await readFile(new URL('../../src/components/page/NextStepCta.module.css', import.meta.url), 'utf8');
+  const link = ctaCss.match(/^\.link\s*\{([^}]+)\}/mu)?.[1];
+  assert.ok(link);
+  assert.match(link, /background:\s*var\(--text\);/u);
+  assert.match(link, /color:\s*var\(--bg\);/u);
   for (const selector of [':root', "[data-theme='dark']"]) {
     const theme = tokens(selector);
     const values = [luminance(theme['--bg']), luminance(theme['--text'])].sort((a, b) => b - a);

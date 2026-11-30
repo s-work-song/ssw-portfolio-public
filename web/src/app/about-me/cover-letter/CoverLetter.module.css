@@ -1,0 +1,383 @@
+/*
+ * 자기소개서 페이지의 배치와 글자 모양이다. 패널·카드·안내 상자 모양은 공통 표면이 맡는다.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 60px;
+}
+
+/* ---------- 앞쪽 이야기 묶음 ---------- */
+.storyPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  overflow: hidden;
+  scroll-margin-top: 96px;
+}
+
+.storyBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.storyRule {
+  height: 1px;
+  background: var(--border);
+  opacity: 0.7;
+}
+
+.story {
+  display: grid;
+  grid-template-columns: minmax(40px, auto) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.storyNumber {
+  font-family: monospace;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--accent-text);
+  opacity: 0.8;
+  line-height: 1;
+}
+
+.storyTitle {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: var(--text);
+}
+
+.storyParagraph {
+  margin: 0;
+  font-size: 1.03125rem;
+  color: var(--text-dim);
+}
+
+.storyParagraph + .storyParagraph {
+  margin-top: 12px;
+}
+
+.storyAsk {
+  margin-top: 14px;
+}
+
+/* ---------- 본문 패널 ---------- */
+.coverPanel {
+  overflow: hidden;
+  scroll-margin-top: 96px;
+}
+
+.coverBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.sectionTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.cultureFit {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  scroll-margin-top: 96px;
+}
+
+/* 하위 묶음(장점·강점·단점·약점): 소제목 + 리드 + 카드 격자 */
+.subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.subheading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subheadingTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.lead {
+  margin: 0;
+  font-size: 1.03125rem;
+  color: var(--text-dim);
+}
+
+.leadStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 술·담배 묶음 */
+.topic {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stackList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- 카드 ---------- */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+
+.cardGrid.narrow {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+
+.card {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 핵심 가치 카드: 위 가장자리 띠, 넓은 위 여백 */
+.card.valueCard {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 24px 20px;
+  gap: 12px;
+}
+
+.valueBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--decor-accent-text), transparent);
+  opacity: 0.8;
+}
+
+/* 성향 카드: 왼쪽 띠 */
+.card.traitCard {
+  position: relative;
+  overflow: hidden;
+  padding-left: 28px;
+}
+
+.traitBar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--decor-accent-text);
+  opacity: 0.75;
+}
+
+/* 함께 일할 때 중요하게 보는 것: 번호 + 본문 한 줄 */
+.card.priorityCard {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.priorityNumber {
+  font-family: monospace;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--accent-text);
+  opacity: 0.85;
+  line-height: 1.35;
+  min-width: 1.6em;
+}
+
+.priorityBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ambitionNumber {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+}
+
+.cardTitle {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.cardTitle.large {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.cardText {
+  margin: 0;
+  color: var(--text-dim);
+  line-height: 1.65;
+  font-size: 0.9375rem;
+}
+
+.cardText.small {
+  font-size: 0.875rem;
+}
+
+/* 카드 맨 아래 「관련 기록」 줄. 위 여백 auto로 격자에서 높이가 다른 카드끼리도 맨 아래에 맞춘다. */
+.cardText.related {
+  font-size: 0.875rem;
+  margin: auto 0 0;
+  padding-top: 4px;
+}
+
+/* 앞쪽 이야기 묶음의 관련 기록 줄. */
+.cardText.storyLog {
+  font-size: 0.875rem;
+  margin: 12px 0 0;
+}
+
+.cardText.emphasis {
+  font-weight: 600;
+  color: var(--text);
+  margin-right: 4px;
+}
+
+.points {
+  padding-left: 1.25em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cardRule {
+  height: 1px;
+  background: var(--border);
+  opacity: 0.7;
+  margin: 4px 0;
+}
+
+.askBottom {
+  margin-top: auto;
+}
+
+.logLink {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.inlineLink {
+  color: var(--accent-text);
+}
+
+/* 카드 안에 한 단계 들여 둔 작은 카드(참여 과제의 진행 방식 등). */
+.subCard {
+  margin-top: 4px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.subCardTitle {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--decor-accent-text);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- 꼬리표 ---------- */
+.tag {
+  display: inline-block;
+  min-width: 2.6em;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: 1px;
+}
+
+.tag.join {
+  border: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* 옅은 주황 경고색(프로젝트 카드의 경고 상태 꼬리표와 같은 #f97316 계열).
+   글자는 본문 색과 섞어 밝은 테마에선 진한 주황, 어두운 테마에선 밝은 주황이 되게 한다. */
+.tag.warn {
+  border: 1px solid color-mix(in srgb, #f97316 42%, transparent);
+  background: color-mix(in srgb, #f97316 13%, transparent);
+  color: color-mix(in srgb, #f97316 68%, var(--text));
+}
+
+.tag.neutral {
+  border: 1px solid var(--border);
+  background: var(--bg-elev-2);
+  color: var(--text-dim);
+}
+
+/* 성향 카드 맨 위 꼬리표: 제 줄을 차지한다. */
+.tag.ownLine {
+  align-self: flex-start;
+  margin-right: 0;
+}
+
+/* 제목 뒤에 붙는 꼬리표(필수). */
+.tag.trailing {
+  margin-right: 0;
+  margin-left: 8px;
+}
+
+/* 앞으로 탐구하고 싶은 분야 */
+.interests {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.interest {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-dim);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.easterEgg {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

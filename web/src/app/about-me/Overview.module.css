@@ -1,0 +1,75 @@
+/* 소개 첫 화면의 페이지 배치와 목적지 카드 모양이다. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+/* ---------- 목적지 카드 ---------- */
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+}
+
+.destinationLink {
+  text-decoration: none;
+  display: flex;
+}
+
+.destinationCard {
+  padding: clamp(20px, 4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  cursor: pointer;
+}
+
+/*
+ * 카드 transition은 전역 .hover-timeline-card의 transition(transform·box-shadow·border-color 0.25s)을
+ * 덮어 모든 속성 0.2s로 움직인다. 예전 인라인 스타일이 그렇게 덮던 동작을 그대로 둔다(통일 후보).
+ * 선택자를 두 단계로 둬 전역 규칙보다 늘 앞선다.
+ */
+.destinations .destinationCard {
+  transition: all 0.2s ease-in-out;
+}
+
+.destinationHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.destinationEmoji {
+  font-size: 2rem;
+}
+
+.destinationTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.destinationDescription {
+  margin: 0;
+  font-size: 0.975rem;
+  color: var(--text-dim);
+  flex: 1;
+}
+
+.destinationAction {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 지난 작업·협업 프로젝트·오픈웨이트 모델 실험 패널 */
+.sectionPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}

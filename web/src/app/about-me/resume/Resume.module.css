@@ -1,0 +1,167 @@
+/* 이력서 페이지의 배치와 글자 모양이다. 패널·카드 모양은 공통 표면이 맡는다. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+/* ---------- 첫 패널: 이름·연락처 ---------- */
+.identity {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.role {
+  font-size: clamp(1rem, 3vw, 1.125rem);
+  font-weight: 600;
+  color: var(--accent-text);
+  margin: 8px 0 0;
+}
+
+.contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: clamp(0.85rem, 2vw, 0.9375rem);
+  color: var(--text-dim);
+  align-items: flex-start;
+  min-width: 200px;
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.contactLink {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---------- 경력·기술 격자 ---------- */
+.grid {
+  scroll-margin-top: 96px;
+}
+
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.experience {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.experienceTitle {
+  font-size: 1.4rem;
+  font-weight: 700;
+  border-bottom: 2px solid var(--border-strong, var(--text));
+  padding-bottom: 12px;
+  margin: 0;
+  color: var(--text);
+}
+
+.experienceList {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.experienceHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.position {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.organization {
+  font-weight: 500;
+  color: var(--text-mute);
+  font-size: 0.9375rem;
+}
+
+.period {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-mute);
+  font-family: monospace;
+}
+
+.bullets {
+  padding-left: 20px;
+  margin-top: 10px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  font-size: 0.9375rem;
+}
+
+.experienceRule {
+  height: 1px;
+  background: var(--border);
+  opacity: 0.6;
+}
+
+/* ---------- 오른쪽 카드(기술·학력·자격) ---------- */
+.sideCard {
+  padding: 24px;
+}
+
+.sideTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 20px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  white-space: nowrap;
+}
+
+.skillGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.factTitle {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.factMeta {
+  color: var(--text-dim);
+  font-size: 0.875rem;
+}

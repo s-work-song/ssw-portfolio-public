@@ -6,7 +6,6 @@
  * 변경 이유를 분리한다(SRP). 선택된 탭 ID를 독립된 뷰 전략에 전달하는
  * 상태 기반 Strategy 패턴을 사용한다.
  */
-import Link from 'next/link';
 import React from 'react';
 import {
   researchOptimizationTabs,
@@ -25,10 +24,7 @@ import ResearchTabs from '@/features/research/ui/ResearchTabs';
 import { useResearchTabs } from '@/features/research/hooks/useResearchTabs';
 import { useTheme } from '@/features/settings/state/ThemeContext';
 import { shouldReduceMotion } from '@/features/settings/state/motionPreference';
-import { panelClassName } from '@/components/surface/Surface';
-
-/** 공통 표면(components/surface) 모양 클래스. */
-const PANEL_FILL = panelClassName({ tone: 'fill' });
+import { NextStepCta } from '@/components/page/NextStepCta';
 
 const RESEARCH_PANEL_EXIT_DURATION_MS = 150;
 const RESEARCH_PANEL_ENTRY_FALLBACK_MS = 600;
@@ -254,30 +250,15 @@ export default function ResearchViewer() {
         </div>
       </div>
 
-      <section className={PANEL_FILL} style={{
-        textAlign: 'center',
-        marginTop: '20px',
-      }}>
-        <h3 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text)' }}>
-          AI·SI(Super Intelligence, 초지능) 활용 단계 살펴보기
-        </h3>
-        <p style={{ color: 'var(--text-dim)', marginBottom: '24px', fontSize: '0.975rem', maxWidth: '650px', margin: '0 auto 24px' }}>
-          채팅부터 여러 에이전트의 협업까지, 나와 우리 팀·조직의 AI·SI 활용 단계를 살펴보세요.
-        </p>
-        <Link href="/about-me/ai-workflow/" className="hover-btn-primary hover-btn-inverse" style={{
-          display: 'inline-block',
-          padding: '12px 28px',
-          background: 'var(--text)',
-          color: 'var(--bg)',
-          borderRadius: '8px',
-          textDecoration: 'none',
-          fontWeight: 600,
-          boxShadow: 'var(--shadow)',
-          transition: 'all 0.15s ease'
-        }}>
-          AI·SI 활용 단계 확인하기
-        </Link>
-      </section>
+      {/* 예전부터 표면 표식 없이 그려 시즌 썰매가 첫 패널로 잡지 않는다(통일 후보). */}
+      <NextStepCta
+        variant="compact"
+        panelMarker={false}
+        title="AI·SI(Super Intelligence, 초지능) 활용 단계 살펴보기"
+        description="채팅부터 여러 에이전트의 협업까지, 나와 우리 팀·조직의 AI·SI 활용 단계를 살펴보세요."
+        href="/about-me/ai-workflow/"
+        label="AI·SI 활용 단계 확인하기"
+      />
     </div>
   );
 }
