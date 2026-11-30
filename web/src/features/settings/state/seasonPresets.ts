@@ -41,7 +41,7 @@ export type SeasonPresetThemeId = SeasonThemeId | typeof SEASON_NONE;
  * `SEASON_THEMES`에 테마를 더하고 여기를 빠뜨리면 컴파일에서 걸린다.
  */
 export const SEASON_PRESETS = {
-  christmas: { accent: "rose" },
+  christmas: { accent: "emerald" },
   spring: { accent: "rose" },
   summer: { accent: "blue" },
   autumn: { accent: "amber" },
