@@ -1,21 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import ts from 'typescript';
 import { SettingsRadioKeyboardSelection } from '../../../../src/features/settings/ui/settingsRadioKeyboardPolicy.ts';
 
-const source = await readFile(new URL('../../../../src/app/settings/page.tsx', import.meta.url), 'utf8');
-const file = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const attribute = (opening, name) => opening.attributes.properties.find((part) => ts.isJsxAttribute(part) && part.name.getText(file) === name);
-const value = (opening, name) => attribute(opening, name)?.initializer?.getText(file);
-const elements = [];
-const visit = (node) => {
-  if (ts.isJsxElement(node)) elements.push(node);
-  ts.forEachChild(node, visit);
-};
-visit(file);
-const groups = elements.filter((element) => value(element.openingElement, 'role') === '"radiogroup"');
-const radios = elements.filter((element) => value(element.openingElement, 'role') === '"radio"');
+import {
+  CHAT_STATE, RadixRadioItem, RadixRadioRoot, SettingsRadioGroup, THEME_STATE, renderSettingsPage, settingCalls,
+} from './settingsPageRender.mjs';
+import { renderRecorded } from '../../../support/recordedRender.mjs';
+
+const view = renderSettingsPage();
+const groups = view.filter(({ type }) => type === SettingsRadioGroup);
+const radios = view.filter(({ type }) => type === RadixRadioItem);
+const state = { ...THEME_STATE, ...CHAT_STATE };
 const rootValues = {
   'theme-mode': 'mode', motion: 'motion', 'page-transition': 'pageTransition', accent: 'accent',
   'fab-mode': 'fabMode', 'quick-menu-animation': 'fabAnim', 'chat-layout': 'chatLayout',
@@ -28,7 +24,6 @@ const setters = {
   'chat-font': 'setChatFont', 'chat-font-size': 'setChatFontSize', 'chat-text-animation': 'setStreamAnimation',
   'chat-panel-animation': 'setChatAnimation', 'season-theme': 'setSeasonThemePreference', 'season-snow-amount': 'setSeasonSnowAmount',
 };
-const itemsOf = (group) => radios.filter((radio) => radio.getStart(file) > group.getStart(file) && radio.end < group.end);
 const arrow = (key = 'ArrowRight', modifiers = {}) => ({ key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...modifiers });
 
 test('정상 Radix 클릭이 먼저 발생하면 방향키 보완 클릭은 실행하지 않는다', () => {
@@ -83,67 +78,127 @@ test('포인터·그룹 밖 포커스·비방향키·같은 요청의 cleanup은
   assert.equal(bridge.consumeFocus('next'), false);
 });
 
-test('그룹 연결은 Radix 포커스·기존 클릭을 유지하며 전역 리스너를 추가하지 않는다', async () => {
-  const wrapper = await readFile(new URL('../../../../src/features/settings/ui/SettingsRadioGroup.tsx', import.meta.url), 'utf8');
-  assert.match(source, /import \{ SettingsRadioGroup, SettingsRadioItem \} from "\.\.\/\.\.\/features\/settings\/ui\/SettingsRadioGroup"/);
-  assert.match(wrapper, /return <Root/);
-  assert.match(wrapper, /onClickCapture=/);
-  assert.match(wrapper, /target\.click\(\)/);
-  assert.match(wrapper, /selectionRef\.current\.consumeFocus\(target\)/);
-  assert.match(wrapper, /onPointerDownCapture=/);
-  assert.match(wrapper, /event\.currentTarget\.contains\(next\)/);
-  assert.doesNotMatch(wrapper, /document\.addEventListener|\.focus\(|<div|<button|onValueChange=/);
+test('그룹 연결은 Radix 포커스·기존 클릭을 유지하며 전역 리스너를 추가하지 않는다', (t) => {
+  // 래퍼는 DOM을 더 두르지 않고 Radix Root 하나만 그리며, 받은 값과 처리기는 그대로 넘긴다.
+  const forwarded = [];
+  const props = { value: 'a', 'aria-label': '묶음' };
+  for (const name of ['onKeyDown', 'onFocus', 'onClickCapture', 'onPointerDownCapture', 'onBlur']) props[name] = () => forwarded.push(name);
+  const wrapped = renderRecorded(SettingsRadioGroup, props);
+  const roots = wrapped.filter(({ type }) => type === RadixRadioRoot);
+  assert.equal(roots.length, 1);
+  assert.equal(wrapped.elements.filter(({ type }) => typeof type === 'string').length, 0);
+  const root = roots[0].props;
+  assert.equal(root.value, 'a');
+  assert.equal(root.onValueChange, undefined);
+
+  const oldWindow = globalThis.window;
+  const oldButton = globalThis.HTMLButtonElement;
+  const oldNode = globalThis.Node;
+  t.after(() => { globalThis.window = oldWindow; globalThis.HTMLButtonElement = oldButton; globalThis.Node = oldNode; });
+  const timers = [];
+  globalThis.window = { setTimeout: (callback) => timers.push(callback), clearTimeout() {} };
+  globalThis.Node = class {};
+  globalThis.HTMLButtonElement = class extends globalThis.Node {};
+  const group = { contains: (node) => radiosInGroup.includes(node) };
+  const radio = (name) => Object.assign(new globalThis.HTMLButtonElement(), {
+    name, disabled: false, clicks: 0, click() { this.clicks += 1; },
+    getAttribute: (attribute) => (attribute === 'role' ? 'radio' : null), closest: () => group,
+  });
+  const [first, second] = [radio('first'), radio('second')];
+  const radiosInGroup = [first, second];
+  const keyDown = (target) => root.onKeyDown({ ...arrow(), target, currentTarget: group, defaultPrevented: true });
+  const focus = (target) => root.onFocus({ target, currentTarget: group, defaultPrevented: false });
+
+  // 방향키 뒤 Radix가 클릭을 빠뜨리면, 새로 포커스를 받은 라디오를 한 번만 눌러 준다.
+  keyDown(first);
+  focus(first);
+  focus(second);
+  focus(second);
+  assert.equal(second.clicks, 1);
+  assert.equal(first.clicks, 0);
+  // 정상 클릭(click capture)·포인터 입력이 먼저 오면 보완하지 않는다.
+  for (const cancel of ['onClickCapture', 'onPointerDownCapture']) {
+    keyDown(first);
+    root[cancel]({ target: first, currentTarget: group });
+    focus(second);
+    assert.equal(second.clicks, 1, cancel);
+  }
+  // 그룹 밖으로 포커스가 나가면 요청을 지우고, 그룹 안 이동은 요청을 남긴다.
+  keyDown(first);
+  root.onBlur({ relatedTarget: new globalThis.Node(), currentTarget: group });
+  focus(second);
+  assert.equal(second.clicks, 1);
+  keyDown(first);
+  root.onBlur({ relatedTarget: second, currentTarget: group });
+  focus(second);
+  assert.equal(second.clicks, 2);
+  // 같은 입력의 포커스 타이머가 지나면 요청이 끝난다.
+  keyDown(first);
+  timers.at(-1)();
+  focus(second);
+  assert.equal(second.clicks, 2);
+  assert.deepEqual([...new Set(forwarded)].sort(), ['onBlur', 'onClickCapture', 'onFocus', 'onKeyDown', 'onPointerDownCapture']);
 });
 
 test('설정의 14개 단일 선택 그룹은 기존 외부 상태를 controlled Radix 값으로 받는다', () => {
   assert.equal(groups.length, 14);
-  assert.equal(radios.length, 18); // map으로 늘어나는 옵션의 JSX 템플릿 수다.
+  // 자식이 부모보다 먼저 만들어지므로, 앞 그룹 뒤부터 이 그룹까지 만들어진 라디오가 이 그룹의 항목이다.
+  let previous = -1;
   for (const group of groups) {
-    const opening = group.openingElement;
-    assert.equal(opening.tagName.getText(file), 'SettingsRadioGroup');
-    assert.ok(attribute(opening, 'aria-label') || attribute(opening, 'aria-labelledby'));
-    assert.ok(attribute(opening, 'style'));
-    assert.equal(attribute(opening, 'defaultValue'), undefined);
-    assert.equal(attribute(opening, 'onValueChange'), undefined);
-    const first = itemsOf(group)[0].openingElement;
-    const option = value(first, 'data-option');
-    if (option) {
-      assert.equal(value(opening, 'value'), `{${rootValues[JSON.parse(option)]}}`);
-    } else {
-      assert.equal(value(opening, 'aria-label'), '"미리보기 재생 속도"');
-      assert.equal(value(opening, 'value'), '{String(streamPreviewSpeed)}');
-    }
+    const at = view.elements.indexOf(group);
+    const items = view.elements.slice(previous + 1, at).filter(({ type }) => type === RadixRadioItem);
+    previous = at;
+    assert.ok(items.length > 1, group.props['aria-label'] ?? group.props['aria-labelledby']);
+    assert.ok(group.props['aria-label'] || group.props['aria-labelledby']);
+    assert.ok(group.props.style);
+    assert.equal(group.props.defaultValue, undefined);
+    assert.equal(group.props.onValueChange, undefined);
+    // 그룹 값은 바깥 상태이고, 그 값의 항목만 선택 표시된다.
+    assert.deepEqual(items.filter(({ props }) => props['aria-checked']).map(({ props }) => props.value), [group.props.value]);
+    const option = items[0].props['data-option'];
+    if (option && rootValues[option] in state) assert.equal(group.props.value, state[rootValues[option]], option);
+    if (!option) assert.equal(group.props['aria-label'], '미리보기 재생 속도');
   }
 });
 
 test('라디오 Item은 기존 setter·선택 상태·스타일·제어 data 표식을 유지한다', () => {
+  assert.ok(radios.length >= 18);
   for (const radio of radios) {
-    const opening = radio.openingElement;
-    assert.equal(opening.tagName.getText(file), 'SettingsRadioItem');
-    assert.ok(attribute(opening, 'onClick'));
-    assert.ok(attribute(opening, 'aria-checked'));
-    assert.ok(attribute(opening, 'style'));
-    const optionText = value(opening, 'data-option');
-    if (optionText) {
-      const option = JSON.parse(optionText);
-      assert.ok(attribute(opening, 'className'));
-      assert.equal(value(opening, 'value'), value(opening, 'data-value'));
-      assert.ok(value(opening, 'onClick').includes(setters[option]));
+    const { props } = radio;
+    assert.equal(typeof props.onClick, 'function');
+    assert.equal(typeof props['aria-checked'], 'boolean');
+    assert.ok(props.style);
+    const option = props['data-option'];
+    settingCalls.length = 0;
+    props.onClick();
+    if (option) {
+      assert.ok(props.className, option);
+      assert.equal(props.value, props['data-value']);
+      assert.deepEqual(settingCalls.map(([name, value]) => [name, String(value)]), [[setters[option], props.value]], option);
     } else {
-      assert.equal(value(opening, 'value'), '{String(option.value)}');
-      assert.ok(value(opening, 'onClick').includes('setStreamPreviewSpeed(option.value)'));
+      // 미리보기 속도는 화면 안 상태라 바깥 설정을 바꾸지 않는다.
+      assert.deepEqual(settingCalls, []);
     }
   }
 });
 
 test('미리보기 속도는 숫자 상태를 유지하고 스위치·초기화·슬라이더는 이번 범위에서 제외한다', () => {
-  const switches = elements.filter((element) => value(element.openingElement, 'role') === '"switch"');
-  assert.equal(switches.length, 3);
-  for (const element of switches) assert.equal(element.openingElement.tagName.getText(file), 'button');
-  assert.match(source, /onClick=\{resetAllSettings\}/);
-  assert.match(source, /id="chat-dock-width"/);
-  assert.match(source, /useState<StreamPreviewSpeed>\(1\)/);
-  assert.doesNotMatch(source, /onKeyDown=|document\.addEventListener|as ThemeMode|as Motion|as Accent/);
+  const switches = view.filter(({ props }) => props?.role === 'switch');
+  assert.ok(switches.length >= 3);
+  for (const element of switches) assert.equal(element.type, 'button');
+  // 맨 아래 초기화 단추 하나가 모든 설정을 처음으로 돌린다.
+  const resets = view.filter(({ type, props }) => type === 'button' && props.className === 'hover-reset-btn').map(({ props }) => {
+    settingCalls.length = 0;
+    props.onClick();
+    return settingCalls.map(([name]) => name);
+  });
+  assert.equal(resets.filter((calls) => calls.includes('resetAllSettings')).length, 1);
+  assert.deepEqual(resets.at(-1), ['resetAllSettings']);
+  assert.ok(view.find(({ props }) => props.id === 'chat-dock-width'));
+  const speed = groups.find(({ props }) => props['aria-label'] === '미리보기 재생 속도');
+  assert.equal(speed.props.value, '1');
+  // 설정 화면은 키 입력을 직접 가로채지 않는다(키보드 보완은 라디오 그룹 래퍼만 맡는다).
+  assert.ok(!view.elements.some(({ type, props }) => type !== RadixRadioRoot && props?.onKeyDown));
 });
 
 test('Radix 컨트롤 버전·공개 라이선스와 기존 설정 CSS 계약을 함께 유지한다', async () => {
