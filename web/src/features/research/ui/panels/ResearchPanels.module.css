@@ -1,0 +1,537 @@
+/*
+ * 연구 탭 본문(panels/*)이 함께 쓰는 배치와 글자 모양이다.
+ * 패널·안쪽 상자의 모양(모서리·테두리·바탕·그림자)은 공통 표면(components/surface)이 맡고,
+ * 여기는 그 안의 쌓기·제목·알약 표시·코드 카드·막대그래프·표만 정한다.
+ * 값은 예전 인라인 스타일을 그대로 옮긴 것이다(통일 후보는 따로 표시).
+ */
+
+/* ---------- 탭 본문 ---------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* 연구·실험 이력 탭만 덩어리 사이가 더 넓다(통일 후보). */
+.stackWide {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* 고정 머리글 아래로 내려 멈추는 이동 도착점이다. */
+.anchor {
+  scroll-margin-top: 96px;
+}
+
+.timeline {
+  width: 100%;
+  scroll-margin-top: 96px;
+}
+
+/* ---------- 탭 머리 패널(이력·최적화 개요) ---------- */
+.introTitle {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0 0 12px 0;
+  color: var(--text);
+}
+
+.introText {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-dim);
+}
+
+.askRow {
+  margin-top: 16px;
+}
+
+/* ---------- 주제 패널 ---------- */
+.topic {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.topicLoose {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.topicHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.topicTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+/* 제목 옆 알약 표시(분야 이름)다. */
+.badge {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 3px 10px;
+  background: var(--bg-elev-2);
+}
+
+.lead {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-dim);
+}
+
+/* 제목 묶음 안에서 머리 줄 바로 아래 오는 설명이다. 아래 여백은 문단 기본값을 쓴다. */
+.leadAfterHeader {
+  margin-top: 10px;
+  font-size: 0.95rem;
+  color: var(--text-dim);
+}
+
+.list {
+  padding-left: 20px;
+  margin: 0;
+  color: var(--text-dim);
+  line-height: 1.7;
+  font-size: 0.95rem;
+}
+
+/* ---------- 안쪽 상자 ---------- */
+.inset16 {
+  padding: 16px;
+}
+
+.inset20 {
+  padding: 20px;
+}
+
+.noteTitle {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.noteText {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-dim);
+}
+
+.noteTextSpaced {
+  margin: 12px 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-dim);
+}
+
+.noteFigures {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: monospace;
+}
+
+.noteFootnote {
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-mute);
+}
+
+.insetTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.insetText {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+
+.footnote {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-mute);
+}
+
+/* ---------- 코드 카드 ---------- */
+.codeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.codeGridSpaced {
+  margin-top: 8px;
+}
+
+.codeCard {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.codeTitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.codeTitleLarge {
+  font-size: 0.875rem;
+}
+
+/* 글자 크기·줄 간격은 전역 pre 규칙(globals.css)이 정한다. */
+.code {
+  margin: 0;
+}
+
+.codeNote {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: auto;
+}
+
+.stackedCards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.growCard {
+  padding: 16px;
+  flex: 1;
+}
+
+/* ---------- 실측 캡처 ---------- */
+.captureTitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-mute);
+  font-family: monospace;
+}
+
+.captureFrame {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+/* ---------- 막대그래프 ---------- */
+.chart {
+  margin-top: 16px;
+  padding: 20px;
+}
+
+.chartWide {
+  margin-top: 16px;
+  padding: 24px;
+}
+
+.chartTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.chartTitleLarge {
+  font-size: 0.95rem;
+}
+
+.chartScale {
+  font-size: 0.75rem;
+  color: var(--text-mute);
+  margin-bottom: 16px;
+  font-family: monospace;
+}
+
+.chartScaleWide {
+  margin-bottom: 24px;
+}
+
+.chartGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.chartGroupDivided {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.chartGroupHeader {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chip {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.725rem;
+}
+
+.chipRed {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.chipAmber {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.chipGreen {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.chipBlue {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.barRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.barRowsCompact {
+  gap: 8px;
+}
+
+.barRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.barLabel {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.barLabel150 {
+  width: 150px;
+}
+
+.barLabel180 {
+  width: 180px;
+}
+
+.barLabel200 {
+  width: 200px;
+}
+
+.barTrack {
+  flex: 1;
+  min-width: 150px;
+  height: 20px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: var(--text-mute);
+  border-radius: 4px;
+}
+
+.barValue {
+  width: 80px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: monospace;
+}
+
+/* 촘촘한 그래프(CPU 처리 시간)는 글자와 막대가 조금 작고 값이 오른쪽에 붙는다. */
+.barCompact .barLabel {
+  font-size: 0.8rem;
+}
+
+.barCompact .barTrack {
+  height: 16px;
+}
+
+.barCompact .barValue {
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+/* 강조 줄: 이름과 값이 굵은 강조색이고 막대도 강조색이다. */
+.barHighlight .barLabel {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.barHighlight .barFill {
+  background: var(--accent, #6366f1);
+}
+
+.barHighlight .barValue {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+/* 촘촘한 그래프의 강조 막대는 아주 짧아도 보이게 최소 폭을 둔다. */
+.barCompact.barHighlight .barFill {
+  min-width: 3px;
+}
+
+.chartConclusion {
+  margin-top: 12px;
+  font-size: 0.8rem;
+  color: var(--accent-text);
+  font-weight: 700;
+  text-align: right;
+}
+
+.chartFooter {
+  margin-top: 20px;
+  text-align: right;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.chartFooterLead {
+  font-size: 0.8rem;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.chartFooterNote {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+
+/* ---------- 플랫폼별 비교 카드 ---------- */
+.platforms {
+  margin-top: 8px;
+}
+
+.platformsTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.platformGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.platformName {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.platformMetric {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 6px 0;
+  font-family: monospace;
+}
+
+.platformNote {
+  font-size: 0.8rem;
+  color: var(--text-mute);
+  line-height: 1.4;
+}
+
+/* ---------- 비교 표 ---------- */
+.tableScroll {
+  overflow-x: auto;
+}
+
+.tableScrollSpaced {
+  margin-top: 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.headRow {
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.row {
+  border-bottom: 1px solid var(--border);
+}
+
+.rowHighlight {
+  background: rgba(99, 102, 241, 0.06);
+}
+
+.cell {
+  padding: 8px;
+}
+
+.cellRight {
+  text-align: right;
+}
+
+.cellName {
+  font-weight: 600;
+}
+
+.cellNumber {
+  text-align: right;
+  font-family: monospace;
+}
+
+.cellMuted {
+  color: var(--text-mute);
+}
+
+.cellNote {
+  color: var(--text-mute);
+  font-size: 0.8rem;
+}
+
+/* 강조 칸 두 단계: 굵은 강조(700)와 덜 굵은 강조(600). 위의 흐린 색보다 뒤에 둬 색을 덮는다. */
+.cellStrong {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.cellAccent {
+  font-weight: 600;
+  color: var(--accent-text);
+}
