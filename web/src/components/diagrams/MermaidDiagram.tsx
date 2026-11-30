@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { useEffect, useId, useRef, useState } from 'react';
 import styles from './MermaidDiagram.module.css';
 import { straightenRenderedEdges } from './straightenEdges';
+import { withBasePath } from '@/lib/env';
 
 type Mermaid = {
   initialize(config: Record<string, unknown>): void;
@@ -24,7 +25,7 @@ type Props = {
   straightenEdges?: boolean;
 };
 
-const scriptUrl = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/vendor/mermaid/mermaid.tiny-12.1.0.js`;
+const scriptUrl = withBasePath('/vendor/mermaid/mermaid.tiny-12.1.0.js');
 let rendering: Promise<unknown> = Promise.resolve();
 let renderNumber = 0;
 

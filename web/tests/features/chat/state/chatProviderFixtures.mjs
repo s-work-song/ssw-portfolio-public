@@ -11,22 +11,29 @@ import {
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const API_URL = new URL('../../../../src/features/chat/transport/api.ts', import.meta.url);
+const ENV_URL = new URL('../../../../src/lib/env.ts', import.meta.url);
 
 export const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
 
-/**
- * 실제 `transport/api.ts`를 CommonJS로 바꿔 불러온다. fetch와 공개 API 주소만 주입하고
- * SSE 계약 검사(`./sse`)는 테스트가 import한 같은 모듈을 쓴다.
- */
-export function loadChatApi(fetch, env = { NEXT_PUBLIC_RAG_API_BASE_URL: 'https://fixture.invalid' }) {
-  const compiled = ts.transpileModule(readFileSync(API_URL, 'utf8'), {
+/** TS 모듈 하나를 CommonJS로 바꿔 주어진 require·fetch·process로 실행한다. */
+function runCommonJs(url, require, fetch, process) {
+  const compiled = ts.transpileModule(readFileSync(url, 'utf8'), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
-  const localRequire = createRequire(API_URL);
   const loaded = { exports: {} };
-  new Function('require', 'module', 'exports', 'fetch', 'process', compiled)(
-    name => name === './sse' ? sse : localRequire(name), loaded, loaded.exports, fetch, { env });
+  new Function('require', 'module', 'exports', 'fetch', 'process', compiled)(require, loaded, loaded.exports, fetch, process);
   return loaded.exports;
+}
+
+/**
+ * 실제 `transport/api.ts`를 CommonJS로 바꿔 불러온다. fetch와 공개 API 주소만 주입하고
+ * SSE 계약 검사(`./sse`)는 테스트가 import한 같은 모듈을 쓴다. 주소는 실제 `lib/env.ts`가 주입한 env에서 읽는다.
+ */
+export function loadChatApi(fetch, env = { NEXT_PUBLIC_RAG_API_BASE_URL: 'https://fixture.invalid' }) {
+  const localRequire = createRequire(API_URL);
+  const envModule = runCommonJs(ENV_URL, localRequire, fetch, { env });
+  const require = name => name === './sse' ? sse : name.endsWith('/lib/env') ? envModule : localRequire(name);
+  return runCommonJs(API_URL, require, fetch, { env });
 }
 
 /**

@@ -23,6 +23,7 @@ import {
 } from "./guidedTour";
 import type { ActionId, ChatAvailability } from "../types";
 import { GuidedTourNavigation } from "./guidedTourNavigation";
+import { getBasePath } from "../../../lib/env";
 
 /**
  * 훅에 넘기는 바깥 문맥이다.
@@ -64,7 +65,7 @@ export function useGuidedTour({
 
   useEffect(() => {
     const navigation = new GuidedTourNavigation({
-      basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
+      basePath: getBasePath(),
       events: window,
       currentPath: () => window.location.pathname,
       navigateAction: (id) => navigateActionRef.current(id),

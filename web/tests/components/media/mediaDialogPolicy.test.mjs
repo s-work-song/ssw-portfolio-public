@@ -47,7 +47,7 @@ test('게임 iframe의 격리·경로·닫기 계약은 라이브러리 전환�
   const source = await readFile(new URL('../../../src/features/projects/ui/ArchiveProjectShowcase.tsx', import.meta.url), 'utf8');
   assert.match(source, /sandbox="allow-scripts allow-modals"/);
   assert.match(source, /referrerPolicy="no-referrer"/);
-  assert.match(source, /src=\{`\$\{basePath\}\$\{activeProject\.demo\.src\}`\}/);
+  assert.match(source, /src=\{withBasePath\(activeProject\.demo\.src\)\}/);
   assert.match(source, /key=\{activeProject\.id\}/);
   assert.doesNotMatch(source, /allow-same-origin|allow-popups/);
 });

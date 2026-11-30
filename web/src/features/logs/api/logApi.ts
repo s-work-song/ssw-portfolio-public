@@ -11,6 +11,7 @@ import type { ZodMiniType } from "zod/mini";
 import { logDetailResponseSchema, logListResponseSchema } from "./logResponseSchemas.ts";
 import type { LogDetailResponse, LogListResponse } from "./logResponseSchemas.ts";
 import { createLogResponseCache, type LogResponseSnapshot } from "./logResponseCache.ts";
+import { getRagApiBaseUrl } from "../../../lib/env.ts";
 
 const logListCache = createLogResponseCache<LogListResponse>();
 const logDetailCache = createLogResponseCache<LogDetailResponse>();
@@ -58,7 +59,7 @@ export function canUseCachedLogOnError(error: unknown): boolean {
  * 주소 끝 슬래시는 떼어 내 경로와 이어 붙일 때 //가 생기지 않게 한다.
  */
 function apiUrl(path: string): URL {
-  const baseUrl = process.env.NEXT_PUBLIC_RAG_API_BASE_URL?.trim();
+  const baseUrl = getRagApiBaseUrl();
   if (!baseUrl) {
     throw new LogApiError("기록 서버 주소가 설정되지 않았습니다.");
   }
@@ -150,7 +151,7 @@ export function listPortfolioLogs(input: LogListInput = {}, signal?: AbortSignal
 }
 
 export function rememberInitialLogList(snapshot: LogResponseSnapshot<LogListResponse>) {
-  if (!process.env.NEXT_PUBLIC_RAG_API_BASE_URL?.trim()) return;
+  if (!getRagApiBaseUrl()) return;
   logListCache.seed(logListUrl({}).href, snapshot);
 }
 
@@ -169,7 +170,7 @@ export function getPortfolioLog(slug: string, signal?: AbortSignal): Promise<Log
 }
 
 export function rememberInitialLogDetail(slug: string, snapshot: LogResponseSnapshot<LogDetailResponse>) {
-  if (!process.env.NEXT_PUBLIC_RAG_API_BASE_URL?.trim()) return;
+  if (!getRagApiBaseUrl()) return;
   logDetailCache.seed(logDetailUrl(slug).href, snapshot);
 }
 

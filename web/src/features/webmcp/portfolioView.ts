@@ -27,6 +27,7 @@ import type {
   ChatPortfolioViewState,
   ChatPortfolioViewAction,
 } from '@/features/chat/types';
+import { getBasePath } from '../../lib/env.ts';
 
 export { PORTFOLIO_VIEW_ACTIONS, PORTFOLIO_RESEARCH_YEARS };
 
@@ -58,7 +59,6 @@ export const PORTFOLIO_RESEARCH_DETAILS_EVENT =
 /** 페이지 이동 뒤에도 지시가 살아남도록 잠시 담아 두는 sessionStorage 키다. */
 const RESEARCH_DETAILS_STORAGE_KEY =
   'portfolio-pending-research-details-control';
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 /** 서버로 보낼 수 있는 앵커 형태다. 이 밖의 해시는 없는 것으로 본다. */
 const ANCHOR_PATTERN = /^[\w-]{1,64}$/u;
 
@@ -501,6 +501,7 @@ function portfolioPageFromPathname(
   const normalized = pathname.length > 1
     ? pathname.replace(/\/+$/u, '')
     : pathname;
+  const basePath = getBasePath();
   const path = basePath && normalized.startsWith(basePath)
     ? normalized.slice(basePath.length) || '/'
     : normalized;

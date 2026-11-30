@@ -24,6 +24,7 @@ import {
   type BgmTrack,
   type BgmVersion,
 } from './bgmPlaylist';
+import { withBasePath as withSiteBasePath } from '../../lib/env';
 
 export type BgmStatus = 'idle' | 'playing' | 'paused' | 'ducked';
 
@@ -106,7 +107,7 @@ function removeStorage(key: string): void {
 /** 사이트 경로면 basePath를 붙이고, 다른 출처의 전체 주소(샘플 사이트 음원)는 그대로 쓴다. */
 function withBasePath(src: string): string {
   if (/^https?:\/\//.test(src)) return src;
-  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}${src}`;
+  return withSiteBasePath(src);
 }
 
 function currentTracks(): readonly BgmTrack[] {

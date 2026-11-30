@@ -19,6 +19,7 @@ import {
   type ChatTurnEvent,
 } from "./sse";
 import type { ChatPortfolioViewState, ChatStatusResponse, ChatUiSettings } from "../types";
+import { getRagApiBaseUrl } from "../../../lib/env";
 
 export { ChatApiError };
 
@@ -52,7 +53,7 @@ export type ChatTurnOutcome =
 
 /** 공개 API의 절대 주소를 만든다. 주소는 빌드 시점 환경변수로만 들어온다. */
 function apiUrl(path: string): string {
-  const baseUrl = process.env.NEXT_PUBLIC_RAG_API_BASE_URL?.trim();
+  const baseUrl = getRagApiBaseUrl();
   if (!baseUrl) {
     throw new ChatApiError("채팅 서버 주소가 설정되지 않았습니다. 잠시 후 다시 이용해 주세요.");
   }

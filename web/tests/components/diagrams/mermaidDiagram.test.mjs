@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 
 test('Tiny browser IIFE is self-hosted with the exact pinned version and Pages base path', () => {
   assert.equal(packageJson.dependencies['@mermaid-js/tiny'], '12.1.0');
-  assert.match(component, /process\.env\.NEXT_PUBLIC_BASE_PATH \?\? ''/u);
+  assert.match(component, /withBasePath\('\/vendor\/mermaid\//u);
   assert.match(component, /\/vendor\/mermaid\/mermaid\.tiny-12\.1\.0\.js/u);
   assert.doesNotMatch(component, /https?:\/\/|import\(['"]@mermaid/u);
   assert.match(vendorScript, /copyFile\(require\.resolve\('@mermaid-js\/tiny'\)/u);

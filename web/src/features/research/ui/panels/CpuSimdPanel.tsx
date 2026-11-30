@@ -4,8 +4,8 @@ import { BenchmarkEvidence } from '@/features/research/ui/BenchmarkEvidence';
 import SimdRecordChallenge from '@/features/research/ui/SimdRecordChallenge';
 import { AskAiButton } from '@/features/chat';
 import { BarRow, CodeCard, INSET, PANEL, TopicHeader, cx, styles } from './ResearchPanelParts';
+import { withBasePath } from '@/lib/env';
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 export default function CpuSimdPanel() {
   return (
@@ -72,7 +72,7 @@ return Vector256.Sum(accumulator) + ScalarSum(src[남은_청크..]);`}
           </div>
           <div className={styles.captureFrame}>
             <Image
-              src={`${basePath}/images/cpu-benchmark-report.png`}
+              src={withBasePath('/images/cpu-benchmark-report.png')}
               alt="BenchmarkDotNet 실측 결과: 100만 바이트 배열에서 표준 분기 5,341.20 μs, AVX2 SIMD 병렬 처리 11.00 μs"
               width={1350}
               height={748}

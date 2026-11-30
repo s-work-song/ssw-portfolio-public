@@ -12,6 +12,7 @@ import {
 } from '../chat/navigation.ts';
 import { navigationPathMatches } from '../chat/workflow/toolNavigationObservation.ts';
 import { waitForAbortableDelay } from './abortableDelay.ts';
+import { getBasePath } from '../../lib/env.ts';
 
 export interface ResearchDetailsSnapshot {
   pathname: string;
@@ -39,7 +40,7 @@ export function researchDetailsRoute(target: PortfolioResearchDetailsControlInpu
 }
 
 /** URL 해시가 아닌 활성 연구 여정의 실제 보이는 연도만 위치 보존에 쓴다. */
-export function readCurrentResearchYear(basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ''): PortfolioResearchYearId | null {
+export function readCurrentResearchYear(basePath = getBasePath()): PortfolioResearchYearId | null {
   const pathname = window.location.pathname;
   if (!navigationPathMatches('/about-me/research', pathname, basePath)) return null;
   const view = readPortfolioViewState(pathname);
@@ -97,7 +98,7 @@ export async function runPortfolioResearchDetailsControl(
     subscribe: subscribeToResearchArrival,
     now: () => performance.now(),
     wait: waitForAbortableDelay,
-    basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? '',
+    basePath: getBasePath(),
     minimumDelayMs: 500,
     timeoutMs: 8_000,
   },

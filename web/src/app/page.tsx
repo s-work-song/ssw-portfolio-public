@@ -7,10 +7,10 @@
  * meta refresh로 즉시 이동하며, 전환 안내 화면은 렌더링하지 않는다.
  */
 import type { Metadata } from "next";
+import { withBasePath } from "@/lib/env";
 
 // 배포 시 basePath가 붙으므로 이동 주소에도 같은 접두사를 붙여야 한다.
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const target = `${basePath}/about-me/`;
+const target = withBasePath("/about-me/");
 
 export const metadata: Metadata = {
   title: { absolute: "SSW 소개페이지" },

@@ -12,8 +12,8 @@ import ArchiveVideoGallery from '../../../components/media/ArchiveVideoGallery';
 import MediaDialog from '../../../components/media/MediaDialog';
 import ProjectMediaCarousel from './ProjectMediaCarousel';
 import styles from './ArchiveProjectShowcase.module.css';
+import { withBasePath } from '@/lib/env';
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 export default function ArchiveProjectShowcase({
   projects,
@@ -148,7 +148,7 @@ export default function ArchiveProjectShowcase({
             <iframe
               key={activeProject.id}
               className={styles.gameIframe}
-              src={`${basePath}${activeProject.demo.src}`}
+              src={withBasePath(activeProject.demo.src)}
               title={activeProject.demo.title}
               sandbox="allow-scripts allow-modals"
               referrerPolicy="no-referrer"

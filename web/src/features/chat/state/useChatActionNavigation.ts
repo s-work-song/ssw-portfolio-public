@@ -17,6 +17,7 @@ import {
   type ActionNavigation,
 } from "./actionNavigation";
 import type { ChatSharedRefs } from "./useChatSharedRefs";
+import { getBasePath } from "../../../lib/env";
 
 interface UseChatActionNavigationOptions extends ActionRouteSnapshot {
   shared: ChatSharedRefs;
@@ -65,7 +66,7 @@ export function useChatActionNavigation({
       mobileHistoryEntryRef: shared.mobileHistoryEntryRef,
       pendingActionRouteRef: shared.pendingActionRouteRef,
     },
-    env: { window, document, basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "", logChatFailureLocally },
+    env: { window, document, basePath: getBasePath(), logChatFailureLocally },
   }), [shared]);
 
   /** 예약해 둔 앵커로 문서를 스크롤하고 도착 지점을 잠시 강조한다. */

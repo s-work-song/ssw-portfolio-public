@@ -1,10 +1,11 @@
 "use client";
 
 import ReactDOM from "react-dom";
+import { getRagApiBaseUrl } from "@/lib/env";
 
 export function ChatApiPreconnect() {
   const candidates = [
-    process.env.NEXT_PUBLIC_RAG_API_BASE_URL?.trim(),
+    getRagApiBaseUrl(),
   ].filter((value): value is string => Boolean(value));
   const origins = new Set<string>();
   for (const candidate of candidates) {

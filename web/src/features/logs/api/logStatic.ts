@@ -10,6 +10,7 @@ import { LEGACY_LOG_SLUGS } from "../navigation/legacyLogSlugs.ts";
 import { logDetailResponseSchema, logListResponseSchema } from "./logResponseSchemas.ts";
 import type { LogDetailResponse, LogListResponse } from "./logResponseSchemas.ts";
 import type { LogResponseSnapshot } from "./logResponseCache.ts";
+import { getRagApiBaseUrl } from "../../../lib/env.ts";
 
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 500;
@@ -17,7 +18,7 @@ const RETRY_DELAY_MS = 500;
 const IS_DEV = process.env.NODE_ENV === "development";
 
 async function fetchLog<T>(path: string, schema: ZodMiniType<T>): Promise<LogResponseSnapshot<T> | null> {
-  const baseUrl = process.env.NEXT_PUBLIC_RAG_API_BASE_URL?.trim();
+  const baseUrl = getRagApiBaseUrl();
   if (!baseUrl) return null;
   let failure: unknown;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {

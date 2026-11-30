@@ -14,8 +14,8 @@ import { mediaDialogOutsideCloseAllowed } from '../../../components/media/mediaD
 import { FILL_IMAGE_FRAME_STYLE } from '../../../components/media/fillImageFrame';
 import { useSwiperPinchGuard } from '../../../components/media/useSwiperPinchGuard';
 import styles from './ProjectMediaCarousel.module.css';
+import { withBasePath } from '@/lib/env';
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const swiperModules = [A11y];
 const swiperA11y = {
   slideLabelMessage: '{{index}} / {{slidesLength}}',
@@ -189,7 +189,7 @@ export default function ProjectMediaCarousel({
                   }}
                   aria-label={index === activeIndex ? `${image.alt} 크게 보기` : undefined}
                   tabIndex={index === activeIndex ? 0 : -1}>
-                  <Image src={`${basePath}${image.src}`} alt={index === activeIndex ? image.alt : ''}
+                  <Image src={withBasePath(image.src)} alt={index === activeIndex ? image.alt : ''}
                     fill sizes={imageSizes} className={styles.image} draggable={false} />
                 </button>
               </SwiperSlide>
@@ -243,9 +243,9 @@ export default function ProjectMediaCarousel({
                   <SwiperSlide key={`lightbox-${image.src}`} className={styles.lightboxSlide} style={FILL_IMAGE_FRAME_STYLE}
                     aria-hidden={index !== activeIndex} inert={index !== activeIndex}>
                     {index === activeIndex ? (
-                      <ZoomableImage key={image.src} src={`${basePath}${image.src}`} alt={image.alt}
+                      <ZoomableImage key={image.src} src={withBasePath(image.src)} alt={image.alt}
                         onNavigate={hasMultipleImages ? move : undefined} onDragEnd={recordImageDragEnd} />
-                    ) : <Image src={`${basePath}${image.src}`} alt="" fill sizes="96vw" className={styles.lightboxImage} draggable={false} />}
+                    ) : <Image src={withBasePath(image.src)} alt="" fill sizes="96vw" className={styles.lightboxImage} draggable={false} />}
                   </SwiperSlide>
                 ))}
               </Swiper>

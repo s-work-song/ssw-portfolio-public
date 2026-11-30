@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import { withBasePath } from '@/lib/env';
 
-const LOG_ROOT = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/about-me/log`;
+const LOG_ROOT = withBasePath('/about-me/log');
 
 /**
  * 빌드 뒤에 올라온 글에는 정적 페이지가 없으므로, 404에서 API로 그리는 화면으로 넘긴다.

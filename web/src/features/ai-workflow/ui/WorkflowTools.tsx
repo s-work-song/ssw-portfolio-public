@@ -2,8 +2,8 @@ import Image from 'next/image';
 import type { CSSProperties } from 'react';
 import { aiWorkflowToolGroups } from '@/features/ai-workflow/data/aiWorkflow';
 import styles from '../../../app/about-me/ai-workflow/AiWorkflow.module.css';
+import { withBasePath } from '@/lib/env';
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 export default function WorkflowTools() {
   return (
@@ -22,7 +22,7 @@ export default function WorkflowTools() {
             {group.tools.map((tool) => (
               <li key={tool.id} className={styles.toolCard}>
                 <span className={styles.toolIcon} aria-hidden="true">
-                  <Image src={`${basePath}${tool.icon}`} alt="" width={44} height={44} />
+                  <Image src={withBasePath(tool.icon)} alt="" width={44} height={44} />
                 </span>
                 <strong>{tool.name}</strong>
                 <span className={styles.toolDetail}>{tool.detail}</span>

@@ -16,6 +16,7 @@ import {
 } from './experimentPresentation';
 import { audioPreviewSource, formatAudioPreviewDuration, groupAudioPreviews, pauseAndResetAudioPreview } from '../audio/experimentAudioPreview';
 import styles from './AgentExperimentGallery.module.css';
+import { getBasePath, withBasePath } from '@/lib/env';
 
 // 탭, 슬라이드, 직접 링크 모두 동일한 노출 목록을 사용한다. 초안은 로컬 개발 서버에서만 섞는다.
 const visibleExperiments = [
@@ -30,7 +31,6 @@ const groups = AGENT_EXPERIMENT_GROUPS
 type Category = AgentExperiment['category'];
 // 처음 화면은 첫 대분류의 첫 작품을 보여 준다.
 const initialExperiment = visibleExperiments.find((item) => item.category === groups[0]?.categories[0]) ?? visibleExperiments[0];
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 function CapturePlaceholder({ label, kind = 'capture' }: { label: string; kind?: 'capture' | 'image' | 'video' | 'svg-animation' }) {
   const message = kind === 'video' ? '영상 준비 중' : kind === 'svg-animation' ? 'SVG 애니메이션 준비 중' : kind === 'image' ? '사진 준비 중' : '결과 캡처 준비 중';
@@ -77,11 +77,11 @@ function ExperimentVideo({ title, video }: { title: string; video: NonNullable<A
         controls
         playsInline
         preload="none"
-        poster={video.poster ? `${basePath}${video.poster}` : undefined}
+        poster={video.poster ? withBasePath(video.poster) : undefined}
         aria-label={`${title} 영상`}
         onPlay={(event) => pauseOtherArticleVideos(event.currentTarget)}
       >
-        <source src={`${basePath}${video.src}`} type="video/mp4" />
+        <source src={withBasePath(video.src)} type="video/mp4" />
         브라우저에서 MP4 영상을 재생할 수 없습니다.
       </video>
       {video.caption && <p className={styles.videoCaption}>{video.caption}</p>}
@@ -119,7 +119,7 @@ function ExperimentHtmlPreview({ title, preview }: { title: string; preview: Non
       <iframe
         ref={frameRef}
         className={`${styles.htmlPlayer} ${preview.layout === 'viewport' ? styles.htmlViewportPlayer : ''}`}
-        src={`${basePath}${preview.src}`}
+        src={withBasePath(preview.src)}
         title={`${title} HTML 재생`}
         style={preview.layout === 'viewport' ? undefined : { height }}
         sandbox="allow-scripts"
@@ -190,7 +190,7 @@ function ExperimentAudio({ title, audio }: { title: string; audio: NonNullable<A
         <p className={styles.audioCredit}>{audio.model}{audio.via ? ` · ${audio.via}를 통해 제작` : ''}</p>
       </div>
       <audio ref={playerRef} className={styles.audioPlayer} controls preload="none" aria-label={`${audio.title} BGM 재생`}>
-        <source src={`${basePath}${audio.src}`} type="audio/mpeg" />
+        <source src={withBasePath(audio.src)} type="audio/mpeg" />
         브라우저에서 MP3 음원을 재생할 수 없습니다.
       </audio>
     </section>
@@ -243,7 +243,7 @@ function ExperimentAudioPreviews({ title, previews }: { title: string; previews:
         </p>
         <audio key={selected.src} ref={playerRef} className={styles.audioPlayer} controls preload="none" controlsList="nodownload"
           aria-label={`${title} · ${selected.title} · ${selected.album} 음원 프리뷰 재생`}>
-          <source src={audioPreviewSource(selected.src, basePath)} type="audio/mpeg" />
+          <source src={audioPreviewSource(selected.src, getBasePath())} type="audio/mpeg" />
           브라우저에서 MP3 음원을 재생할 수 없습니다.
         </audio>
       </div>
@@ -603,7 +603,7 @@ export default function AgentExperimentGallery() {
                   <p>Blender 파일 다운로드</p>
                   <div className={styles.downloadLinks}>
                     {active.downloads.map((file) => (
-                      <a key={file.src} href={`${basePath}${file.src}`} download aria-label={`${file.label} Blender 파일 다운로드`}>
+                      <a key={file.src} href={withBasePath(file.src)} download aria-label={`${file.label} Blender 파일 다운로드`}>
                         {file.label} <span aria-hidden="true">↓</span>
                       </a>
                     ))}

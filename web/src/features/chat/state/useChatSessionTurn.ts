@@ -26,6 +26,7 @@ import {
   type PendingTurn,
 } from "./chatTurnLifecycle";
 import type { ChatSharedRefs } from "./useChatSharedRefs";
+import { getBasePath } from "../../../lib/env";
 
 /** 턴 진행에 쓰는 서버 API 묶음이다. 테스트에서 갈아 끼울 수 있도록 한 객체로 모은다. */
 const CHAT_TURN_API: ChatTurnApi = {
@@ -153,7 +154,7 @@ export function useChatSessionTurn({
       observeChatNavigationArrival(route, startedAt, signal, {
         window,
         document,
-        basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
+        basePath: getBasePath(),
         watchers: toolResultWatchersRef.current,
         resolveTarget: resolvePortfolioNavigationTarget,
         isTargetReady: isPortfolioTargetReady,

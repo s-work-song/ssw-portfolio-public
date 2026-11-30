@@ -213,7 +213,7 @@ test('04 단계의 도구 카드는 id가 겹치지 않고 로컬 아이콘은 �
   assert.match(component, /group\.tools\.map/);
   assert.match(component, /data-group=\{group\.id\}/);
   assert.doesNotMatch(component, /tool\.command|toolCommand|<code\b/);
-  assert.match(component, /\$\{basePath\}\$\{tool\.icon\}/);
+  assert.match(component, /withBasePath\(tool\.icon\)/);
   assert.match(component, /alt=""/);
   assert.doesNotMatch(component, /<button\b|<a\b|WorkflowCaptureGallery/);
   const notice = await readFile(new URL('../../../../public/icons/workflow-tools/NOTICE.txt', import.meta.url), 'utf8');

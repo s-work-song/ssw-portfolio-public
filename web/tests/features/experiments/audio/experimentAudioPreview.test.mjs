@@ -62,7 +62,7 @@ test('프리뷰 UI는 단일 수동 플레이어·MP3·basePath·실험 이동 �
   const preview = source.slice(source.indexOf('function ExperimentAudioPreviews('), source.indexOf('function ExperimentImageBlock('));
   assert.equal((preview.match(/<audio\b/gu) ?? []).length, 1);
   assert.match(preview, /<audio key=\{selected\.src\}[^>]+controls preload="none"/u);
-  assert.match(preview, /<source src=\{audioPreviewSource\(selected\.src, basePath\)\} type="audio\/mpeg"/u);
+  assert.match(preview, /<source src=\{audioPreviewSource\(selected\.src, getBasePath\(\)\)\} type="audio\/mpeg"/u);
   assert.doesNotMatch(preview, /autoPlay|\.play\(|download=/u);
   assert.match(preview, /return \(\) => \{ player\?\.pause\(\); \};/u);
   assert.match(preview, /aria-pressed=\{selected\.src === track\.src\}/u);

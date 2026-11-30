@@ -25,8 +25,8 @@ import MediaDialog from './MediaDialog';
 import { mediaDialogOutsideCloseAllowed } from './mediaDialogPolicy';
 import { useSwiperPinchGuard } from './useSwiperPinchGuard';
 import styles from './ArchiveVideoGallery.module.css';
+import { withBasePath } from '@/lib/env';
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const dragActivationDistance = 8;
 const videoControlExclusionHeight = 64;
 
@@ -224,7 +224,7 @@ export default function ArchiveVideoGallery({
                   : `${media.alt} 크게 보기`}
               >
                 <Image
-                  src={`${basePath}${media.kind === 'video' ? media.poster : media.src}`}
+                  src={withBasePath(media.kind === 'video' ? media.poster : media.src)}
                   alt={media.kind === 'video' ? media.title : media.alt}
                   fill
                   sizes="(max-width: 960px) 42vw, 260px"
@@ -353,7 +353,7 @@ export default function ArchiveVideoGallery({
                         // 지금 보는 항목과 바로 옆 항목의 영상만 미리 받는다. 손 넘김·이전·다음은 한 칸씩이라
                         // 영상에 닿기 전에 이미 옆 항목으로 받아 두고, 멀리 있는 영상은 받지 않는다.
                         preload={Math.abs(index - activeIndex) <= 1 ? 'auto' : 'none'}
-                        poster={`${basePath}${media.poster}`}
+                        poster={withBasePath(media.poster)}
                         aria-label={media.title}
                         onClickCapture={(event) => {
                           if (!suppressOverlayClose.current) return;
@@ -361,15 +361,15 @@ export default function ArchiveVideoGallery({
                           event.stopPropagation();
                         }}
                       >
-                        <source src={`${basePath}${media.src}`} type="video/mp4" />
+                        <source src={withBasePath(media.src)} type="video/mp4" />
                         브라우저에서 MP4 영상을 재생할 수 없습니다.
                       </video>
                     ) : index === activeIndex ? (
-                      <ZoomableImage key={media.src} src={`${basePath}${media.src}`} alt={media.alt}
+                      <ZoomableImage key={media.src} src={withBasePath(media.src)} alt={media.alt}
                         onNavigate={mediaItems.length > 1 ? moveViewer : undefined} onDragEnd={suppressOverlayCloseBriefly} />
                     ) : (
                       <Image
-                        src={`${basePath}${media.src}`}
+                        src={withBasePath(media.src)}
                         alt={index === activeIndex ? media.alt : ''}
                         fill
                         draggable={false}

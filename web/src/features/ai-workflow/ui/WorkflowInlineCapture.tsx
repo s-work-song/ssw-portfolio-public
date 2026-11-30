@@ -8,8 +8,8 @@ import ZoomableImage from '@/components/media/ZoomableImage';
 import { mediaDialogOutsideCloseAllowed } from '@/components/media/mediaDialogPolicy';
 import mediaStyles from '@/features/projects/ui/ProjectMediaCarousel.module.css';
 import styles from '../../../app/about-me/ai-workflow/AiWorkflow.module.css';
+import { withBasePath } from '@/lib/env';
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 export default function WorkflowInlineCapture({ id, capture }: { id: string; capture: AiWorkflowStoryCapture }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -24,7 +24,7 @@ export default function WorkflowInlineCapture({ id, capture }: { id: string; cap
         <button ref={triggerRef} type="button" className={styles.inlineCaptureButton}
           onClick={() => setIsOpen(true)} aria-haspopup="dialog"
           aria-label={`${capture.alt} 크게 보기`} aria-describedby={`${id}-hint`}>
-          <Image src={`${basePath}${capture.src}`} alt={capture.alt} width={capture.width} height={capture.height}
+          <Image src={withBasePath(capture.src)} alt={capture.alt} width={capture.width} height={capture.height}
             sizes="(max-width: 1100px) 90vw, 900px" className={styles.inlineCaptureImage} />
         </button>
         <figcaption className={styles.inlineCaptureCaption}>
@@ -40,7 +40,7 @@ export default function WorkflowInlineCapture({ id, capture }: { id: string; cap
           <button ref={closeRef} type="button" className={mediaStyles.lightboxClose}
             onClick={() => setIsOpen(false)} aria-label="크게 보기 닫기" />
           <div className={styles.inlineZoomFrame}>
-            <ZoomableImage src={`${basePath}${capture.src}`} alt={capture.alt}
+            <ZoomableImage src={withBasePath(capture.src)} alt={capture.alt}
               onDragEnd={recordDragEnd} />
           </div>
           <div className={mediaStyles.lightboxFooter}><p>{capture.caption}</p></div>
