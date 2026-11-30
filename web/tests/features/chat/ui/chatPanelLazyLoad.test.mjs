@@ -20,7 +20,8 @@ const PANEL = {
 };
 const dialogMounts = [];
 function DialogProbe(props) {
-  React.useEffect(() => { dialogMounts.push(props); }, []);
+  const [mountedProps] = React.useState(props);
+  React.useEffect(() => { dialogMounts.push(mountedProps); }, [mountedProps]);
   return null;
 }
 const actions = new Proxy({}, { get: () => noop });
@@ -38,14 +39,14 @@ const { ChatWidget } = loadTsxModule('features/chat/ui/ChatWidget.tsx', { stubs:
 
 /** 위젯을 마운트한다. 패널 상태를 바꿔 다시 그릴 수 있다. */
 async function mountWidget() {
-  let rerender;
+  const handle = {};
   function Host() {
     const [, setTick] = React.useState(0);
-    rerender = () => setTick((tick) => tick + 1);
+    React.useEffect(() => { handle.rerender = () => setTick((tick) => tick + 1); }, []);
     return React.createElement(ChatWidget);
   }
   const view = await mountClient(React.createElement(Host));
-  return { ...view, update: (next) => act(() => { panel = { ...panel, ...next }; rerender(); }) };
+  return { ...view, update: (next) => act(() => { panel = { ...panel, ...next }; handle.rerender(); }) };
 }
 
 function findTrigger(node) {
