@@ -125,10 +125,11 @@ test('소개에는 렌더링 엔진 없이 짧은 진입 카드만 남기고 상
 
 test('개발·배포 환경은 소개 탭 목록 밖에서 설정 옆 버튼으로 제공한다', async () => {
   const layout = await readFile(new URL('../../../../src/app/about-me/layout.tsx', import.meta.url), 'utf8');
-  const tabs = layout.match(/const ABOUT_TABS = \[([\s\S]*?)\] as const/u)?.[1];
+  // 탭 막대는 이름을 건 탭만 그린다. 개발·배포 환경은 이름 표에 없고, 경로만 같은 About 표에서 가져온다.
+  const tabs = layout.match(/const ABOUT_TAB_LABELS[^=]*= \{([\s\S]*?)\n\};/u)?.[1];
   assert.ok(tabs);
   assert.doesNotMatch(tabs, /architecture/u);
-  assert.match(layout, /const ARCHITECTURE_PATH = "\/about-me\/architecture"/u);
+  assert.match(layout, /const ARCHITECTURE_PATH = ABOUT_SECTIONS\.find\(\(\{ page \}\) => page === 'architecture'\)/u);
   assert.match(layout, /className="about-header-actions"[\s\S]*href=\{ARCHITECTURE_PATH\}[\s\S]*href="\/settings"/u);
   assert.match(layout, /aria-current=\{architectureActive \? 'page' : undefined\}/u);
   assert.match(layout, /data-about-tab-path=\{ARCHITECTURE_PATH\}/u);

@@ -9,6 +9,7 @@
  * 쓸 때는 허용 목록 안의 경로만 만든다.
  */
 import { ACTION_ROUTES } from '../chat/constants.ts';
+import { aboutSectionFromPath } from '../chat/navigation.ts';
 import { AGENT_EXPERIMENT_VIEW_TARGETS, type AgentExperimentViewAction } from '../experiments/data/agentExperimentViewTargets.ts';
 import { readAgentExperimentAnchor } from '../portfolio-tools/experimentNavigation.ts';
 import { isResearchTabId, researchTabForAnchor } from '../research/navigation/researchAnchors.ts';
@@ -504,13 +505,8 @@ function portfolioPageFromPathname(
     ? normalized.slice(basePath.length) || '/'
     : normalized;
   if (path === '/') return 'landing';
-  if (path === '/about-me') return 'overview';
-  if (path.startsWith('/about-me/resume')) return 'resume';
-  if (path.startsWith('/about-me/cover-letter')) return 'cover-letter';
-  if (path.startsWith('/about-me/research')) return 'research';
-  if (path === '/about-me/architecture' || path.startsWith('/about-me/architecture/')) return 'architecture';
-  if (path === '/about-me/ai-workflow' || path.startsWith('/about-me/ai-workflow/')) return 'ai-workflow';
-  if (path.startsWith('/about-me/log')) return 'log';
+  const aboutSection = aboutSectionFromPath(path);
+  if (aboutSection) return aboutSection.page;
   if (path.startsWith('/settings')) return 'settings';
   return 'unknown';
 }

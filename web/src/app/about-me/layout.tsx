@@ -15,26 +15,36 @@ import BgmControl from '../../features/bgm/ui/BgmControl';
 import {
   CHAT_ACTION_NAVIGATE_EVENT,
   CHAT_ACTION_PAGE_ENTERED_EVENT,
+  ABOUT_SECTIONS,
   aboutTabPathFromPath,
   normalizeNavigationPath,
   pathWithoutHash,
   type ChatActionNavigateDetail,
+  type AboutSection,
   type ChatActionPageEnteredDetail,
 } from '../../features/chat/navigation';
 
 const PAGE_EXIT_DURATION_MS = 150;
 const PAGE_ENTRY_FALLBACK_MS = 600;
 const CHAT_ACTION_TAB_ATTRACTION_MS = 240;
-const ARCHITECTURE_PATH = "/about-me/architecture";
 
-const ABOUT_TABS = [
-  { label: "소개 (Overview)", shortLabel: "소개", href: "/about-me" },
-  { label: "이력서 (Resume)", shortLabel: "이력서", href: "/about-me/resume" },
-  { label: "자기소개서 (Cover Letter)", shortLabel: "자기소개서", href: "/about-me/cover-letter" },
-  { label: "연구 경험 (Research)", shortLabel: "연구", href: "/about-me/research" },
-  { label: "AI·SI 활용 단계 (Levels)", shortLabel: "AI·SI 활용 단계", href: "/about-me/ai-workflow" },
-  { label: "기록 (Log)", shortLabel: "기록", href: "/about-me/log" },
-] as const;
+/** 탭 막대에 이름을 걸어 보이는 탭이다. 개발·배포 환경은 막대 밖 진입점으로 따로 연다. */
+const ABOUT_TAB_LABELS: Readonly<Partial<Record<AboutSection['page'], { label: string; shortLabel: string }>>> = {
+  overview: { label: "소개 (Overview)", shortLabel: "소개" },
+  resume: { label: "이력서 (Resume)", shortLabel: "이력서" },
+  'cover-letter': { label: "자기소개서 (Cover Letter)", shortLabel: "자기소개서" },
+  research: { label: "연구 경험 (Research)", shortLabel: "연구" },
+  'ai-workflow': { label: "AI·SI 활용 단계 (Levels)", shortLabel: "AI·SI 활용 단계" },
+  log: { label: "기록 (Log)", shortLabel: "기록" },
+};
+
+/** 탭 막대의 탭이다. 경로와 순서는 `ABOUT_SECTIONS`에서 온다. */
+const ABOUT_TABS = ABOUT_SECTIONS.flatMap(({ page, path }) => {
+  const labels = ABOUT_TAB_LABELS[page];
+  return labels ? [{ ...labels, href: path }] : [];
+});
+
+const ARCHITECTURE_PATH = ABOUT_SECTIONS.find(({ page }) => page === 'architecture')!.path;
 
 function tabIndexForPath(path: string): number {
   const tabPath = aboutTabPathFromPath(path);

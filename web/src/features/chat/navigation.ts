@@ -91,36 +91,49 @@ export function pathWithoutHash(route: string): string {
   );
 }
 
+/** About 영역의 뿌리 경로다. 소개(Overview) 탭이 이 경로 하나만 쓴다. */
+const ABOUT_ROOT_PATH = "/about-me";
+
 /**
- * 현재 경로가 속한 About 대분류 탭을 반환한다.
+ * About 영역의 대분류 탭과 그 경로다. 탭 막대(`app/about-me/layout`), 탭 전환
+ * 연출의 판정(`aboutTabPathFromPath`), 도구의 화면 상태 보고(`webmcp/portfolioView`)가
+ * 모두 이 표에서 파생한다. `page`는 도구가 보고하는 화면 이름이다.
+ * 순서는 탭 막대의 순서다. 개발·배포 환경(architecture)은 탭 막대 밖의 따로 둔
+ * 진입점으로 연다.
+ */
+export const ABOUT_SECTIONS = [
+  { page: "overview", path: ABOUT_ROOT_PATH },
+  { page: "resume", path: "/about-me/resume" },
+  { page: "cover-letter", path: "/about-me/cover-letter" },
+  { page: "research", path: "/about-me/research" },
+  { page: "architecture", path: "/about-me/architecture" },
+  { page: "ai-workflow", path: "/about-me/ai-workflow" },
+  { page: "log", path: "/about-me/log" },
+] as const;
+
+/** About 대분류 탭 하나다. */
+export type AboutSection = (typeof ABOUT_SECTIONS)[number];
+
+/**
+ * 현재 경로가 속한 About 대분류 탭을 찾는다.
  *
- * 하위 경로까지 그 탭에 속하는 것으로 보므로 `/about-me/log/view`는
- * `/about-me/log`를 돌려준다. 출발지와 목적지의 탭이 다를 때만 탭 전환 연출을
- * 재생하려고 쓰는 값이다. About 영역 밖이면 null이고, 이때는 연출 없이 이동한다.
- * 검사 순서상 하위 탭을 먼저 보고 마지막에 `/about-me` 자신을 확인한다.
+ * 하위 경로까지 그 탭에 속하는 것으로 보므로 `/about-me/log/view`는 기록 탭이다.
+ * 이름이 비슷한 다른 경로(`/about-me/ai-workflow-extra`)는 속하지 않는다.
+ * 소개 탭은 `/about-me` 자신만이다. About 영역 밖이면 null이다.
+ */
+export function aboutSectionFromPath(path: string): AboutSection | null {
+  const normalizedPath = normalizeNavigationPath(path);
+  return ABOUT_SECTIONS.find(({ path: tabPath }) =>
+    normalizedPath === tabPath
+    || (tabPath !== ABOUT_ROOT_PATH && normalizedPath.startsWith(`${tabPath}/`))) ?? null;
+}
+
+/**
+ * 현재 경로가 속한 About 대분류 탭의 경로를 반환한다.
+ *
+ * 출발지와 목적지의 탭이 다를 때만 탭 전환 연출을 재생하려고 쓰는 값이다.
+ * About 영역 밖이면 null이고, 이때는 연출 없이 이동한다.
  */
 export function aboutTabPathFromPath(path: string): string | null {
-  const normalizedPath = normalizeNavigationPath(path);
-  const belongsTo = (tabPath: string) =>
-    normalizedPath === tabPath || normalizedPath.startsWith(`${tabPath}/`);
-  if (belongsTo("/about-me/resume")) {
-    return "/about-me/resume";
-  }
-  if (belongsTo("/about-me/cover-letter")) {
-    return "/about-me/cover-letter";
-  }
-  if (belongsTo("/about-me/research")) {
-    return "/about-me/research";
-  }
-  if (belongsTo("/about-me/architecture")) {
-    return "/about-me/architecture";
-  }
-  if (belongsTo("/about-me/ai-workflow")) {
-    return "/about-me/ai-workflow";
-  }
-  if (belongsTo("/about-me/log")) {
-    return "/about-me/log";
-  }
-  if (normalizedPath === "/about-me") return "/about-me";
-  return null;
+  return aboutSectionFromPath(path)?.path ?? null;
 }

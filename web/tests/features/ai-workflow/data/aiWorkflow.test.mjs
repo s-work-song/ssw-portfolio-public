@@ -451,7 +451,8 @@ test('소개 요약은 프로젝트 다음·활용 실험 앞에 놓고 상세 �
   const preview = await readFile(new URL('../../../../src/features/ai-workflow/ui/AiWorkflowPreview.tsx', import.meta.url), 'utf8');
   assert.ok(preview.includes('/about-me/ai-workflow/#workflow-${stage.id}'));
   const layout = await readFile(new URL('../../../../src/app/about-me/layout.tsx', import.meta.url), 'utf8');
-  assert.ok(layout.includes('href: "/about-me/ai-workflow"'));
+  assert.match(layout, /'ai-workflow': \{ label: /u);
+  assert.equal(aboutTabPathFromPath('/about-me/ai-workflow'), '/about-me/ai-workflow');
 });
 
 test('SI 표기 안내는 소개 페이지의 프로젝트 섹션보다 앞에 놓는다', async () => {
