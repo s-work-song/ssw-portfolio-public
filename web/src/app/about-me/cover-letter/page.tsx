@@ -109,21 +109,27 @@ function CardPoints({ points }: { points: readonly string[] }) {
   );
 }
 
-/** 꼬리표(참여·가능·지양 등)가 붙은 카드 목록. 테스트 전형 안내와 술과 담배 섹션이 함께 쓴다. */
-function TagCards({ items }: { items: readonly TagCardItem[] }) {
+/**
+ * 꼬리표(참여·가능·지양 등)가 붙은 카드 목록. 테스트 전형 안내와 술과 담배 섹션이 함께 쓴다.
+ * headingLevel은 카드 제목의 문서 단계다. 섹션 제목(h3) 바로 아래면 4, 소제목(h4) 아래면 5다.
+ * 딸린 작은 카드의 제목은 그 한 단계 아래로 둔다. 보이는 크기·굵기는 단계와 관계없이 같다.
+ */
+function TagCards({ items, headingLevel }: { items: readonly TagCardItem[]; headingLevel: 4 | 5 }) {
+  const CardHeading = headingLevel === 4 ? 'h4' : 'h5';
+  const SubCardHeading = headingLevel === 4 ? 'h5' : 'h6';
   return items.map((item) => (
     <li key={item.title} className={cardClass}>
-      <h5 className={styles.cardTitle}>
+      <CardHeading className={styles.cardTitle}>
         <Tag tone={item.tone}>{item.tag}</Tag>
         {item.title}
-      </h5>
+      </CardHeading>
       <p className={styles.cardText}>{item.body}</p>
       {item.detail?.map((text) => <p key={text} className={styles.cardText}>{text}</p>)}
       {item.points ? <CardPoints points={item.points} /> : null}
       {item.subCard ? (
         // 참여 꼬리표와 같은 강조색의 왼쪽 선으로, 바깥 카드와 다른 '딸린 설명'임을 드러낸다.
         <Callout tone="soft" bordered={false} className={styles.subCard}>
-          <h6 className={styles.subCardTitle}>{item.subCard.title}</h6>
+          <SubCardHeading className={styles.subCardTitle}>{item.subCard.title}</SubCardHeading>
           <p className={styles.cardText}>{item.subCard.lead}</p>
           <CardPoints points={item.subCard.points} />
           {item.subCard.after ? <p className={styles.cardText}>{item.subCard.after}</p> : null}
@@ -200,7 +206,7 @@ export default function CoverLetterPage() {
           {CORE_VALUES.map((item) => (
             <div key={item.title} className={`${cardClass} ${styles.valueCard}`}>
               <span aria-hidden="true" className={styles.valueBar} />
-              <h5 className={`${styles.cardTitle} ${styles.large}`}>{item.title}</h5>
+              <h4 className={`${styles.cardTitle} ${styles.large}`}>{item.title}</h4>
               <p className={styles.cardText}>{item.body}</p>
               <div className={styles.askBottom}>
                 <AskAiButton align="end" question={item.question} />
@@ -221,7 +227,7 @@ export default function CoverLetterPage() {
             <div key={item.label} className={`${cardClass} ${styles.traitCard}`}>
               <span aria-hidden="true" className={styles.traitBar} />
               <Tag tone="join" placement="ownLine">{item.label}</Tag>
-              <h5 className={styles.cardTitle}>{item.title}</h5>
+              <h4 className={styles.cardTitle}>{item.title}</h4>
               <p className={styles.cardText}>{item.body}</p>
               {item.bodyMore?.map((paragraph) => <p key={paragraph} className={styles.cardText}>{paragraph}</p>)}
             </div>
@@ -240,7 +246,7 @@ export default function CoverLetterPage() {
         <div className={styles.cardGrid}>
           {HOBBIES.map((item) => (
             <div key={item.title} className={cardClass}>
-              <h5 className={styles.cardTitle}>{item.title}</h5>
+              <h4 className={styles.cardTitle}>{item.title}</h4>
               <p className={styles.cardText}>{item.body}</p>
               {item.logs ? <RelatedLogs logs={item.logs} /> : null}
             </div>
@@ -389,10 +395,10 @@ export default function CoverLetterPage() {
                 {String(index + 1).padStart(2, '0')}
               </span>
               <div className={styles.priorityBody}>
-                <h5 className={styles.cardTitle}>
+                <h4 className={styles.cardTitle}>
                   {item.title}
                   {item.required ? <Tag tone="join" placement="trailing">필수</Tag> : null}
-                </h5>
+                </h4>
                 <p className={styles.cardText}>{item.body}</p>
                 {item.detail?.map((text) => <p key={text} className={styles.cardText}>{text}</p>)}
                 {item.log ? (
@@ -421,7 +427,7 @@ export default function CoverLetterPage() {
         <div className={styles.topic}>
           <h4 className={styles.subheadingTitle}>술</h4>
           <ul className={styles.stackList}>
-            <TagCards items={DRINKING} />
+            <TagCards items={DRINKING} headingLevel={5} />
           </ul>
           <p className={`${styles.cardText} ${styles.small}`}>
             음주와 관련된 기록:{' '}
@@ -436,7 +442,7 @@ export default function CoverLetterPage() {
         <div className={styles.topic}>
           <h4 className={styles.subheadingTitle}>담배</h4>
           <ul className={styles.stackList}>
-            <TagCards items={SMOKING} />
+            <TagCards items={SMOKING} headingLevel={5} />
           </ul>
         </div>
         <AskAiButton align="end" question="자기소개서의 「술과 담배」에서 회식과 흡연에 대해 어디까지 괜찮고 어디부터 지양하는지 설명해 주세요." />
@@ -452,7 +458,7 @@ export default function CoverLetterPage() {
           intro={COVER_LETTER_SECTIONS.hiringTests.leads[0]}
         />
         <ul className={styles.stackList}>
-          <TagCards items={HIRING_TESTS} />
+          <TagCards items={HIRING_TESTS} headingLevel={4} />
         </ul>
         <AskAiButton align="end" question="자기소개서의 「테스트 전형 안내」에서 과제 종류마다 어떻게 참여하는지 설명해 주세요." />
       </CoverPanel>
@@ -468,7 +474,7 @@ export default function CoverLetterPage() {
           {AMBITIONS.map((item, index) => (
             <div key={item.title} className={cardClass}>
               <span aria-hidden="true" className={styles.ambitionNumber}>{String(index + 1).padStart(2, '0')}</span>
-              <h5 className={styles.cardTitle}>{item.title}</h5>
+              <h4 className={styles.cardTitle}>{item.title}</h4>
               <p className={styles.cardText}>{item.body}</p>
             </div>
           ))}
