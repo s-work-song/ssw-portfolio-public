@@ -296,7 +296,7 @@ export default function ResearchViewer() {
         textAlign: 'center',
         marginTop: '20px',
       }}>
-        <h3 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text)', wordBreak: 'keep-all' }}>
+        <h3 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text)' }}>
           AI·SI(Super Intelligence, 초지능) 활용 단계 살펴보기
         </h3>
         <p style={{ color: 'var(--text-dim)', marginBottom: '24px', fontSize: '0.975rem', lineHeight: 1.6, maxWidth: '650px', margin: '0 auto 24px' }}>

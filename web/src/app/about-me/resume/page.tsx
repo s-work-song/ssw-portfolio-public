@@ -79,8 +79,7 @@ export default function ResumePage() {
             fontSize: 'clamp(0.95rem, 2vw, 1.0625rem)',
             lineHeight: 1.7,
             color: 'var(--text-dim)',
-            maxWidth: '850px',
-            wordBreak: 'keep-all'
+            maxWidth: '850px'
           }}>
             Spring 기반 웹 서비스와 Android 앱, 프런트엔드 웹앱 개발 등 Java·JavaScript 환경에서 실무를 경험한 이후,
             Unity와 WPF를 통해 C#을 주력 언어로 사용해 왔습니다.

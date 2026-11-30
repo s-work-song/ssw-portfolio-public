@@ -103,7 +103,6 @@
   font-size: 15px;
   line-height: 1.7;
   color: var(--text-dim);
-  word-break: keep-all;
 }
 
 .backButton {
@@ -177,7 +176,6 @@
   color: var(--text-dim);
   font-size: 0.95rem;
   line-height: 1.7;
-  word-break: keep-all;
 }
 
 /* ---------- 계절 효과 견본 ---------- */
@@ -243,7 +241,6 @@
   color: var(--text-mute);
   font-size: 13px;
   line-height: 1.6;
-  word-break: keep-all;
 }
 
 .snowPreviewLink {
@@ -354,7 +351,6 @@
   color: var(--text-dim);
   font-size: 0.9rem;
   line-height: 1.65;
-  word-break: keep-all;
 }
 
 /* 코드 조각. 전역 code 규칙이 글자 크기를 0.875em으로 고정하므로 바깥 상자에서 크기를 정한다. */
@@ -418,7 +414,6 @@
   color: var(--text-dim);
   font-size: 12.5px;
   line-height: 1.55;
-  word-break: keep-all;
 }
 
 .radiusRule {
@@ -599,7 +594,6 @@
   color: var(--text-dim);
   font-size: 12.5px;
   line-height: 1.55;
-  word-break: keep-all;
 }
 
 /* ---------- 시즌 장식 그림 ---------- */
@@ -677,7 +671,6 @@
   color: var(--text-mute);
   font-size: 12px;
   line-height: 1.5;
-  word-break: keep-all;
 }
 
 /* ---------- 테마 미리보기 ---------- */
@@ -743,7 +736,6 @@
   font-size: 34px;
   font-weight: 800;
   line-height: 1.2;
-  word-break: keep-all;
 }
 
 .mockText {
@@ -751,7 +743,6 @@
   color: var(--text-dim);
   font-size: 18px;
   line-height: 1.65;
-  word-break: keep-all;
 }
 
 .mockRow {
@@ -780,7 +771,6 @@
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  word-break: keep-all;
 }
 
 .mockSmall {
@@ -788,7 +778,6 @@
   color: var(--text-dim);
   font-size: 16px;
   line-height: 1.55;
-  word-break: keep-all;
 }
 
 .mockActions {
@@ -840,7 +829,6 @@
   color: var(--text-mute);
   font-size: 12.5px;
   line-height: 1.5;
-  word-break: keep-all;
 }
 
 /* ---------- 사이트 테마 단추(소개 아래) ----------
@@ -869,7 +857,6 @@
 .siteControlsNote {
   color: var(--text-mute);
   font-size: 12.5px;
-  word-break: keep-all;
 }
 
 .siteChips {

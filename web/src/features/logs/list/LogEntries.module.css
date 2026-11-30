@@ -450,7 +450,6 @@
   margin: 0;
   color: var(--text-dim);
   line-height: 1.7 !important;
-  word-break: keep-all;
 }
 
 .actions {

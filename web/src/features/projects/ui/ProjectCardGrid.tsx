@@ -37,7 +37,7 @@ export default function ProjectCardGrid({ projects }: { projects: AboutProject[]
               />
             </div>
           )}
-          <p style={{ margin: 0, color: 'var(--text-dim)', lineHeight: 1.65, wordBreak: 'keep-all', whiteSpace: 'pre-line', flex: 1 }}>
+          <p style={{ margin: 0, color: 'var(--text-dim)', lineHeight: 1.65, whiteSpace: 'pre-line', flex: 1 }}>
             {project.desc}
           </p>
           {project.learningContext && (

@@ -42,7 +42,7 @@ export default function ResearchExperiencePage() {
           <h2 style={{ fontSize: 'clamp(1.45rem, 5vw, 2rem)', fontWeight: 700, margin: 0, color: 'var(--text)', lineHeight: 1.2 }}>
             연구 경험 (Research Experience)
           </h2>
-          <p style={{ fontSize: 'clamp(0.98rem, 2.4vw, 1.0625rem)', color: 'var(--text-dim)', maxWidth: '850px', lineHeight: 1.6, margin: 0, wordBreak: 'keep-all' }}>
+          <p style={{ fontSize: 'clamp(0.98rem, 2.4vw, 1.0625rem)', color: 'var(--text-dim)', maxWidth: '850px', lineHeight: 1.6, margin: 0 }}>
             하드웨어 구성과 성능 측정, 저수준 소프트웨어 최적화, 개발 도구 및 AI·SI 활용에 관한 실험 과정과 결과를 정리했습니다.
           </p>
         </div>

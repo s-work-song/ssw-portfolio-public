@@ -31,7 +31,7 @@ export default function NotFound() {
         <h1 style={{ margin: "0 0 12px", fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: 800 }}>
           페이지를 찾을 수 없습니다
         </h1>
-        <p style={{ margin: "0 0 24px", lineHeight: 1.7, color: "var(--text-dim)", wordBreak: "keep-all" }}>
+        <p style={{ margin: "0 0 24px", lineHeight: 1.7, color: "var(--text-dim)" }}>
           주소가 바뀌었거나 없는 페이지입니다. 소개 페이지에서 이력서·자기소개서·연구·기록으로 이동할 수 있어요.
         </p>
         <Link

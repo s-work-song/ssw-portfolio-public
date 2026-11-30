@@ -152,7 +152,6 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
   color: var(--text-dim);
   font-size: 0.875rem;
   line-height: 1.75;
-  word-break: keep-all;
   overflow-wrap: break-word;
 }
 
@@ -207,7 +206,6 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
 .bodyH2,
 .bodyH3 {
   color: var(--text);
-  word-break: keep-all;
   scroll-margin-top: 96px;
 }
 
@@ -241,7 +239,6 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
   margin: 0 0 1.35em;
   color: var(--text-dim);
   line-height: 1.9 !important;
-  word-break: keep-all;
 }
 
 .markdownBody strong {

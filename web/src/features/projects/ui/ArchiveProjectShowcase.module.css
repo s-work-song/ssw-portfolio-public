@@ -63,7 +63,6 @@
 .preview strong {
   max-width: 22rem;
   font-size: clamp(1.05rem, 2.4vw, 1.3rem);
-  word-break: keep-all;
 }
 
 .previewHint {
@@ -97,7 +96,6 @@
   margin: 0;
   color: var(--text-dim);
   line-height: 1.65;
-  word-break: keep-all;
   white-space: pre-line;
 }
 

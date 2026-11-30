@@ -7,7 +7,7 @@
 @media (max-width: 760px) {
   .desktop { display: none; }
   .mobile { display: block; min-width: 0; color: var(--text); font-size: var(--font-size-description); line-height: 1.6; }
-  .access { margin: 0 0 16px; text-align: center; word-break: keep-all; }
+  .access { margin: 0 0 16px; text-align: center; }
   .pi { padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
   .pi h5 { margin: 0 0 10px; text-align: right; font: inherit; font-weight: 700; }
   .clusterCard { padding: 12px; border: 1px dashed var(--accent); border-radius: 10px; }

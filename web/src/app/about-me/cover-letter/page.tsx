@@ -324,8 +324,8 @@ const cardStyle: React.CSSProperties = {
   flexDirection: 'column',
   gap: '10px',
 };
-const cardTitleStyle: React.CSSProperties = { fontSize: '1.0625rem', fontWeight: 700, margin: 0, color: 'var(--text)', lineHeight: 1.35, wordBreak: 'keep-all' };
-const cardTextStyle: React.CSSProperties = { margin: 0, color: 'var(--text-dim)', lineHeight: 1.65, fontSize: '0.9375rem', wordBreak: 'keep-all' };
+const cardTitleStyle: React.CSSProperties = { fontSize: '1.0625rem', fontWeight: 700, margin: 0, color: 'var(--text)', lineHeight: 1.35 };
+const cardTextStyle: React.CSSProperties = { margin: 0, color: 'var(--text-dim)', lineHeight: 1.65, fontSize: '0.9375rem' };
 const subheadStyle: React.CSSProperties = { fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text)' };
 /**
  * 카드 맨 아래 「관련 기록」 줄. 카드 항목의 logs(공개 기록 slug·제목)를 그린다.
@@ -429,7 +429,7 @@ function TagCards({ items }: { items: readonly TagCardItem[] }) {
 }
 
 const sectionTitleStyle: React.CSSProperties ={ fontSize: '1.5rem', fontWeight: 700, margin: 0, color: 'var(--text)', lineHeight: 1.2 };
-const leadStyle: React.CSSProperties = { margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' };
+const leadStyle: React.CSSProperties = { margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7 };
 const cardGridStyle: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '16px' };
 
 export const metadata = {
@@ -465,7 +465,7 @@ export default function CoverLetterPage() {
           <h2 style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2.25rem)', fontWeight: 800, margin: 0, color: 'var(--text)', lineHeight: 1.2 }}>
             &quot;단순히 돌아가는 코드가 아닌,<br />그 이면의 원리를 탐구합니다.&quot;
           </h2>
-          <p style={{ fontSize: 'clamp(1rem, 2.6vw, 1.125rem)', color: 'var(--text-dim)', maxWidth: '850px', lineHeight: 1.6, margin: 0, wordBreak: 'keep-all' }}>
+          <p style={{ fontSize: 'clamp(1rem, 2.6vw, 1.125rem)', color: 'var(--text-dim)', maxWidth: '850px', lineHeight: 1.6, margin: 0 }}>
             단순히 결과물만 내는 것이 아니라, 프로덕트가 만들어지는 이면에 담긴 고민과 과정을 중요하게 생각합니다. 추측보다 측정으로 병목의 원인을 찾고, 그 근거를 남겨 다른 사람도 확인할 수 있게 하는 개발자입니다.
           </p>
           <AskAiButton
@@ -503,7 +503,7 @@ export default function CoverLetterPage() {
             <div style={{ fontFamily: 'monospace', fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent-text)', opacity: 0.8, lineHeight: 1 }}>01</div>
             <div>
               <h3 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 12px', color: 'var(--text)', lineHeight: 1.2 }}>학창 시절부터 이어진 탐구심</h3>
-              <p style={{ margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+              <p style={{ margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7 }}>
                 중·고등학생 때부터 컴퓨터 하드웨어에 대한 깊은 관심이 있었습니다. 중학생 때는 다나와 사이트에서 직접 사용할 컴퓨터를 맞추거나 취미 삼아 친구들 컴퓨터의 견적을 내주며 놀았고, 고등학생 때는 단순히 이론적인 것에 그치지 않고, 직접 CPU 오버클럭을 하거나 RAID 환경을 구성하며 성능 개선을 두 눈으로 확인하고 검증하는 과정 자체에 큰 흥미를 느꼈습니다. 이러한 하드웨어에 대한 본질적인 탐구심은 이후 소프트웨어 엔지니어로 성장하는 데 강력한 밑거름이 되었습니다.
               </p>
               <p style={storyLogStyle}>
@@ -525,13 +525,13 @@ export default function CoverLetterPage() {
             <div style={{ fontFamily: 'monospace', fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent-text)', opacity: 0.8, lineHeight: 1 }}>02</div>
             <div>
               <h3 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 12px', color: 'var(--text)', lineHeight: 1.2 }}>하이레벨에서 로우레벨까지</h3>
-              <p style={{ margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+              <p style={{ margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7 }}>
                 Java로 프로그래밍에 입문하며 객체지향과 고수준 추상화의 기초를 다졌고, 이후 C#과 Unity로 게임 개발을 시작했습니다. C#의 구조체를 비롯한 언어적 특성을 시작으로 Unity 커스텀 에디터를 직접 만들어 보며 프레임워크를 수동적으로 가져다 쓰는 것을 넘어 동작 원리와 저수준 구현까지 파고들었고, 이후에는 개인적인 필요로 가볍게 만든 WinForms 앱을 WPF로 마이그레이션하며 .NET 환경에서 MVVM 패턴의 적용 방식을 체득했습니다.
               </p>
-              <p style={{ margin: '12px 0 0', fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+              <p style={{ margin: '12px 0 0', fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7 }}>
                 학창 시절부터 하드웨어에 관심이 있었던 만큼, 다시 소프트웨어 아래의 장비로 관심이 이어졌습니다. CPU의 비순차 실행이나 분기 예측, SIMD(AVX2), 캐시 메모리와 캐시 라인 단위의 메모리 접근을 들여다봤습니다. 그 밖에도 추상적이고 기초적인 수준이지만, CUDA로 GPU 가속의 기초를 살펴보거나 유무선 통신에서 오류를 검출하고 수정하는 과정, 무선 통신에서 반송파의 진폭·주파수·위상을 조합해 채널을 쪼개고 대역폭을 늘려 온 방식처럼 장비가 동작하는 원리도 알아봤습니다.
               </p>
-              <p style={{ margin: '12px 0 0', fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+              <p style={{ margin: '12px 0 0', fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7 }}>
                 소프트웨어와 하드웨어를 오가며 쌓은 이해는 문제가 생겼을 때 원인을 유추하는 데 도움이 되었고, 이를 바탕으로 하드웨어의 기술적, 물리적 특성을 고려한 소프트웨어 성능 최적화 실험에 몰두해 왔습니다.
               </p>
               <p style={storyLogStyle}>
@@ -550,7 +550,7 @@ export default function CoverLetterPage() {
             <div style={{ fontFamily: 'monospace', fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent-text)', opacity: 0.8, lineHeight: 1 }}>03</div>
             <div>
               <h3 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 12px', color: 'var(--text)', lineHeight: 1.2 }}>스스로 문제를 정의하는 개발자</h3>
-              <p style={{ margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+              <p style={{ margin: 0, fontSize: '1.03125rem', color: 'var(--text-dim)', lineHeight: 1.7 }}>
                 단순히 구현하는 것을 넘어, 데이터의 직렬화 포맷을 비교 분석하고 자체적인 코드 제너레이터(Scaffold)를 구축하는 등, 생산성과 성능이라는 두 마리 토끼를 잡기 위해 끊임없이 고민하고 있습니다. 저는 주어지는 문제를 수동적으로 푸는 사람이 아니라, 스스로 문제를 정의하고 본질부터 파고듭니다. 이제는 AI·SI 에이전트를 활용해 이러한 고민과 실험을 반복하고 있습니다.
               </p>
               <div style={{ marginTop: '14px' }}>

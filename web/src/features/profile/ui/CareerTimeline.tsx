@@ -385,7 +385,7 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
                     {item.periodDesc && (
                       <div style={{
                         fontSize: '0.95rem', fontWeight: 500, color: 'var(--text-mute)',
-                        lineHeight: 1.5, wordBreak: 'keep-all', textAlign: 'center', marginTop: '8px'
+                        lineHeight: 1.5, textAlign: 'center', marginTop: '8px'
                       }}>
                         {item.periodDesc}
                       </div>
@@ -512,7 +512,7 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
                   {item.periodDesc && (
                     <span style={{
                       fontSize: '0.95rem', fontWeight: 500, color: 'var(--text-mute)',
-                      lineHeight: 1.5, wordBreak: 'keep-all'
+                      lineHeight: 1.5
                     }}>
                       — {item.periodDesc}
                     </span>
@@ -644,7 +644,7 @@ export default function CareerTimeline({ items }: { items: CareerItem[] }) {
               >
                 {/* 제목 행 */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <h4 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text)', wordBreak: 'keep-all' }}>
+                  <h4 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text)' }}>
                     {item.role}
                   </h4>
                   <span style={{

@@ -18,7 +18,7 @@ export default function SimdRecordChallenge({ context }: Readonly<{ context: 're
       <summary style={{ width: 'fit-content', marginLeft: 'auto', cursor: 'pointer', fontSize: inResearch ? '0.75rem' : '0.875rem', color: inResearch ? 'var(--text-mute)' : 'var(--text-dim)' }}>
         🥚 이 기록, 깰 수 있을까요?
       </summary>
-      <div style={{ marginTop: '12px', padding: '16px 18px', background: 'var(--bg-elev-2)', borderRadius: '12px', border: '1px dashed var(--border-strong)', lineHeight: 1.7, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+      <div style={{ marginTop: '12px', padding: '16px 18px', background: 'var(--bg-elev-2)', borderRadius: '12px', border: '1px dashed var(--border-strong)', lineHeight: 1.7, overflowWrap: 'anywhere' }}>
         <p style={{ margin: 0 }}>
           이 실험의 차별점은 메모리 관리 언어인 C#의 안정성을 지키면서 비관리 언어인 C++ 수준의 성능을 내는 것입니다.{' '}
           {inResearch ? '위 비교' : '연구 페이지의 비교'}에서도 C++ 구현(34.5 μs)과 C# SIMD 구현(37 μs)의 처리 시간은 비슷했습니다.

@@ -61,7 +61,6 @@
 }
 
 .subsetHeader {
-  word-break: keep-all;
   overflow-wrap: normal;
 }
 
@@ -99,7 +98,6 @@
 .note {
   padding: 7px 10px;
   color: var(--text-dim);
-  word-break: keep-all;
 }
 
 @media (max-width: 480px) {
@@ -118,7 +116,6 @@
   .productName,
   .productDetail {
     white-space: normal;
-    word-break: keep-all;
   }
 }
 
@@ -127,7 +124,6 @@
   color: var(--text-mute);
   font-size: 0.75rem;
   line-height: 1.5;
-  word-break: keep-all;
 }
 
 .link {

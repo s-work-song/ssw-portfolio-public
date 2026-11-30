@@ -51,8 +51,7 @@ export default function OverviewPage() {
             fontSize: 'clamp(0.95rem, 2vw, 1.125rem)',
             lineHeight: 1.7,
             color: 'var(--text-dim)',
-            maxWidth: '850px',
-            wordBreak: 'keep-all'
+            maxWidth: '850px'
           }}>
             <p style={{ margin: 0 }}>
               하드웨어의 성능과 한계를 직접 측정하는 취미에서 출발해, CPU·주기억장치·보조기억장치에서 데이터가 처리되고 저장되는 방식을 살펴왔습니다. 구성 요소 간 데이터 전송과 외부 유무선 통신에서 대역폭이 성능에 미치는 영향까지 함께 고려하며, 컴퓨팅 시스템 전반의 동작 원리를 탐구해 왔습니다.
@@ -97,8 +96,7 @@ export default function OverviewPage() {
                 fontSize: '0.975rem', 
                 lineHeight: 1.6, 
                 color: 'var(--text-dim)',
-                flex: 1,
-                wordBreak: 'keep-all'
+                flex: 1
               }}>
                 {section.desc}
               </p>
@@ -132,7 +130,7 @@ export default function OverviewPage() {
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
             과거 작업 아카이브
           </h3>
-          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7 }}>
             AI·SI 에이전트를 본격적으로 활용하기 전에 직접 구현하고 사용했던 작업과 실험을 실행 화면과 함께 정리했습니다.
           </p>
         </div>
@@ -157,7 +155,7 @@ export default function OverviewPage() {
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
             AI·SI(Super Intelligence, 초지능) 협업 프로젝트
           </h3>
-          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7 }}>
             요구사항과 운영 환경에 맞춰 구조와 기술을 선택하고, AI·SI 에이전트의 구현 결과를 검토·테스트하며 진행한 프로젝트입니다.
           </p>
         </div>
@@ -180,7 +178,7 @@ export default function OverviewPage() {
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
             오픈웨이트 모델 실험
           </h3>
-          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7, wordBreak: 'keep-all' }}>
+          <p style={{ margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7 }}>
             오픈웨이트 모델을 직접 실행하고 서비스에 연결하며, 이미지·영상 생성과 파인튜닝을 실험합니다.
           </p>
         </div>

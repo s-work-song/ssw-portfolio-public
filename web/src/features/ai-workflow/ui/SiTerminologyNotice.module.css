@@ -10,7 +10,7 @@
 .content { flex: 1; min-width: 0; }
 .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 8px; }
 .heading h3 { margin: 0; color: var(--text); font-size: .92rem; font-weight: 700; line-height: 1.5; }
-.content p { margin: 0; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+.content p { margin: 0; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; overflow-wrap: anywhere; }
 .content p + p { margin-top: 4px; }
 .content strong { color: var(--text); font-weight: 600; }
 .sources { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }

@@ -52,7 +52,7 @@
 .node[data-active="true"] { border: 2px solid var(--accent); padding: 11px 13px; background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev)); }
 .node[data-dimmed="true"] { opacity: 0.28; }
 .nodeTags { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; color: var(--decor-accent); margin-bottom: 7px; }
-.nodeTitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.nodeTitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .tagNode { width: 196px; height: 104px; box-sizing: border-box; background: var(--bg-elev); border: 1px solid var(--border-strong, var(--border)); border-radius: 16px; }
 .tagNode[data-root="true"] { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-elev)); }
 .tagContent { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; background: transparent; color: var(--text); border: 0; border-radius: 15px; font: inherit; }
@@ -80,8 +80,8 @@ button.tagContent:hover { background: color-mix(in srgb, var(--accent) 9%, trans
 .map :global(.react-flow__controls-button) { width: 36px; height: 36px; }
 .details { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 .selectedLabel { color: var(--decor-accent); font-size: 0.73rem; font-weight: 700; margin: 0 0 9px; }
-.selectedCopy h4 { margin: 0 0 12px; color: var(--text); font-size: 1.02rem; line-height: 1.5; word-break: keep-all; }
-.selectedCopy > p:not(.selectedLabel) { margin: 0; color: var(--text-dim); font-size: 0.85rem; line-height: 1.7; word-break: keep-all; }
+.selectedCopy h4 { margin: 0 0 12px; color: var(--text); font-size: 1.02rem; line-height: 1.5; }
+.selectedCopy > p:not(.selectedLabel) { margin: 0; color: var(--text-dim); font-size: 0.85rem; line-height: 1.7; }
 .selectedActions { justify-content: flex-start; flex-wrap: wrap; margin-top: 18px; gap: 8px; }
 .button, .readLink { border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); color: var(--text-dim); padding: 8px 12px; font: inherit; font-size: 0.76rem; cursor: pointer; white-space: nowrap; text-decoration: none; min-height: 36px; }
 .button:hover { border-color: var(--accent); color: var(--accent); }

@@ -6,4 +6,4 @@
 .svg:empty { display: none; }
 .svg :global(svg) { display: block; flex: 0 1 auto; width: 100%; height: auto; max-width: 100%; }
 .placeholder { margin: 0; padding: 30px 12px; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.7; }
-.description { display: grid; gap: 6px; margin: 16px 0 0; padding-left: 18px; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+.description { display: grid; gap: 6px; margin: 16px 0 0; padding-left: 18px; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; overflow-wrap: anywhere; }

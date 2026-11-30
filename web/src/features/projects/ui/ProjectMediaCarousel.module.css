@@ -119,7 +119,6 @@
   max-width: 28rem;
   font-size: 0.82rem;
   line-height: 1.6;
-  word-break: keep-all;
 }
 
 .navButton {
@@ -181,7 +180,6 @@
   color: var(--text-mute);
   font-size: var(--font-size-caption);
   line-height: 1.55;
-  word-break: keep-all;
 }
 
 .dots {
@@ -339,7 +337,6 @@
 .lightboxFooter p {
   margin: 0;
   line-height: 1.55;
-  word-break: keep-all;
 }
 
 .lightboxFooter span {

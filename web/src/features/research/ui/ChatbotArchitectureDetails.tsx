@@ -71,7 +71,7 @@ export default function ChatbotArchitectureDetails() {
               straightenEdges
             />
 
-            <p style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.7, color: 'var(--text-dim)', wordBreak: 'keep-all' }}>
+            <p style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.7, color: 'var(--text-dim)' }}>
               {chatbotArchitectureFlowLegend}
             </p>
 
@@ -80,7 +80,7 @@ export default function ChatbotArchitectureDetails() {
                 <li key={stage.number} className={INSET} style={{
                   padding: 'clamp(14px, 3vw, 20px)',
                 }}>
-                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)', wordBreak: 'keep-all' }}>
+                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)' }}>
                     {stage.number}단계 · {stage.title}{stage.current ? ' (현재)' : ''}
                   </h4>
                   {/* 단계 상자의 안쪽 여백만큼 흐름도를 넓혀 휴대폰에서 글자가 덜 줄게 한다. */}
@@ -95,7 +95,7 @@ export default function ChatbotArchitectureDetails() {
                       straightenEdges
                     />
                   </div>
-                  <ul style={{ paddingLeft: '18px', margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7, fontSize: '0.9rem', wordBreak: 'keep-all' }}>
+                  <ul style={{ paddingLeft: '18px', margin: '10px 0 0', color: 'var(--text-dim)', lineHeight: 1.7, fontSize: '0.9rem' }}>
                     {stage.details.map((detail) => <li key={detail}>{detail}</li>)}
                   </ul>
                   <p style={{
@@ -105,7 +105,6 @@ export default function ChatbotArchitectureDetails() {
                     fontSize: '0.9rem',
                     lineHeight: 1.7,
                     color: 'var(--text-dim)',
-                    wordBreak: 'keep-all',
                   }}>
                     <strong style={{ color: 'var(--text)' }}>{stage.outcome.label}</strong>: {stage.outcome.text}
                   </p>
