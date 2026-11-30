@@ -37,12 +37,26 @@ import {
   DEFAULT_ACCENT,
   DEFAULT_CHAT_FONT,
   DEFAULT_CHAT_FONT_SIZE,
+  DEFAULT_CHAT_LAYOUT,
+  DEFAULT_FAB_ANIM,
+  DEFAULT_FAB_MODE,
+  DEFAULT_GLOW,
   DEFAULT_MOTION,
+  DEFAULT_PAGE_TRANSITION,
+  DEFAULT_THEME_MODE,
+  FAB_ANIMS,
+  FAB_MODES,
   MOTION_PREFERENCES,
+  PAGE_TRANSITIONS,
   THEME_STORAGE_KEY,
   normalizeChatDockWidth,
 } from "./accentPalette";
-import { themeSettingsDataset } from "./settingsDataset";
+import { THEME_MODE_STORAGE_KEY, themeSettingsDataset } from "./settingsDataset";
+import {
+  THEME_STORAGE_VERSION,
+  decodeStoredThemeMode,
+  decodeStoredThemeSettings,
+} from "./storedThemeSettings";
 import {
   SEASON_PRESET_STORAGE_KEY,
   decideSeasonPreset,
@@ -76,13 +90,13 @@ export type ChatLayout = PortfolioChatLayout;
 export type ChatFont = PortfolioChatFont;
 export type ChatFontSize = PortfolioChatFontSize;
 /** 플로팅 버튼이 채팅을 여는지, 빠른 메뉴를 여는지다. 도구 대상이 아니다. */
-export type FabMode = "chat" | "quick-menu";
+export type FabMode = (typeof FAB_MODES)[number];
 /** 빠른 메뉴 항목이 나타나는 연출이다. */
-export type FabAnim = "none" | "rise" | "slide" | "pop" | "blur";
+export type FabAnim = (typeof FAB_ANIMS)[number];
 /** 사이트 연출 정책이다. `system`은 OS의 모션 줄이기 설정을 따른다. */
 export type MotionPreference = (typeof MOTION_PREFERENCES)[number];
 /** 페이지 전환 연출이다. */
-export type PageTransition = "none" | "slide" | "fade" | "lift";
+export type PageTransition = (typeof PAGE_TRANSITIONS)[number];
 
 /** 테마 컨텍스트가 소비자에게 노출하는 읽기·변경 계약이다. */
 export interface ThemeContextType {
@@ -109,11 +123,6 @@ export interface ThemeContextType {
   setChatDockWidth: (width: number) => void;
   setGlow: (g: boolean) => void;
   resetTheme: () => void;
-}
-
-/** 저장소에서 읽은 값이 실제 포인트 색인지 확인한다. 이 값은 매 요청 백엔드로도 나간다. */
-function isAccent(value: unknown): value is Accent {
-  return typeof value === "string" && Object.hasOwn(ACCENTS, value);
 }
 
 /** 지금 실제로 보이는 시즌 테마다. 부트 스크립트와 SeasonController가 심는다. */
@@ -177,24 +186,24 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
  */
 function CustomThemeProvider({ children }: { children: React.ReactNode }) {
   const { setTheme } = useNextTheme();
-  const [mode, setModeState] = useState<Mode>("system");
+  const [mode, setModeState] = useState<Mode>(DEFAULT_THEME_MODE);
   const [accent, setAccentState] = useState<Accent>(DEFAULT_ACCENT);
   // 기본값 "항상 켬": OS 모션 줄이기와 무관하게 사이트 연출을 보여주고,
   // 원치 않는 방문자가 설정에서 시스템 따름/끔을 선택한다 (2026-07-27 결정).
   const [motion, setMotionState] = useState<MotionPreference>(DEFAULT_MOTION);
   const [pageTransition, setPageTransitionState] =
-    useState<PageTransition>("fade");
-  const [fabMode, setFabModeState] = useState<FabMode>("chat");
-  const [fabAnim, setFabAnimState] = useState<FabAnim>("slide");
+    useState<PageTransition>(DEFAULT_PAGE_TRANSITION);
+  const [fabMode, setFabModeState] = useState<FabMode>(DEFAULT_FAB_MODE);
+  const [fabAnim, setFabAnimState] = useState<FabAnim>(DEFAULT_FAB_ANIM);
   const [chatLayout, setChatLayoutState] =
-    useState<ChatLayout>("floating");
+    useState<ChatLayout>(DEFAULT_CHAT_LAYOUT);
   const [chatFont, setChatFontState] = useState<ChatFont>(DEFAULT_CHAT_FONT);
   const [chatFontSize, setChatFontSizeState] =
     useState<ChatFontSize>(DEFAULT_CHAT_FONT_SIZE);
   const [chatDockWidth, setChatDockWidthState] = useState(
     CHAT_DOCK_DEFAULT_WIDTH,
   );
-  const [glow, setGlowState] = useState<boolean>(true);
+  const [glow, setGlowState] = useState<boolean>(DEFAULT_GLOW);
   const [mounted, setMounted] = useState(false);
   // 시즌 설정 묶음 판정에 쓰는 값이다. 화면과 무관해 상태가 아니라 ref로 쥔다.
   // hadStoredAccent는 복원 때 저장된 포인트 색이 있었는지(묶음 이전부터 오던 방문자인지)다.
@@ -229,103 +238,25 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
   useIsomorphicLayoutEffect(() => {
     try {
       const s = localStorage.getItem(THEME_STORAGE_KEY);
-      const storedMode = localStorage.getItem("theme");
-      if (storedMode === "light" || storedMode === "dark" || storedMode === "system") {
-        setModeState(storedMode);
-      }
+      const storedMode = decodeStoredThemeMode(localStorage.getItem(THEME_MODE_STORAGE_KEY));
+      if (storedMode) setModeState(storedMode);
       if (s) {
-        const parsed = JSON.parse(s);
-        if (isAccent(parsed.accent)) {
-          setAccentState(parsed.accent);
+        // 항목마다 스키마 버전과 허용 목록으로 걸러 믿을 수 있는 값만 돌려받는다.
+        // 규칙(버전 없는 옛 블롭을 믿지 않는 이유, fade → blur 같은 이관)은 storedThemeSettings에 있다.
+        const stored = decodeStoredThemeSettings(JSON.parse(s));
+        if (stored.accent) {
+          setAccentState(stored.accent);
           hadStoredAccentRef.current = true;
         }
-        // motion은 v2 스키마부터 신뢰한다. 버전 없는 블롭은 기본값이 "시스템 따름"이던
-        // 구 사이트의 자동 저장이라 사용자의 명시적 선택으로 보지 않고, 새 기본값
-        // "항상 켬"을 유지한 채 마이그레이션한다 (2026-07-27 결정).
-        if (
-          (parsed.v === 2 ||
-            parsed.v === 3 ||
-            parsed.v === 4 ||
-            parsed.v === 5 ||
-            parsed.v === 6 ||
-            parsed.v === 7 ||
-            parsed.v === 8) &&
-          (parsed.motion === "system" || parsed.motion === "on" || parsed.motion === "off")
-        ) {
-          setMotionState(parsed.motion);
-        }
-        if (
-          (parsed.v === 3 ||
-            parsed.v === 4 ||
-            parsed.v === 5 ||
-            parsed.v === 6 ||
-            parsed.v === 7 ||
-            parsed.v === 8) &&
-          (parsed.fabMode === "chat" || parsed.fabMode === "quick-menu")
-        ) {
-          setFabModeState(parsed.fabMode);
-        }
-        // v2에서 미리보기 전용이었던 선택값도 실제 빠른 메뉴 연출로 승격해 복원한다.
-        if (
-          (parsed.v === 2 ||
-            parsed.v === 4 ||
-            parsed.v === 5 ||
-            parsed.v === 6 ||
-            parsed.v === 7 ||
-            parsed.v === 8) &&
-          (parsed.fabAnim === "none" ||
-            parsed.fabAnim === "rise" ||
-            parsed.fabAnim === "slide" ||
-            parsed.fabAnim === "pop" ||
-            parsed.fabAnim === "blur" ||
-            parsed.fabAnim === "fade")
-        ) {
-          setFabAnimState(parsed.fabAnim === "fade" ? "blur" : parsed.fabAnim);
-        }
-        if (
-          (parsed.v === 5 ||
-            parsed.v === 6 ||
-            parsed.v === 7 ||
-            parsed.v === 8) &&
-          (parsed.pageTransition === "none" ||
-            parsed.pageTransition === "slide" ||
-            parsed.pageTransition === "fade" ||
-            parsed.pageTransition === "lift")
-        ) {
-          setPageTransitionState(parsed.pageTransition);
-        }
-        if (
-          (parsed.v === 6 || parsed.v === 7 || parsed.v === 8) &&
-          (parsed.chatLayout === "floating" || parsed.chatLayout === "dock")
-        ) {
-          setChatLayoutState(parsed.chatLayout);
-        }
-        if (
-          (parsed.v === 7 || parsed.v === 8) &&
-          typeof parsed.chatDockWidth === "number"
-        ) {
-          setChatDockWidthState(
-            normalizeChatDockWidth(parsed.chatDockWidth),
-          );
-        }
-        if (
-          parsed.v === 8 &&
-          (parsed.chatFont === "pretendard" ||
-            parsed.chatFont === "noto-sans-kr" ||
-            parsed.chatFont === "system")
-        ) {
-          setChatFontState(parsed.chatFont);
-        }
-        if (
-          parsed.v === 8 &&
-          (parsed.chatFontSize === "small" ||
-            parsed.chatFontSize === "medium" ||
-            parsed.chatFontSize === "large" ||
-            parsed.chatFontSize === "xlarge")
-        ) {
-          setChatFontSizeState(parsed.chatFontSize);
-        }
-        if (typeof parsed.glow === "boolean") setGlowState(parsed.glow);
+        if (stored.motion) setMotionState(stored.motion);
+        if (stored.fabMode) setFabModeState(stored.fabMode);
+        if (stored.fabAnim) setFabAnimState(stored.fabAnim);
+        if (stored.pageTransition) setPageTransitionState(stored.pageTransition);
+        if (stored.chatLayout) setChatLayoutState(stored.chatLayout);
+        if (stored.chatDockWidth !== undefined) setChatDockWidthState(stored.chatDockWidth);
+        if (stored.chatFont) setChatFontState(stored.chatFont);
+        if (stored.chatFontSize) setChatFontSizeState(stored.chatFontSize);
+        if (stored.glow !== undefined) setGlowState(stored.glow);
       }
     } catch (e) {
       console.error("Failed to load custom theme from localStorage", e);
@@ -419,7 +350,7 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(
         THEME_STORAGE_KEY,
         JSON.stringify({
-          v: 8,
+          v: THEME_STORAGE_VERSION,
           accent,
           motion,
           pageTransition,
@@ -510,22 +441,22 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
    * 시즌 변화 이벤트(시즌 설정 초기화 포함)에서 비운 기록 덕에 묶음이 적용된다.
    */
   const resetTheme = useCallback(() => {
-    setModeState("system");
-    setTheme("system");
+    setModeState(DEFAULT_THEME_MODE);
+    setTheme(DEFAULT_THEME_MODE);
     setAccentState(DEFAULT_ACCENT);
     hadStoredAccentRef.current = false;
     seasonPresetRecordRef.current = null;
     writeSeasonPresetRecord(null);
     syncSeasonPreset();
     setMotionState(DEFAULT_MOTION);
-    setPageTransitionState("fade");
-    setFabModeState("chat");
-    setFabAnimState("slide");
-    setChatLayoutState("floating");
+    setPageTransitionState(DEFAULT_PAGE_TRANSITION);
+    setFabModeState(DEFAULT_FAB_MODE);
+    setFabAnimState(DEFAULT_FAB_ANIM);
+    setChatLayoutState(DEFAULT_CHAT_LAYOUT);
     setChatFontState(DEFAULT_CHAT_FONT);
     setChatFontSizeState(DEFAULT_CHAT_FONT_SIZE);
     setChatDockWidthState(CHAT_DOCK_DEFAULT_WIDTH);
-    setGlowState(true);
+    setGlowState(DEFAULT_GLOW);
   }, [setTheme, syncSeasonPreset]);
 
   const value = useMemo<ThemeContextType>(

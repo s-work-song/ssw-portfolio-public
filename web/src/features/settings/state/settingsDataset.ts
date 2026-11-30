@@ -33,12 +33,13 @@ import {
   DEFAULT_GLOW,
   DEFAULT_MOTION,
   DEFAULT_PAGE_TRANSITION,
+  DEFAULT_THEME_MODE,
   FAB_ANIMS,
   FAB_MODES,
   MOTION_PREFERENCES,
   PAGE_TRANSITIONS,
   THEME_STORAGE_KEY,
-} from "./accentPalette";
+} from "./accentPalette.ts";
 import {
   ACCENTS as ACCENT_KEYS,
   CHAT_FONTS,
@@ -46,7 +47,7 @@ import {
   CHAT_LAYOUTS,
   CHAT_STREAM_ANIMATIONS,
   THEME_MODES,
-} from "../../portfolio-tools/schema";
+} from "../../portfolio-tools/schema.ts";
 import {
   CHAT_ANIMATIONS,
   CHAT_ANIMATION_STORAGE_KEY,
@@ -54,7 +55,7 @@ import {
   DEFAULT_CHAT_STREAM_ANIMATION,
   STREAMING_STORAGE_KEY,
   STREAM_ANIMATION_STORAGE_KEY,
-} from "../../chat/constants";
+} from "../../chat/constants.ts";
 import {
   DEFAULT_SEASON_SNOW,
   DEFAULT_SEASON_SNOW_AMOUNT,
@@ -68,9 +69,10 @@ import {
   SEASON_THEME_STORAGE_KEY,
   seasonBootSnippet,
   seasonQueryBootSnippet,
-} from "../../seasonal/seasonPolicy";
-import { DEFAULT_SEASON_WEATHER_ENABLED, SEASON_WEATHER_EFFECTS, SEASON_WEATHER_IDS } from "../../seasonal/seasonWeatherPolicy";
-import { seasonPresetBootSnippet } from "./seasonPresets";
+} from "../../seasonal/seasonPolicy.ts";
+import { DEFAULT_SEASON_WEATHER_ENABLED, SEASON_WEATHER_EFFECTS, SEASON_WEATHER_IDS } from "../../seasonal/seasonWeatherPolicy.ts";
+import { seasonPresetBootSnippet } from "./seasonPresets.ts";
+import { LEGACY_FAB_ANIM_VALUES, STORED_THEME_SETTING_VERSIONS } from "./storedThemeSettings.ts";
 
 /** next-themes가 화면 모드를 담아 두는 localStorage 키다. */
 export const THEME_MODE_STORAGE_KEY = "theme";
@@ -101,7 +103,7 @@ export const SETTINGS_DATASET = {
     key: "themeMode",
     attribute: "data-theme-mode",
     values: THEME_MODES,
-    fallback: "system",
+    fallback: DEFAULT_THEME_MODE,
   },
   accent: {
     key: "accent",
@@ -265,19 +267,11 @@ export function chatSettingsDataset(
 }
 
 /**
- * 각 값의 복원을 신뢰하는 스키마 버전이다.
- *
- * `ThemeContext` 복원 effect의 버전 조건과 반드시 같아야 한다. 어긋나면 부트
- * 스크립트가 넣은 값을 effect가 다른 값으로 덮어써서, 없애려던 깜빡임을
- * 오히려 만든다. fabAnim에서 v3이 빠진 것도 원본 조건 그대로다.
+ * 각 값의 복원을 신뢰하는 스키마 버전이다. `ThemeContext`가 쓰는 해석기
+ * (`storedThemeSettings`)와 같은 표를 본다. 어긋나면 부트 스크립트가 넣은 값을
+ * 복원이 다른 값으로 덮어써서, 없애려던 깜빡임을 오히려 만든다.
  */
-const MOTION_VERSIONS = [2, 3, 4, 5, 6, 7, 8];
-const FAB_MODE_VERSIONS = [3, 4, 5, 6, 7, 8];
-const FAB_ANIM_VERSIONS = [2, 4, 5, 6, 7, 8];
-const PAGE_TRANSITION_VERSIONS = [5, 6, 7, 8];
-const CHAT_LAYOUT_VERSIONS = [6, 7, 8];
-const CHAT_DOCK_WIDTH_VERSIONS = [7, 8];
-const CHAT_FONT_VERSIONS = [8];
+const VERSIONS = STORED_THEME_SETTING_VERSIONS;
 
 /**
  * 인라인 스크립트 안에 값을 박아 넣는다.
@@ -313,8 +307,10 @@ const K = SETTINGS_DATASET;
  * 깨졌거나 localStorage를 쓸 수 없으면 각 항목의 기본값을 심는다. 속성이 늘
  * 하나씩 있어야 설정 화면 CSS가 언제나 정확히 하나를 선택하기 때문이다.
  *
- * 값 판정은 `SETTINGS_DATASET`의 허용 목록과 `ThemeContext` 복원 effect의
- * 스키마 버전 조건을 그대로 따라간다. 포인트 색은 시즌 설정 묶음 판정(`seasonPresets`)을
+ * 값 판정은 `SETTINGS_DATASET`의 허용 목록과, `ThemeContext`가 쓰는 해석기
+ * (`storedThemeSettings`)의 버전표·이관 표를 그대로 따라간다. 하이드레이션 전에
+ * 돌아야 해서 해석 코드는 인라인으로 따로 짠다. 두 구현이 같은 결과를 내는지는
+ * 테스트가 나란히 돌려 확인한다. 포인트 색은 시즌 설정 묶음 판정(`seasonPresets`)을
  * 한 번 더 거친다. 배열 `indexOf`로만 판정하므로
  * `__proto__` 같은 키가 표를 뚫지 못한다.
  */
@@ -349,22 +345,22 @@ export const THEME_BOOT_SCRIPT = [
   seasonPresetBootSnippet(),
   "var sa=s?s.accent:null;",
   `put(${inlineJson(K.accent.key)},spa(d.season,sa,typeof sa==="string"&&S[${inlineJson(K.accent.key)}].a.indexOf(sa)!==-1));`,
-  `put(${inlineJson(K.motion.key)},val(${inlineJson(MOTION_VERSIONS)},"motion"));`,
-  `put(${inlineJson(K.pageTransition.key)},val(${inlineJson(PAGE_TRANSITION_VERSIONS)},"pageTransition"));`,
-  `put(${inlineJson(K.fabMode.key)},val(${inlineJson(FAB_MODE_VERSIONS)},"fabMode"));`,
-  `var fa=val(${inlineJson(FAB_ANIM_VERSIONS)},"fabAnim");`,
-  `put(${inlineJson(K.quickMenuAnimation.key)},fa==="fade"?"blur":fa);`,
-  `put(${inlineJson(K.chatLayout.key)},val(${inlineJson(CHAT_LAYOUT_VERSIONS)},"chatLayout"));`,
+  `put(${inlineJson(K.motion.key)},val(${inlineJson(VERSIONS.motion)},"motion"));`,
+  `put(${inlineJson(K.pageTransition.key)},val(${inlineJson(VERSIONS.pageTransition)},"pageTransition"));`,
+  `put(${inlineJson(K.fabMode.key)},val(${inlineJson(VERSIONS.fabMode)},"fabMode"));`,
+  `var fa=val(${inlineJson(VERSIONS.fabAnim)},"fabAnim"),FA=${inlineJson(LEGACY_FAB_ANIM_VALUES)};`,
+  `put(${inlineJson(K.quickMenuAnimation.key)},(typeof fa==="string"&&Object.prototype.hasOwnProperty.call(FA,fa))?FA[fa]:fa);`,
+  `put(${inlineJson(K.chatLayout.key)},val(${inlineJson(VERSIONS.chatLayout)},"chatLayout"));`,
   `put(${inlineJson(K.glow.key)},(s&&typeof s.glow==="boolean")?String(s.glow):null);`,
-  `put(${inlineJson(K.chatFont.key)},val(${inlineJson(CHAT_FONT_VERSIONS)},"chatFont"));`,
-  `put(${inlineJson(K.chatFontSize.key)},val(${inlineJson(CHAT_FONT_VERSIONS)},"chatFontSize"));`,
+  `put(${inlineJson(K.chatFont.key)},val(${inlineJson(VERSIONS.chatFont)},"chatFont"));`,
+  `put(${inlineJson(K.chatFontSize.key)},val(${inlineJson(VERSIONS.chatFontSize)},"chatFontSize"));`,
   `var a=${inlineJson(BOOT_ACCENTS)}[d.${K.accent.key}];`,
   'r.style.setProperty("--accent",a.color);',
   'r.style.setProperty("--accent-2",a.color2);',
   'r.style.setProperty("--accent-soft",a.soft);',
   'r.style.setProperty("--accent-contrast",a.contrast);',
   `var w=${CHAT_DOCK_DEFAULT_WIDTH};`,
-  `if(s&&ver(${inlineJson(CHAT_DOCK_WIDTH_VERSIONS)})&&typeof s.chatDockWidth==="number"&&isFinite(s.chatDockWidth))w=Math.round(Math.min(${CHAT_DOCK_MAX_WIDTH},Math.max(${CHAT_DOCK_MIN_WIDTH},s.chatDockWidth)));`,
+  `if(s&&ver(${inlineJson(VERSIONS.chatDockWidth)})&&typeof s.chatDockWidth==="number"&&isFinite(s.chatDockWidth))w=Math.round(Math.min(${CHAT_DOCK_MAX_WIDTH},Math.max(${CHAT_DOCK_MIN_WIDTH},s.chatDockWidth)));`,
   'r.style.setProperty("--chat-dock-width",w+"px");',
   `r.style.setProperty("--chat-font-family",${inlineJson(CHAT_FONT_FAMILIES)}[d.${K.chatFont.key}]);`,
   `var z=${inlineJson(CHAT_FONT_SIZES)}[d.${K.chatFontSize.key}];`,

@@ -16,6 +16,7 @@ import type {
   PortfolioChatFont,
   PortfolioChatFontSize,
   PortfolioChatLayout,
+  PortfolioThemeMode,
 } from "../../portfolio-tools/schema";
 
 /** 포트폴리오 전용 테마 설정이 담기는 localStorage 키다. */
@@ -42,6 +43,7 @@ export const BOOLEAN_VALUES = ["true", "false"] as const;
  * `ThemeContext`의 useState 초깃값과 부트 스크립트가 같은 상수를 보게 해서,
  * 한쪽만 바뀌어 첫 페인트와 복원 결과가 어긋나는 일을 막는다.
  */
+export const DEFAULT_THEME_MODE: PortfolioThemeMode = "system";
 export const DEFAULT_ACCENT: PortfolioAccent = "blue";
 export const DEFAULT_MOTION: (typeof MOTION_PREFERENCES)[number] = "on";
 export const DEFAULT_CHAT_FONT: PortfolioChatFont = "pretendard";
