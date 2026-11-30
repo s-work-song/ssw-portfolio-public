@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { agentExperiments } from '../../../src/features/experiments/data/agentExperiments.ts';
 import { AGENT_EXPERIMENT_CATEGORY_ANCHORS } from '../../../src/features/experiments/data/agentExperimentNavigation.ts';
 import { AGENT_EXPERIMENT_VIEW_ACTIONS, AGENT_EXPERIMENT_VIEW_TARGETS,
@@ -9,6 +8,8 @@ import { AGENT_EXPERIMENT_VIEW_ACTIONS, AGENT_EXPERIMENT_VIEW_TARGETS,
 import { readActiveAgentExperiment, resolvePortfolioNavigationTarget,
   createTargetLayoutStabilityCheck } from '../../../src/features/portfolio-tools/experimentNavigation.ts';
 import { experimentDomFixture, installGallerySelectionEffect } from './experimentNavigationFixtures.mjs';
+import { renderAgentExperimentGallery } from '../experiments/ui/agentExperimentGalleryRender.mjs';
+import { createExperimentSelection } from '../../../src/features/experiments/ui/agentExperimentGallerySelection.ts';
 import { portfolioViewControlInput } from '../../../src/features/portfolio-tools/view.ts';
 import { readPortfolioViewState, resolvePortfolioViewTarget } from '../../../src/features/webmcp/portfolioView.ts';
 import { parseTurnEvent } from '../../../src/features/chat/transport/sse.ts';
@@ -175,21 +176,14 @@ test('실제 Gallery effect는 해시·뒤로/앞으로·같은 해시 prepare�
   assert.equal(changes.length, count);
 });
 
-test('실제 Gallery 앞뒤·키보드 선택은 순환·포커스를 유지하고 링크 실행·음원 자동 재생을 추가하지 않는다', () => {
-  const source = readFileSync(new URL('../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  const start = source.indexOf('  function select(nextIndex:');
-  const end = source.indexOf('\n  return (', start);
-  assert.ok(start >= 0 && end > start);
-  const ts = createRequire(import.meta.url)('typescript');
-  const compiled = ts.transpileModule(source.slice(start, end), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText;
+test('Gallery 앞뒤·키보드 선택은 끝에서 돌고 키보드로 고른 단추에만 포커스를 옮긴다', () => {
   const experiments = agentExperiments.filter(item => !item.hidden && item.category === '2D 게임 실험');
   const selected = [];
   const focused = [];
-  const context = { experiments, setSelectedId: id => selected.push(id), setSelectedModel: model => assert.equal(model, 0),
-    itemRefs: { current: experiments.map((_, index) => ({ focus: options => focused.push([index, options]) })) } };
-  const { select, handleKey } = new Function(...Object.keys(context), `${compiled}\nreturn { select, handleKey };`)(...Object.values(context));
+  const { select, handleKey } = createExperimentSelection({
+    experiments, setSelectedId: id => selected.push(id), setSelectedModel: model => assert.equal(model, 0),
+    focusItem: index => focused.push(index),
+  });
   select(-1);
   select(experiments.length);
   for (const [key, index] of [['End', 0], ['Home', 2], ['ArrowRight', 2], ['ArrowLeft', 0]]) {
@@ -197,10 +191,31 @@ test('실제 Gallery 앞뒤·키보드 선택은 순환·포커스를 유지하�
     handleKey({ key, preventDefault: () => { prevented = true; } }, index);
     assert.equal(prevented, true);
   }
+  let prevented = false;
+  handleKey({ key: 'Enter', preventDefault: () => { prevented = true; } }, 0);
+  assert.equal(prevented, false);
   assert.deepEqual(selected, ['oscillo-rhythm-game', 'planet-defense', 'oscillo-rhythm-game',
     'planet-defense', 'planet-defense', 'oscillo-rhythm-game']);
-  assert.deepEqual(focused.map(([index]) => index), [2, 0, 0, 2]);
-  assert.ok(focused.every(([, options]) => options.preventScroll));
-  assert.doesNotMatch(source, /\bautoPlay\b|\.play\(\)|window\.open\(/u);
-  assert.match(source, /<a href=\{active\.demoUrl\} target="_blank" rel="noopener noreferrer"/u);
+  assert.deepEqual(focused, [2, 0, 0, 2]);
+});
+
+test('실제 Gallery의 키보드 단추는 포커스할 때 페이지를 스크롤하지 않고, 실행 링크는 새 탭으로만 열며 음원·영상을 자동 재생하지 않는다', () => {
+  const games = agentExperiments.filter(item => !item.hidden && item.category === '2D 게임 실험');
+  const view = renderAgentExperimentGallery(games[0].id);
+  const buttons = view.filter(({ type, props }) => type === 'button' && games.some(item => item.id === props.id));
+  assert.deepEqual(buttons.map(({ props }) => props.id), games.map(item => item.id));
+  // 실제 ref 연결로 단추를 기억시키고 End 키를 눌러 마지막 단추의 포커스 옵션을 본다.
+  const focused = [];
+  buttons.forEach(({ props }, index) => props.ref({ focus: options => focused.push([index, options]) }));
+  buttons[0].props.onKeyDown({ key: 'End', preventDefault() {} });
+  assert.deepEqual(focused, [[games.length - 1, { preventScroll: true }]]);
+  for (const item of agentExperiments.filter(entry => !entry.hidden)) {
+    const { html, filter } = renderAgentExperimentGallery(item.id);
+    assert.doesNotMatch(html, /autoplay/iu, item.id);
+    if (!item.demoUrl) continue;
+    const links = filter(({ type, props }) => type === 'a' && props.href === item.demoUrl);
+    assert.equal(links.length, 1, item.id);
+    assert.equal(links[0].props.target, '_blank');
+    assert.equal(links[0].props.rel, 'noopener noreferrer');
+  }
 });

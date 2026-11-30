@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { agentExperiments } from '../../../src/features/experiments/data/agentExperiments.ts';
-import { AGENT_EXPERIMENT_CATEGORY_ANCHORS, agentExperimentForAnchor } from '../../../src/features/experiments/data/agentExperimentNavigation.ts';
-import * as navigationContract from '../../../src/features/chat/navigation.ts';
+import { AGENT_EXPERIMENT_CATEGORY_ANCHORS } from '../../../src/features/experiments/data/agentExperimentNavigation.ts';
+import { listenExperimentAnchorSelection } from '../../../src/features/experiments/ui/agentExperimentGallerySelection.ts';
 
 /** 본문 커밋과 메뉴 선택을 분리해 조기 도착을 재현하는 테스트 전용 DOM이다. */
 export function experimentDomFixture(scroller = { scrollTop: 0 }, initialId = 'svg-illustrations') {
@@ -67,25 +65,14 @@ export function experimentDomFixture(scroller = { scrollTop: 0 }, initialId = 's
     get article() { return article; }, get heading() { return heading; } };
 }
 
-/** 실제 Gallery의 hash/prepare effect를 실행해 Provider와의 이벤트 순서를 검증한다. */
+/** 실제 Gallery가 effect에서 거는 해시·준비 신호 선택을 걸어 Provider와의 이벤트 순서를 검증한다. */
 export function installGallerySelectionEffect(window, onSelect) {
-  const source = readFileSync(new URL('../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-  const start = source.indexOf('  useEffect(() => {\n    const selectAnchor');
-  const end = source.indexOf('\n  if (!active)', start);
-  assert.ok(start >= 0 && end > start);
-  const ts = createRequire(import.meta.url)('typescript');
-  const compiled = ts.transpileModule(source.slice(start, end), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText;
-  let cleanup;
   const selected = { category: null, id: null, model: null };
-  const context = { ...navigationContract, window,
-    useEffect: effect => { cleanup = effect(); },
-    agentExperimentForAnchor, visibleExperiments: agentExperiments.filter(item => !item.hidden),
+  const cleanup = listenExperimentAnchorSelection({
+    window, visibleExperiments: agentExperiments.filter(item => !item.hidden),
     setCategory: category => { selected.category = category; },
     setSelectedId: id => { selected.id = id; onSelect?.(id); },
     setSelectedModel: model => { selected.model = model; },
-  };
-  new Function(...Object.keys(context), compiled)(...Object.values(context));
+  });
   return { selected, cleanup };
 }

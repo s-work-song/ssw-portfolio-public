@@ -9,6 +9,15 @@ import {
   AGENT_EXPERIMENT_INTRO_ANCHOR,
   agentExperimentForAnchor,
 } from '../../../../src/features/experiments/data/agentExperimentNavigation.ts';
+import { CHAT_ACTION_TARGET_ARRIVED_EVENT, CHAT_ACTION_TARGET_PREPARE_EVENT } from '../../../../src/features/chat/navigation.ts';
+import { listenExperimentAnchorSelection } from '../../../../src/features/experiments/ui/agentExperimentGallerySelection.ts';
+import {
+  HTML_PREVIEW_DISMISS_PANELS_MESSAGE, HTML_PREVIEW_SIZE_MESSAGE_TYPE, creditsWithoutTitleRepeat, htmlPreviewHeightFromMessage,
+  imageWithoutRepeatedCaption, mergeModelCredits, pauseOtherArticleVideos,
+} from '../../../../src/features/experiments/ui/experimentPresentation.ts';
+import { renderAgentExperimentGallery } from '../ui/agentExperimentGalleryRender.mjs';
+
+const escapeHtml = (text) => text.replace(/[&<>"']/gu, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' })[char]);
 
 const visible = agentExperiments.filter((item) => !item.hidden);
 
@@ -60,17 +69,35 @@ test('설명 박스와 대분류 탭의 앵커를 분리하고 일곱 분류의 
   for (const anchor of [AGENT_EXPERIMENT_INTRO_ANCHOR, 'agent-experiments', 'unknown', '__proto__']) {
     assert.equal(agentExperimentForAnchor(agentExperiments, anchor), undefined);
   }
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /<section id="agent-experiments"/);
-  assert.match(component, /<div id=\{AGENT_EXPERIMENT_INTRO_ANCHOR\} tabIndex=\{-1\} className=\{styles\.introPanel\}/);
-  assert.match(component, /<button key=\{value\} id=\{AGENT_EXPERIMENT_CATEGORY_ANCHORS\[value\]\}/);
-  assert.match(component, /agentExperimentForAnchor\(visibleExperiments, anchor\)/);
-  assert.match(component, /addEventListener\(CHAT_ACTION_TARGET_PREPARE_EVENT, prepareExperiment\)/);
-  assert.match(component, /removeEventListener\(CHAT_ACTION_TARGET_PREPARE_EVENT, prepareExperiment\)/);
-  assert.match(component, /addEventListener\('popstate', selectHashExperiment\)/);
-  assert.doesNotMatch(component, /CHAT_ACTION_TARGET_ARRIVED_EVENT/);
-  assert.match(component, /data-active-experiment-id=\{active\.id\}/);
-  assert.match(component, /data-agent-experiment-heading="true" tabIndex=\{-1\}/);
+  const first = renderAgentExperimentGallery();
+  assert.equal(first.find(({ props }) => props.id === 'agent-experiments')?.type, 'section');
+  const intro = first.find(({ props }) => props.id === AGENT_EXPERIMENT_INTRO_ANCHOR);
+  assert.equal(intro?.type, 'div');
+  assert.equal(intro.props.tabIndex, -1);
+  for (const [category, anchor] of Object.entries(AGENT_EXPERIMENT_CATEGORY_ANCHORS)) {
+    const item = visible.find((entry) => entry.category === category);
+    if (!item) continue;
+    // 분류 탭(하위 분류가 하나뿐이면 대분류 탭)이 그 분류의 앵커를 달고, 그 분류를 고르면 눌린 상태다.
+    const view = renderAgentExperimentGallery(item.id);
+    const tab = view.find(({ type, props }) => type === 'button' && props.id === anchor);
+    assert.ok(tab, anchor);
+    assert.equal(tab.props['aria-pressed'], true, anchor);
+    assert.equal(view.find(({ props }) => props.id === 'agent-experiments').props['data-active-experiment-id'], item.id);
+    const heading = view.find(({ props }) => props['data-agent-experiment-heading'] === 'true');
+    assert.equal(heading?.props.tabIndex, -1);
+  }
+  // 갤러리는 해시·뒤로 가기·이동 준비 신호만 듣는다. 도착 신호로 고르면 비선택 단추를 성공으로 오인한다.
+  const listened = [];
+  const removed = [];
+  const stop = listenExperimentAnchorSelection({
+    window: { location: { hash: '' }, addEventListener: (type) => listened.push(type), removeEventListener: (type) => removed.push(type) },
+    visibleExperiments: visible, setCategory() {}, setSelectedId() {}, setSelectedModel() {},
+  });
+  assert.deepEqual(listened, ['hashchange', 'popstate', CHAT_ACTION_TARGET_PREPARE_EVENT]);
+  assert.ok(!listened.includes(CHAT_ACTION_TARGET_ARRIVED_EVENT));
+  stop();
+  assert.deepEqual(removed, listened);
+
 });
 
 test('실험 선택 목록은 가로 스크롤 없이 줄바꿈하고 키보드 탐색을 유지한다', async () => {
@@ -80,22 +107,24 @@ test('실험 선택 목록은 가로 스크롤 없이 줄바꿈하고 키보드 
   // 같은 폭 칸으로 줄바꿈한다(auto-fill 격자).
   assert.match(filmstrip, /grid-template-columns:\s*repeat\(auto-fill,/);
   assert.doesNotMatch(filmstrip, /overflow-x:\s*(?:auto|scroll)/);
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(component, /scrollLeft/);
-  assert.match(component, /focus\(\{ preventScroll: true \}\)/);
   assert.doesNotMatch(css, /\.filters\s*\{[^}]*overflow-x:\s*(?:auto|scroll)/);
-  const categoryToolbar = component.slice(component.indexOf('<div className={styles.toolbar}>'), component.indexOf('<div className={styles.experimentNavigation}>'));
-  assert.doesNotMatch(categoryToolbar, /styles.controls/);
-  assert.match(component, /styles\.experimentNavigation[\s\S]*styles\.filmstrip[\s\S]*styles\.controls[\s\S]*id="agent-experiment-stage"/);
+  // 분류 탭 줄에는 앞뒤 단추가 없고, 실험 목록 → 앞뒤 단추 → 무대 순서다.
+  const { html } = renderAgentExperimentGallery();
+  const toolbar = html.slice(html.indexOf('<div class="toolbar">'), html.indexOf('<div class="experimentNavigation">'));
+  assert.ok(toolbar.length > 0);
+  assert.doesNotMatch(toolbar, /class="controls"/u);
+  const order = ['class="experimentNavigation"', 'class="filmstrip"', 'class="controls"', 'id="agent-experiment-stage"'].map((marker) => html.indexOf(marker));
+  assert.ok(order.every((index, position) => index >= 0 && (position === 0 || index > order[position - 1])), String(order));
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*filterIndicator[\s\S]*transition: none/);
   assert.match(css, /:global\(:root:not\(\[data-motion='on'\]\)\) \.filterIndicator/);
-  assert.match(component, /new ResizeObserver\(measure\)/);
-  assert.match(component, /translate3d\(\$\{filterIndicator\.x\}px/);
+
 });
 
-test('캡처가 없는 실험은 자리표시자를 보여 준다', async () => {
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /<CapturePlaceholder label=\{active\.title\} kind=\{active\.category === '영상물' \? 'video' : 'image'\}/u);
+test('캡처가 없는 실험은 자리표시자를 보여 준다', () => {
+  const bare = (id, category) => ({ id, title: `${id} 제목`, category, description: '설명', focus: [] });
+  const experiments = { agentExperiments: [...agentExperiments, bare('bare-image', 'SVG 제작'), bare('bare-video', '영상물')], agentExperimentDrafts: [] };
+  assert.match(renderAgentExperimentGallery('bare-image', { experiments }).html, /aria-label="bare-image 제목 사진 준비 중"/u);
+  assert.match(renderAgentExperimentGallery('bare-video', { experiments }).html, /aria-label="bare-video 제목 영상 준비 중"/u);
 });
 
 test('SVG 애니메이션 결과는 스크립트 없는 애니메이션 SVG이고 묶음별로 렌더한다', async () => {
@@ -107,16 +136,30 @@ test('SVG 애니메이션 결과는 스크립트 없는 애니메이션 SVG이�
     assert.match(source, /<animate(?:Transform|Motion)?\b/);
     assert.doesNotMatch(source, /<script\b|<foreignObject\b/i);
   }
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /active\.animationGroups\.map/);
-  assert.match(component, /kind="svg-animation"/);
+  for (const item of visible.filter((entry) => entry.animationGroups?.length)) {
+    const view = renderAgentExperimentGallery(item.id);
+    for (const group of item.animationGroups) {
+      assert.ok(view.find(({ props }) => props.role === 'group' && props['aria-label'] === `${group.label} 모델 결과`), group.label);
+      for (const entry of group.items.filter((candidate) => candidate.model !== null)) {
+        const carousel = view.find(({ props }) => props.projectTitle === `${item.title} · ${entry.model}`);
+        if (entry.image) assert.deepEqual(carousel?.props.gallery.images, [entry.image]);
+        else assert.match(view.html, new RegExp(`aria-label="${entry.model} SVG 애니메이션 준비 중"`, 'u'));
+      }
+    }
+  }
+
 });
 
 test('공통 프롬프트는 설명과 별도 인용 박스로 표시하고 원문의 줄바꿈을 보존한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
   const css = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.module.css', import.meta.url), 'utf8');
-  assert.match(component, /<p>\{active\.description\}<\/p>\s*\{active\.prompt &&/u);
-  assert.match(component, /<p>\{active\.prompt\}<\/p>/u);
+  for (const item of visible.filter((entry) => entry.prompt)) {
+    const view = renderAgentExperimentGallery(item.id);
+    const quote = view.find(({ type, props }) => type === 'blockquote' && props['aria-label'] === '공통 프롬프트');
+    assert.ok(quote, item.id);
+    // 설명 문단 바로 뒤에 인용 박스가 오고, 프롬프트는 원문 그대로 한 문단에 넣는다.
+    assert.ok(view.html.includes(`<p>${escapeHtml(item.description)}</p><blockquote`), item.id);
+    assert.equal(quote.props.children.at(-1).props.children, item.prompt);
+  }
   assert.match(css, /\.prompt p\s*\{[^}]*white-space: pre-wrap[^}]*overflow-wrap: anywhere/u);
 });
 
@@ -144,18 +187,25 @@ test('OSCILLO MP3 프리뷰는 겹치지 않는 해시 경로와 필수 필드�
   }
 });
 
-test('사진별 헤더는 현재 사진의 제작 모델 요약을 참조한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /title=\{currentImage\?\.title \?\? mediaTitle\}/);
-  assert.match(component, /credit\.purpose === currentImage\.modelCreditPurpose/);
-  assert.match(component, /onActiveIndexChange=\{setImageIndex\}/);
-  assert.match(component, /<article key=\{active\.id\}/);
-  assert.doesNotMatch(component, /<dl aria-label="사용 모델">/);
-  assert.match(component, /imageWithoutRepeatedCaption\(currentImage, credits\)/);
-  const carousel = await readFile(new URL('../../../../src/features/projects/ui/ProjectMediaCarousel.tsx', import.meta.url), 'utf8');
-  assert.match(carousel, /setActiveIndex\(nextIndex\);\s*onActiveIndexChange\?\.\(nextIndex\)/);
-  assert.match(carousel, /mediaSlideIndex\(swiper\.realIndex, images\.length\)/);
-  assert.match(carousel, /nextIndex === activeIndexRef\.current/);
+test('사진별 헤더는 현재 사진의 제작 모델 요약을 참조한다', () => {
+  for (const item of visible.filter((entry) => entry.images?.some((image) => image.modelCreditPurpose) && !entry.video)) {
+    const view = renderAgentExperimentGallery(item.id);
+    const [image] = item.images;
+    const credits = item.modelCredits?.filter((credit) => !item.audio || credit.purpose !== '배경음악');
+    const credit = image.modelCreditPurpose ? credits?.find((entry) => entry.purpose === image.modelCreditPurpose) : undefined;
+    const title = image.title ?? '3D 모델링 결과';
+    const block = view.find(({ type, props }) => type === 'section' && props['aria-label'] === title);
+    assert.ok(block, item.id);
+    const listed = view.find(({ type, props }) => type === 'dl' && props['aria-label'] === `${title} 제작 모델`);
+    assert.deepEqual(listed.props.children.map((row) => row.props.children[1].props.children[0]),
+      (credit ? [{ models: credit.models }] : credits).map((entry) => entry.models.join(' · ')));
+    const carousel = view.find(({ props }) => props.projectTitle === item.title && props.onActiveIndexChange);
+    assert.equal(typeof carousel.props.onActiveIndexChange, 'function');
+    assert.equal(carousel.props.hideInlineCaption, imageWithoutRepeatedCaption(image, credits).caption === undefined);
+    // 실험을 바꾸면 사진 순번을 새로 시작하도록 작품마다 key가 다르다.
+    assert.equal(view.find(({ type, props }) => type === 'article' && props['data-agent-experiment-id'] === item.id)?.key, item.id);
+  }
+  assert.doesNotMatch(renderAgentExperimentGallery().html, /aria-label="사용 모델"/u);
 });
 
 test('공개 다운로드는 압축된 Blender 원본 파일이다', async () => {
@@ -163,47 +213,99 @@ test('공개 다운로드는 압축된 Blender 원본 파일이다', async () =>
     const bytes = await readFile(new URL(`../../../../public${file.src}`, import.meta.url));
     assert.deepEqual([...bytes.subarray(0, 4)], [0x28, 0xb5, 0x2f, 0xfd]);
   }
-  const source = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(source, /active\.downloads\.map/);
-  assert.match(source, /href=\{`\$\{basePath\}\$\{file\.src\}`\} download/);
+  for (const item of visible.filter((entry) => entry.downloads?.length)) {
+    const view = renderAgentExperimentGallery(item.id);
+    for (const download of item.downloads) {
+      const link = view.find(({ type, props }) => type === 'a' && props.href === download.src);
+      assert.equal(link?.props.download, true, download.src);
+    }
+  }
+
 });
 
-test('이미지와 영상은 제작 단계 및 모델 헤더가 있는 미디어 블록으로 구분한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /function ExperimentMediaBlock/);
-  assert.match(component, /<header className=\{styles\.mediaHeader\}/);
-  assert.match(component, /mergeModelCredits\(active\.imageGroups\.flatMap\(\(group\) => group\.modelCredits\)\)/);
-  assert.match(component, /credits=\{mergeModelCredits\(active\.modelCredits\)\}/);
-  assert.doesNotMatch(component, /SCREEN \/ VIDEO|IMAGE \/ VIDEO|styles\.previewLabel/);
+test('이미지와 영상은 제작 단계 및 모델 헤더가 있는 미디어 블록으로 구분한다', () => {
+  const sharedCredits = (view, item) => view.find(({ type, props }) => type === 'dl' && props['aria-label'] === `${item.title} 제작 모델`)
+    ?.props.children.map((row) => row.props.children[0].props.children);
+  for (const item of visible.filter((entry) => entry.imageGroups?.length)) {
+    const view = renderAgentExperimentGallery(item.id);
+    assert.deepEqual(sharedCredits(view, item),
+      mergeModelCredits(item.imageGroups.flatMap((group) => group.modelCredits)).map((credit) => credit.purpose ?? '제작 모델'), item.id);
+    for (const group of item.imageGroups) {
+      const section = view.find(({ type, props }) => type === 'section' && props['aria-label'] === group.title);
+      assert.equal(section?.props.children[0]?.props.className, 'mediaHeader', group.title);
+    }
+  }
+  for (const item of visible.filter((entry) => entry.video && entry.images?.length)) {
+    assert.deepEqual(sharedCredits(renderAgentExperimentGallery(item.id), item),
+      mergeModelCredits(item.modelCredits).map((credit) => credit.purpose ?? '제작 모델'), item.id);
+  }
+  for (const item of visible) assert.doesNotMatch(renderAgentExperimentGallery(item.id).html, /SCREEN \/ VIDEO|IMAGE \/ VIDEO|previewLabel/u, item.id);
 });
 
-test('영상물은 HTML 미리보기를 쓰고 자동 재생 없이 다른 재생을 멈춘다', async () => {
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /active\.htmlPreview \? \([\s\S]*?<ExperimentHtmlPreview/);
-  assert.match(component, /<article key=\{active\.id\}/);
-  assert.match(component, /otherVideo !== currentVideo.*otherVideo\.pause\(\)/);
-  assert.match(component, /preload="none"/);
-  assert.doesNotMatch(component, /\bautoPlay\b/);
+test('영상물은 HTML 미리보기를 쓰고 자동 재생 없이 다른 재생을 멈춘다', () => {
+  for (const item of visible.filter((entry) => entry.htmlPreview)) {
+    const view = renderAgentExperimentGallery(item.id);
+    assert.equal(view.filter(({ type }) => type === 'iframe').length, 1, item.id);
+    assert.equal(view.find(({ type, props }) => type === 'article' && props['data-agent-experiment-id'] === item.id)?.key, item.id);
+  }
+  for (const item of visible) {
+    const { html } = renderAgentExperimentGallery(item.id);
+    for (const media of html.match(/<(?:video|audio)\b[^>]*>/gu) ?? []) assert.match(media, /preload="none"/u, item.id);
+    assert.doesNotMatch(html, /\bautoplay\b/iu, item.id);
+  }
+  // 한 작품 안의 영상 하나를 재생하면 같은 작품의 다른 영상만 멈춘다.
+  const paused = [];
+  const video = (name) => ({ name, pause: () => paused.push(name) });
+  const current = video('current');
+  const others = [current, video('a'), video('b')];
+  current.closest = (selector) => (selector === 'article' ? { querySelectorAll: (query) => (query === 'video' ? others : []) } : null);
+  pauseOtherArticleVideos(current);
+  assert.deepEqual(paused, ['a', 'b']);
+  pauseOtherArticleVideos({ closest: () => null });
+  assert.deepEqual(paused, ['a', 'b']);
 });
 
-test('영상 다운로드 버튼은 비활성화한 잠김 표시로 둔다', async () => {
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /video\.downloadName &&/);
-  const downloadComponent = component.match(/function ExperimentDownload\([\s\S]*?\n\}/)?.[0];
-  assert.ok(downloadComponent);
-  assert.match(downloadComponent, /<button type="button" className=\{styles\.videoDownload\} disabled/);
-  assert.match(downloadComponent, /className=\{styles\.videoActions\}/);
-  assert.doesNotMatch(downloadComponent, /<a\b|\bhref=|\bonClick=/);
-  assert.match(component, /<ExperimentDownload title=\{title\} \/>/);
-  assert.match(component, /preview\.download && \(/);
-  assert.match(component, /<video[\s\S]*?controls[\s\S]*?preload="none"/);
-  assert.match(component, /<source src=\{`\$\{basePath\}\$\{video\.src\}`\} type="video\/mp4"/);
+test('영상 다운로드 버튼은 비활성화한 잠김 표시로 둔다', () => {
+  const lockedButtons = (view) => view.filter(({ type, props }) => type === 'button' && props.className === 'videoDownload');
+  for (const item of visible.filter((entry) => entry.htmlPreview?.download || entry.video?.downloadName)) {
+    const view = renderAgentExperimentGallery(item.id);
+    const buttons = lockedButtons(view);
+    assert.equal(buttons.length, 1, item.id);
+    assert.equal(buttons[0].props.type, 'button');
+    assert.equal(buttons[0].props.disabled, true);
+    assert.equal(buttons[0].props.onClick, undefined);
+    assert.ok(view.find(({ props }) => props.className === 'videoActions'), item.id);
+    assert.doesNotMatch(view.html.slice(view.html.indexOf('class="videoActions"')).split('</div>')[0], /<a\b|href=/u);
+  }
+  for (const item of visible.filter((entry) => entry.htmlPreview && !entry.htmlPreview.download && !entry.video)) {
+    assert.equal(lockedButtons(renderAgentExperimentGallery(item.id)).length, 0, item.id);
+  }
+  for (const item of visible.filter((entry) => entry.video)) {
+    const view = renderAgentExperimentGallery(item.id);
+    const player = view.find(({ type }) => type === 'video');
+    assert.equal(player.props.controls, true);
+    assert.equal(player.props.preload, 'none');
+    assert.equal(lockedButtons(view).length, item.video.downloadName ? 1 : 0, item.id);
+    const source = view.find(({ type, props }) => type === 'source' && props.type === 'video/mp4');
+    assert.equal(source?.props.src, item.video.src);
+  }
 });
 
-test('HTML 콘텐츠 헤더는 재생 제목을 빼고 제작 모델만 유지한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /<ExperimentMediaBlock title=\{active\.title\} hideTitle credits=\{creditsWithoutTitleRepeat\(active\.title, active\.modelCredits\)\}>/);
-  assert.match(component, /\{!hideTitle && <h4>\{title\}<\/h4>\}/);
+test('HTML 콘텐츠 헤더는 재생 제목을 빼고 제작 모델만 유지한다', () => {
+  for (const item of visible.filter((entry) => entry.htmlPreview)) {
+    const view = renderAgentExperimentGallery(item.id);
+    const block = view.find(({ type, props }) => type === 'section' && props.className === 'mediaBlock' && props['aria-label'] === item.title);
+    assert.ok(block, item.id);
+    const credits = creditsWithoutTitleRepeat(item.title, item.modelCredits);
+    const header = block.props.children[0];
+    if (credits.length) {
+      assert.equal(header?.props.className, 'mediaHeader', item.id);
+      assert.equal(header.props.children[1], false, item.id);
+      assert.deepEqual(header.props.children[3].props.credits, credits);
+    } else {
+      assert.equal(header, null, item.id);
+    }
+  }
 });
 
 test('Opus 모션그래픽은 끝에서 정지하고 명시적 재생만 처음부터 다시 시작한다', async () => {
@@ -250,7 +352,7 @@ test('HTML 작품은 외부 요청 없이 격리 재생하고 현재 프레임�
     assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com|<video\b/);
     assert.match(html, /Content-Security-Policy[^>]*connect-src 'none'/);
     if (item.htmlPreview.layout !== 'viewport') {
-      assert.match(html, /window\.parent\.postMessage\(\{ type: 'ssw:html-preview:size', height \}/);
+      assert.ok(html.includes(`window.parent.postMessage({ type: '${HTML_PREVIEW_SIZE_MESSAGE_TYPE}', height }`), item.id);
     }
     for (const [index, script] of [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].entries()) {
       if (script[1].includes('application/json')) {
@@ -266,14 +368,31 @@ test('HTML 작품은 외부 요청 없이 격리 재생하고 현재 프레임�
     const license = await readFile(new URL(`../../../../public/fonts/licenses/${font}-OFL.txt`, import.meta.url), 'utf8');
     assert.match(license, /SIL OPEN FONT LICENSE Version 1.1/);
   }
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /sandbox="allow-scripts"/);
-  assert.doesNotMatch(component, /allow-same-origin|dangerouslySetInnerHTML/);
-  assert.match(component, /event\.source !== frameRef\.current\?\.contentWindow/);
-  assert.match(component, /event\.origin !== 'null'/);
-  assert.match(component, /Number\.isFinite\(data\.height\)/);
-  assert.match(component, /Math\.min\(2200, Math\.max\(240/);
-  assert.match(component, /style=\{preview\.layout === 'viewport' \? undefined : \{ height \}\}/);
+  for (const item of previews) {
+    const view = renderAgentExperimentGallery(item.id);
+    const frame = view.find(({ type }) => type === 'iframe');
+    assert.equal(frame.props.sandbox, 'allow-scripts');
+    assert.equal(frame.props.src, item.htmlPreview.src);
+    assert.deepEqual(frame.props.style, item.htmlPreview.layout === 'viewport' ? undefined : { height: 800 });
+    assert.doesNotMatch(view.html, /allow-same-origin/u);
+    assert.ok(!view.elements.some(({ props }) => props?.dangerouslySetInnerHTML), item.id);
+  }
+  // 현재 프레임이 sandbox 불투명 출처('null')로 보낸 유한한 높이만 받고 240~2200px로 묶는다.
+  const frameWindow = {};
+  const size = (height, overrides = {}) => htmlPreviewHeightFromMessage({ source: frameWindow, origin: 'null',
+    data: { type: HTML_PREVIEW_SIZE_MESSAGE_TYPE, height }, ...overrides }, frameWindow);
+  assert.equal(size(600.2), 603);
+  assert.equal(size(10), 240);
+  assert.equal(size(5000), 2200);
+  assert.equal(size(Number.NaN), null);
+  assert.equal(size(Number.POSITIVE_INFINITY), null);
+  assert.equal(size('600'), null);
+  assert.equal(size(600, { source: {} }), null);
+  assert.equal(size(600, { origin: 'https://example.com' }), null);
+  assert.equal(size(600, { data: { type: 'other', height: 600 } }), null);
+  assert.equal(size(600, { data: null }), null);
+  assert.equal(htmlPreviewHeightFromMessage({ source: null, origin: 'null', data: { type: HTML_PREVIEW_SIZE_MESSAGE_TYPE, height: 600 } }, undefined), null);
+
 });
 
 test('키보드 분해도 HTML은 끝에서 멈추고 장면 설명을 영상 밖에 둔다', async () => {
@@ -295,21 +414,23 @@ test('모션 도감 목록은 테마에 맞는 스크롤바와 위치 이동 없
   assert.match(html, /color-scheme: light/);
   assert.match(html, /color-scheme: dark/);
   assert.match(html, /if \(!list\.contains\(event\.target\) && !bList\.contains\(event\.target\)\) setListOpen\(false\)/);
-  assert.match(html, /event\.source !== window\.parent \|\| event\.data\?\.type !== 'ssw:html-preview:dismiss-panels'/);
+  assert.ok(html.includes(`event.source !== window.parent || event.data?.type !== '${HTML_PREVIEW_DISMISS_PANELS_MESSAGE.type}'`));
   assert.match(html, /bList\.setAttribute\('aria-expanded', String\(open\)\)/);
   assert.match(html, /e\.code === 'Escape'\) setListOpen\(false\)/);
   const closePanel = html.match(/function setListOpen\(open\) \{([\s\S]*?)\n    \}/)?.[1];
   assert.ok(closePanel);
   assert.doesNotMatch(closePanel, /seek\(|\bT\s*=/);
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /postMessage\(\{ type: 'ssw:html-preview:dismiss-panels' \}, '\*'\)/);
-  assert.match(component, /document\.removeEventListener\('pointerdown', dismissPanels\)/);
+
 });
 
-test('영상과 이미지가 함께 있는 사례는 둘을 나란히 표시한다', async () => {
-  const source = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(source, /styles\.mediaPair/);
-  assert.match(source, /active\.video && active\.images\?\.length/);
+test('영상과 이미지가 함께 있는 사례는 둘을 나란히 표시한다', () => {
+  const pairs = visible.filter((entry) => entry.video && entry.images?.length);
+  assert.ok(pairs.length > 0);
+  for (const item of pairs) {
+    const view = renderAgentExperimentGallery(item.id);
+    const pair = view.find(({ props }) => props.className === 'mediaPair');
+    assert.deepEqual(pair?.props.children.map((child) => child.props.title), ['생성 이미지', '5초 생성 영상'], item.id);
+  }
 });
 
 test('독립 BGM 플레이어는 설명 앞에 놓고 음원 파일은 MP3이며 자동 재생하지 않는다', async () => {
@@ -317,22 +438,23 @@ test('독립 BGM 플레이어는 설명 앞에 놓고 음원 파일은 MP3이며
     const bytes = await readFile(new URL(`../../../../public${audio.src}`, import.meta.url));
     assert.ok(bytes.toString('ascii', 0, 3) === 'ID3' || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0), audio.src);
   }
-  const component = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(component, /<audio[\s\S]*?preload="none"/);
-  assert.match(component, /player\?\.pause\(\)/);
-  assert.match(component, /active\.audio && <ExperimentAudio[\s\S]*?<div className=\{styles\.caption\}/);
-  assert.match(component, /<article key=\{active\.id\}/);
-  const carousel = await readFile(new URL('../../../../src/features/projects/ui/ProjectMediaCarousel.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(carousel, /<audio|gallery\.audio|BGM 듣기/);
-  assert.doesNotMatch(component, /\bautoPlay\b/);
+  for (const item of visible.filter((entry) => entry.audio)) {
+    const { html } = renderAgentExperimentGallery(item.id);
+    const player = html.indexOf(`aria-label="${item.title} BGM"`);
+    assert.ok(player >= 0 && player < html.indexOf('<div class="caption">'), item.id);
+    assert.match(html.slice(player).match(/<audio\b[^>]*>/u)?.[0] ?? '', /preload="none"/u);
+    assert.doesNotMatch(html, /\bautoplay\b/iu);
+  }
+
 });
 
 test('제작 모델 정보가 기존 모델 비교 화면을 활성화하지 않는다', () => {
   assert.ok(visible.every((item) => item.models === undefined));
 });
 
-test('하단 안내 대신 제작 모델 정보 컴포넌트를 사용한다', async () => {
-  const source = await readFile(new URL('../../../../src/features/experiments/ui/AgentExperimentGallery.tsx', import.meta.url), 'utf8');
-  assert.match(source, /function ExperimentModelCredits/);
-  assert.doesNotMatch(source, /<dl aria-label="사용 모델">/);
+test('하단 안내 대신 제작 모델 정보 컴포넌트를 사용한다', () => {
+  for (const item of visible) {
+    const { html } = renderAgentExperimentGallery(item.id);
+    assert.doesNotMatch(html, /aria-label="사용 모델"/u, item.id);
+  }
 });

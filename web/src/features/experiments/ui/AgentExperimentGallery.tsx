@@ -4,13 +4,16 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { agentExperimentDrafts, agentExperiments, type AgentExperiment } from '@/features/experiments/data/agentExperiments';
 import {
   AGENT_EXPERIMENT_CATEGORY_ANCHORS, AGENT_EXPERIMENT_CATEGORY_TAB_LABELS, AGENT_EXPERIMENT_GROUPS, AGENT_EXPERIMENT_INTRO_ANCHOR,
-  AGENT_EXPERIMENT_SHOWCASE, agentExperimentForAnchor,
+  AGENT_EXPERIMENT_SHOWCASE,
 } from '@/features/experiments/data/agentExperimentNavigation';
-import { CHAT_ACTION_TARGET_PREPARE_EVENT, type ChatActionTargetPrepareDetail } from '@/features/chat/navigation';
 import LogReadingLink from '@/features/logs/navigation/LogReadingLink';
 import ProjectMediaCarousel from '../../projects/ui/ProjectMediaCarousel';
 import SeasonDecoration from '../../seasonal/SeasonDecoration';
-import { creditsWithoutTitleRepeat, imageWithoutRepeatedCaption, mergeModelCredits, type DisplayModelCredit } from './experimentPresentation';
+import { createExperimentSelection, listenExperimentAnchorSelection } from './agentExperimentGallerySelection';
+import {
+  HTML_PREVIEW_DISMISS_PANELS_MESSAGE, HTML_PREVIEW_MEASURE_MESSAGE, creditsWithoutTitleRepeat, htmlPreviewHeightFromMessage,
+  imageWithoutRepeatedCaption, mergeModelCredits, pauseOtherArticleVideos, type DisplayModelCredit,
+} from './experimentPresentation';
 import { audioPreviewSource, formatAudioPreviewDuration, groupAudioPreviews, pauseAndResetAudioPreview } from '../audio/experimentAudioPreview';
 import styles from './AgentExperimentGallery.module.css';
 
@@ -76,12 +79,7 @@ function ExperimentVideo({ title, video }: { title: string; video: NonNullable<A
         preload="none"
         poster={video.poster ? `${basePath}${video.poster}` : undefined}
         aria-label={`${title} 영상`}
-        onPlay={(event) => {
-          const currentVideo = event.currentTarget;
-          currentVideo.closest('article')?.querySelectorAll('video').forEach((otherVideo) => {
-            if (otherVideo !== currentVideo) otherVideo.pause();
-          });
-        }}
+        onPlay={(event) => pauseOtherArticleVideos(event.currentTarget)}
       >
         <source src={`${basePath}${video.src}`} type="video/mp4" />
         브라우저에서 MP4 영상을 재생할 수 없습니다.
@@ -100,7 +98,7 @@ function ExperimentHtmlPreview({ title, preview }: { title: string; preview: Non
 
   useEffect(() => {
     // iframe 바깥의 사이트 클릭도 작품 내부의 열린 패널에 전달한다.
-    const dismissPanels = () => frameRef.current?.contentWindow?.postMessage({ type: 'ssw:html-preview:dismiss-panels' }, '*');
+    const dismissPanels = () => frameRef.current?.contentWindow?.postMessage(HTML_PREVIEW_DISMISS_PANELS_MESSAGE, '*');
     document.addEventListener('pointerdown', dismissPanels);
     return () => document.removeEventListener('pointerdown', dismissPanels);
   }, []);
@@ -109,11 +107,8 @@ function ExperimentHtmlPreview({ title, preview }: { title: string; preview: Non
     if (preview.layout === 'viewport') return;
     const resize = (event: MessageEvent) => {
       // sandbox의 불투명 출처와 현재 프레임에서 보낸 크기 정보만 수신한다.
-      if (event.source !== frameRef.current?.contentWindow || event.origin !== 'null') return;
-      const data = event.data;
-      if (!data || data.type !== 'ssw:html-preview:size' || typeof data.height !== 'number' || !Number.isFinite(data.height)) return;
-      // iframe의 위아래 1px 테두리까지 포함해 내부 스크롤바를 방지한다.
-      setHeight(Math.min(2200, Math.max(240, Math.ceil(data.height) + 2)));
+      const next = htmlPreviewHeightFromMessage(event, frameRef.current?.contentWindow);
+      if (next !== null) setHeight(next);
     };
     window.addEventListener('message', resize);
     return () => window.removeEventListener('message', resize);
@@ -133,7 +128,7 @@ function ExperimentHtmlPreview({ title, preview }: { title: string; preview: Non
         referrerPolicy="no-referrer"
         loading="lazy"
         onLoad={() => {
-          if (preview.layout !== 'viewport') frameRef.current?.contentWindow?.postMessage({ type: 'ssw:html-preview:measure' }, '*');
+          if (preview.layout !== 'viewport') frameRef.current?.contentWindow?.postMessage(HTML_PREVIEW_MEASURE_MESSAGE, '*');
         }}
       />
       {preview.download && (
@@ -321,39 +316,10 @@ export default function AgentExperimentGallery() {
     return () => observer.disconnect();
   }, [activeGroup.label]);
 
-  useEffect(() => {
-    const selectAnchor = (anchor: string) => {
-      const target = agentExperimentForAnchor(visibleExperiments, anchor);
-      if (!target) return;
-      setCategory(target.category);
-      setSelectedId(target.id);
-      setSelectedModel(0);
-    };
-    const selectHashExperiment = () => {
-      let hash = '';
-      try {
-        hash = decodeURIComponent(window.location.hash.slice(1));
-      } catch {
-        return;
-      }
-      selectAnchor(hash);
-    };
-    const prepareExperiment = (event: Event) => {
-      const request = (event as CustomEvent<ChatActionTargetPrepareDetail>).detail;
-      if (typeof request?.anchor !== 'string' || request.signal?.aborted) return;
-      selectAnchor(request.anchor);
-    };
-    selectHashExperiment();
-    window.addEventListener('hashchange', selectHashExperiment);
-    window.addEventListener('popstate', selectHashExperiment);
-    // 도착 후 복원하면 비선택 버튼을 성공으로 오인한다. 같은 해시도 먼저 선택한다.
-    window.addEventListener(CHAT_ACTION_TARGET_PREPARE_EVENT, prepareExperiment);
-    return () => {
-      window.removeEventListener('hashchange', selectHashExperiment);
-      window.removeEventListener('popstate', selectHashExperiment);
-      window.removeEventListener(CHAT_ACTION_TARGET_PREPARE_EVENT, prepareExperiment);
-    };
-  }, []);
+  // 해시·채팅 이동 준비 신호로 실험을 고른다. 같은 해시도 먼저 선택한다(규칙은 선택 모듈 주석).
+  useEffect(() => listenExperimentAnchorSelection<Category>({
+    window, visibleExperiments, setCategory, setSelectedId, setSelectedModel,
+  }), []);
 
   if (!active) return null;
 
@@ -363,23 +329,14 @@ export default function AgentExperimentGallery() {
     setSelectedModel(0);
   }
 
-  function select(nextIndex: number, focus = false) {
-    const next = (nextIndex + experiments.length) % experiments.length;
-    setSelectedId(experiments[next].id);
-    setSelectedModel(0);
+  // 단추를 누를 때 만든다. 렌더 중에는 포커스 대상(ref)을 읽지 않는다.
+  const selection = () => createExperimentSelection({
+    experiments, setSelectedId, setSelectedModel,
     // 줄바꿈 목록에서는 키보드 포커스만 옮기고 페이지 스크롤은 유지한다.
-    if (focus) itemRefs.current[next]?.focus({ preventScroll: true });
-  }
-
-  function handleKey(event: KeyboardEvent<HTMLButtonElement>, itemIndex: number) {
-    const next = event.key === 'ArrowRight' ? itemIndex + 1
-      : event.key === 'ArrowLeft' ? itemIndex - 1
-        : event.key === 'Home' ? 0
-          : event.key === 'End' ? experiments.length - 1 : null;
-    if (next === null) return;
-    event.preventDefault();
-    select(next, true);
-  }
+    focusItem: (next) => itemRefs.current[next]?.focus({ preventScroll: true }),
+  });
+  const select = (nextIndex: number) => selection().select(nextIndex);
+  const handleKey = (event: KeyboardEvent<HTMLButtonElement>, itemIndex: number) => selection().handleKey(event, itemIndex);
 
   return (
     <section id="agent-experiments" className={styles.section} aria-labelledby="agent-experiments-heading"
