@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
 import { motionReduced } from '../../../../src/features/settings/state/motionPreference.ts';
 import { createChatPanelLifecycle } from '../../../../src/features/chat/state/chatPanelLifecycle.ts';
 import { chatProviderFixture } from '../state/chatProviderFixtures.mjs';
 import { loadAskAiButton } from './askAiButtonModule.mjs';
+import { renderChatWidget } from './chatWidgetRender.mjs';
 
 /**
  * Provider가 쓰는 패널 수명 모듈(chatPanelLifecycle)의 open/close/popstate와 실제 질문 수명을
@@ -195,6 +195,20 @@ test('닫힘 중 AskAi 요청을 stop하면 재열기 뒤 중단된 실제 답�
 });
 
 test('재열기마다 패널 DOM 수명을 바꾸므로 이전 native animationend를 새 패널과 공유하지 않는다', () => {
-  const widget = readFileSync(new URL('../../../../src/features/chat/ui/ChatWidget.tsx', import.meta.url), 'utf8');
-  assert.match(widget, /<section\s+key=\{panelGeneration\}\s+id="portfolio-chat-dialog"/u);
+  const dialog = view => view.find(element => element.props?.id === 'portfolio-chat-dialog');
+  const [first, second] = [1, 2].map(panelGeneration => dialog(renderChatWidget({ panelGeneration })));
+  assert.ok(first.key !== null && first.key !== undefined, '패널 DOM은 세대를 key로 갖는다');
+  assert.notEqual(first.key, second.key, '세대가 바뀌면 React가 새 DOM으로 다시 만든다');
+
+  // 닫히는 중 패널 자신의 animationend만 닫기를 마무리하고, 세대 없이 불러 그 렌더의 세대로만 끝낸다.
+  const calls = [];
+  const closing = dialog(renderChatWidget({ isClosing: true, completeCloseAnimation: (...args) => calls.push(args) }));
+  const self = {};
+  closing.props.onAnimationEnd({ target: {}, currentTarget: self });
+  assert.deepEqual(calls, [], '안쪽 요소의 animationend는 무시한다');
+  closing.props.onAnimationEnd({ target: self, currentTarget: self });
+  assert.deepEqual(calls, [[]]);
+  const open = dialog(renderChatWidget({ isClosing: false, completeCloseAnimation: (...args) => calls.push(args) }));
+  open.props.onAnimationEnd({ target: self, currentTarget: self });
+  assert.equal(calls.length, 1, '여는 연출의 animationend는 닫기를 마무리하지 않는다');
 });

@@ -54,12 +54,28 @@ import { useChatDockViewport } from "./useChatDockViewport";
 import { useChatInputHistory } from "../history/useChatInputHistory";
 import { CHAT_ACTION_RESTORE_CHAT_INPUT_EVENT } from "../navigation";
 import type { ActionId, AudienceChoice } from "../types";
+import {
+  BOTTOM_PIN_THRESHOLD_PX,
+  chooseAudience as chooseAudienceFor,
+  composerSubmitDisabled,
+  connectJellyPanel,
+  followShrinkingPanel,
+  listenChatInputRestore,
+  observeExternalGuideHeight,
+  releasePinForUpwardScroll as releaseListPinForUpwardScroll,
+  scheduleOpenFocus,
+  startQuickAction as startQuickActionFor,
+  submitChatDraft,
+  touchDragsListUp,
+  trackResponseFocusRestore,
+  updateBottomPinForCommit,
+  updatePinAfterListScroll,
+  wheelScrollsListUp,
+} from "./chatPanelDom";
 import styles from "./ChatWidget.module.css";
 
 /** 목록 하단에서 이만큼 안쪽이면 "바닥을 보고 있다"고 판단한다. */
-const BOTTOM_PIN_THRESHOLD_PX = 64;
 /** 손가락을 이만큼 아래로 끌면 위로 올리려는 것으로 본다. 탭할 때의 떨림은 넘기지 않는다. */
-const TOUCH_SCROLL_UP_SLOP_PX = 6;
 /** 모바일 키보드가 뷰포트를 줄인 뒤 안정될 때까지 기다리는 시간이다. */
 const KEYBOARD_SETTLE_DELAY_MS = 220;
 /** 빠른 메뉴가 접히는 연출 길이다. 이후 DOM에서 제거한다. */
@@ -420,32 +436,7 @@ export function ChatWidget() {
       return;
     }
 
-    const updateHeight = (height: number) => {
-      root.style.setProperty(
-        "--guided-tour-external-height",
-        `${Math.ceil(height)}px`,
-      );
-    };
-    if (typeof ResizeObserver === "undefined") {
-      const frame = window.requestAnimationFrame(() =>
-        updateHeight(guide.getBoundingClientRect().height),
-      );
-      return () => {
-        window.cancelAnimationFrame(frame);
-        root.style.removeProperty("--guided-tour-external-height");
-      };
-    }
-
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const borderSize = entry.borderBoxSize[0]?.blockSize;
-      updateHeight(borderSize ?? entry.contentRect.height);
-    });
-    observer.observe(guide);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty("--guided-tour-external-height");
-    };
+    return observeExternalGuideHeight({ window, root, guide });
   }, [guidedTourExternal]);
 
   /**
@@ -551,22 +542,16 @@ export function ChatWidget() {
    * 방금 추가한 사용자 말풍선이 그려지기 전에 화면이 흔들리기 때문이다.
    */
   const startQuickAction = useCallback(
-    (prompt: string, actionId: ActionId) => {
-      if (!canSend) return;
-      setActiveQuickDestination(actionId);
-      void sendMessage(prompt, "explanation");
-      window.requestAnimationFrame(() => navigateAction(actionId));
-    },
+    (prompt: string, actionId: ActionId) => startQuickActionFor({
+      canSend, setActiveQuickDestination, sendMessage, navigateAction,
+      requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
+    }, prompt, actionId),
     [canSend, navigateAction, sendMessage],
   );
 
   /** 온보딩에서 관점을 고르면 저장하고 그 관점의 첫 질문을 바로 보낸다. */
   const chooseAudience = useCallback(
-    (choice: AudienceChoice, prompt: string) => {
-      if (!canSend) return;
-      selectAudience(choice);
-      void sendMessage(prompt, "explanation");
-    },
+    (choice: AudienceChoice, prompt: string) => chooseAudienceFor({ canSend, selectAudience, sendMessage }, choice, prompt),
     [canSend, selectAudience, sendMessage],
   );
 
@@ -820,23 +805,10 @@ export function ChatWidget() {
    * 자랄 때마다 다시 끌려 내려간다. 그래서 위로 움직였으면 문턱 안쪽이어도 푼다.
    * 답변이 짧아져 브라우저가 scrollTop을 깎은 경우는 여전히 바닥이라 풀지 않는다.
    */
-  const handleMessageScroll = useCallback(() => {
-    const list = messageListRef.current;
-    if (!list) return;
-    const previousScrollTop = lastListScrollTopRef.current;
-    lastListScrollTopRef.current = list.scrollTop;
-    if (
-      isBottomPinnedRef.current &&
-      Date.now() < preservePinUntilRef.current
-    ) {
-      return;
-    }
-    const distance = list.scrollHeight - list.scrollTop - list.clientHeight;
-    const movedUp = list.scrollTop < previousScrollTop - 1 && distance > 1;
-    isBottomPinnedRef.current =
-      !movedUp && distance <= BOTTOM_PIN_THRESHOLD_PX;
-    if (!isBottomPinnedRef.current) cancelPinnedScroll();
-  }, [cancelPinnedScroll]);
+  const handleMessageScroll = useCallback(() => updatePinAfterListScroll({
+    messageListRef, lastListScrollTopRef, isBottomPinnedRef, preservePinUntilRef,
+    now: Date.now(), cancelPinnedScroll,
+  }), [cancelPinnedScroll]);
 
   /** 입력창에 포커스가 들어올 때, 키보드가 올라오기 전의 위치를 보존한다. */
   const handleInputFocus = useCallback(() => {
@@ -864,16 +836,14 @@ export function ChatWidget() {
    * 이미 맨 위면 풀지 않는다. 짧은 대화에서 휠만 굴렸는데 고정이 풀리면 뒤이은
    * 답변이 길어져도 따라 내려가지 않는다.
    */
-  const releasePinForUpwardScroll = useCallback(() => {
-    handleUserScrollIntent();
-    const list = messageListRef.current;
-    if (list && list.scrollTop > 0) isBottomPinnedRef.current = false;
-  }, [handleUserScrollIntent]);
+  const releasePinForUpwardScroll = useCallback(() => releaseListPinForUpwardScroll({
+    messageListRef, isBottomPinnedRef, handleUserScrollIntent,
+  }), [handleUserScrollIntent]);
 
   /** 휠을 위로 굴리면 고정을 푼다. Ctrl+휠은 화면 확대라 목록 스크롤이 아니다. */
   const handleMessageWheel = useCallback(
     (event: WheelEvent<HTMLDivElement>) => {
-      if (event.deltaY < 0 && !event.ctrlKey) releasePinForUpwardScroll();
+      if (wheelScrollsListUp(event)) releasePinForUpwardScroll();
       else handleUserScrollIntent();
     },
     [handleUserScrollIntent, releasePinForUpwardScroll],
@@ -890,10 +860,7 @@ export function ChatWidget() {
   /** 손가락을 아래로 끌면 목록은 위로 올라가므로 고정을 푼다. */
   const handleMessageTouchMove = useCallback(
     (event: TouchEvent<HTMLDivElement>) => {
-      const y = event.touches[0]?.clientY;
-      if (y !== undefined && y - touchStartYRef.current > TOUCH_SCROLL_UP_SLOP_PX) {
-        releasePinForUpwardScroll();
-      }
+      if (touchDragsListUp(touchStartYRef.current, event)) releasePinForUpwardScroll();
     },
     [releasePinForUpwardScroll],
   );
@@ -927,100 +894,25 @@ export function ChatWidget() {
 
   // 응답이 끝나면 입력창으로 포커스를 되돌린다. 다만 응답 중에 사용자가
   // 패널 밖으로 나갔다면 끌어오지 않는다. 읽던 자리를 뺏는 셈이 된다.
-  useEffect(() => {
-    if (focusPanelGenerationRef.current !== panelGeneration) {
-      focusPanelGenerationRef.current = panelGeneration;
-      focusWasInsidePanelDuringLoadingRef.current = false;
-      wasLoadingRef.current = isLoading;
-      return;
-    }
-    const wasLoading = wasLoadingRef.current;
-    const panel = panelRef.current;
-    const activeElement = document.activeElement;
-
-    if (!wasLoading && isLoading) {
-      focusWasInsidePanelDuringLoadingRef.current = Boolean(
-        panel && activeElement instanceof Node && panel.contains(activeElement),
-      );
-    }
-
-    let restoreFrame = 0;
-    if (wasLoading && !isLoading) {
-      const shouldRestoreInputFocus = Boolean(
-        panel &&
-          (focusWasInsidePanelDuringLoadingRef.current ||
-            (activeElement instanceof Node && panel.contains(activeElement))),
-      );
-      focusWasInsidePanelDuringLoadingRef.current = false;
-
-      if (
-        shouldRestoreInputFocus &&
-        isOpen &&
-        !isClosing &&
-        availability === "online"
-      ) {
-        restoreFrame = window.requestAnimationFrame(() => {
-          const currentPanel = panelRef.current;
-          const currentInput = inputRef.current;
-          const currentActiveElement = document.activeElement;
-          const focusStayedInPanel = Boolean(
-            currentPanel &&
-              currentActiveElement instanceof Node &&
-              currentPanel.contains(currentActiveElement),
-          );
-          const focusWasReleasedWithControl =
-            currentActiveElement === document.body ||
-            currentActiveElement === document.documentElement;
-
-          if (currentInput && (focusStayedInPanel || focusWasReleasedWithControl)) {
-            currentInput.focus({ preventScroll: true });
-          }
-        });
-      }
-    }
-
-    wasLoadingRef.current = isLoading;
-    return () => window.cancelAnimationFrame(restoreFrame);
-  }, [availability, isClosing, isLoading, isOpen, panelGeneration]);
+  useEffect(() => trackResponseFocusRestore({
+    window, document, panelGeneration, isLoading, isOpen, isClosing, availability,
+    focusPanelGenerationRef, focusWasInsidePanelDuringLoadingRef, wasLoadingRef, panelRef, inputRef,
+  }), [availability, isClosing, isLoading, isOpen, panelGeneration]);
 
   // 도구가 화면을 옮긴 뒤 보내는 복원 신호를 받아 입력창을 다시 잡는다.
-  useEffect(() => {
-    let restoreFrame = 0;
-    const restoreChatInputFocus = () => {
-      if (!isOpen || isClosing || availability !== "online") return;
-      window.cancelAnimationFrame(restoreFrame);
-      restoreFrame = window.requestAnimationFrame(() => {
-        inputRef.current?.focus({ preventScroll: true });
-      });
-    };
-    window.addEventListener(
-      CHAT_ACTION_RESTORE_CHAT_INPUT_EVENT,
-      restoreChatInputFocus,
-    );
-    return () => {
-      window.cancelAnimationFrame(restoreFrame);
-      window.removeEventListener(
-        CHAT_ACTION_RESTORE_CHAT_INPUT_EVENT,
-        restoreChatInputFocus,
-      );
-    };
-  }, [availability, isClosing, isOpen, panelGeneration]);
+  useEffect(() => listenChatInputRestore({
+    window, eventName: CHAT_ACTION_RESTORE_CHAT_INPUT_EVENT,
+    canRestore: isOpen && !isClosing && availability === "online", inputRef,
+  }), [availability, isClosing, isOpen, panelGeneration]);
 
   // 새 답변·오류가 생기거나 패널이 열릴 때 목록을 바닥에 붙인다.
   // 방문자가 새 질문을 보냈으면 위로 올려 둔 상태여도 다시 붙인다. 보낸 질문과
   // 답변이 시작되는 자리를 보여 줘야 한다.
   useLayoutEffect(() => {
-    const justOpened = isOpen && (!wasOpenForScrollRef.current
-      || scrollPanelGenerationRef.current !== panelGeneration);
-    const sentQuestion = userMessageCount > userMessageCountRef.current;
-    userMessageCountRef.current = userMessageCount;
-    if (justOpened) {
-      lastListScrollTopRef.current = messageListRef.current?.scrollTop ?? 0;
-    }
-    if (justOpened || sentQuestion) isBottomPinnedRef.current = true;
-    if (isOpen && isBottomPinnedRef.current) schedulePinnedScroll();
-    wasOpenForScrollRef.current = isOpen;
-    scrollPanelGenerationRef.current = panelGeneration;
+    updateBottomPinForCommit({
+      isOpen, panelGeneration, userMessageCount, messageListRef, wasOpenForScrollRef,
+      scrollPanelGenerationRef, userMessageCountRef, lastListScrollTopRef, isBottomPinnedRef, schedulePinnedScroll,
+    });
     // 배열 자체가 아니라 길이와 마지막 말풍선의 길이만 본다. delta마다 새
     // 배열이 오지만 스크롤이 필요한 변화는 이 둘로 충분히 잡힌다.
   }, [
@@ -1089,34 +981,7 @@ export function ChatWidget() {
       return;
     }
 
-    const initialScrollTop = list.scrollTop;
-    const startedAt = window.performance.now();
-    let frame = 0;
-    const followShrinkingPanel = (now: number) => {
-      const progress = Math.min(
-        1,
-        (now - startedAt) / TOUR_LAYOUT_TRANSITION_MS,
-      );
-      const eased = 1 - (1 - progress) ** 3;
-      const maxScrollTop = Math.max(
-        0,
-        list.scrollHeight - list.clientHeight,
-      );
-      list.scrollTop =
-        initialScrollTop + (maxScrollTop - initialScrollTop) * eased;
-      if (progress < 1) {
-        frame = window.requestAnimationFrame(followShrinkingPanel);
-      }
-    };
-    frame = window.requestAnimationFrame(followShrinkingPanel);
-    const settleTimer = window.setTimeout(() => {
-      list.scrollTop = list.scrollHeight;
-    }, TOUR_LAYOUT_TRANSITION_MS + 80);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(settleTimer);
-    };
+    return followShrinkingPanel({ window, list, durationMs: TOUR_LAYOUT_TRANSITION_MS });
   }, [guidedTourExternal, isClosing, isOpen, motion, panelGeneration]);
 
   // 모바일에서 키보드가 오르내려 뷰포트가 바뀌어도 바닥 고정을 유지한다.
@@ -1156,21 +1021,9 @@ export function ChatWidget() {
 
   // 열면 입력창으로, 닫으면 플로팅 버튼으로 포커스를 옮긴다. 모바일에서는
   // 요청한 경우에만 입력창을 잡는다. 여는 즉시 키보드가 올라오면 패널이 가려진다.
-  useEffect(() => {
-    let focusFrame = 0;
-    if (
-      isOpen &&
-      !isClosing &&
-      availability === "online" &&
-      (!isMobile || focusInputOnOpen)
-    ) {
-      focusFrame = window.requestAnimationFrame(() => inputRef.current?.focus());
-    } else if (!isOpen && wasOpenRef.current) {
-      focusFrame = window.requestAnimationFrame(() => triggerRef.current?.focus());
-    }
-    wasOpenRef.current = isOpen;
-    return () => window.cancelAnimationFrame(focusFrame);
-  }, [availability, focusInputOnOpen, isClosing, isMobile, isOpen, panelGeneration]);
+  useEffect(() => scheduleOpenFocus({
+    window, isOpen, isClosing, availability, isMobile, focusInputOnOpen, wasOpenRef, inputRef, triggerRef,
+  }), [availability, focusInputOnOpen, isClosing, isMobile, isOpen, panelGeneration]);
 
   // 연출 옵션은 PC 패널에만 적용하고, 모바일은 기존 미디어쿼리 동작을 그대로 둔다.
   // 젤리 엔진은 지연 로딩이라, 불러오지 못하면 젤리 표현을 포기하고 평범한
@@ -1197,54 +1050,12 @@ export function ChatWidget() {
     const trigger = triggerRef.current ?? externalTourChatButtonRef.current;
     if (!panel || !trigger) return;
 
-    let layoutTransitionResetFrame = 0;
-    if (transitionedFromDock) {
-      panel.style.transition = "none";
-      void panel.offsetHeight;
-      layoutTransitionResetFrame = window.requestAnimationFrame(() =>
-        panel.style.removeProperty("transition"),
-      );
-    }
-
-    // 젤리 엔진은 캔버스 물리 계산이라 무겁고 이 연출에서만 쓴다. 첫 화면
-    // 번들에 싣지 않고 패널이 실제로 열릴 때 불러온다.
-    let cancelled = false;
-    let engine: ElasticJellyPanel | null = null;
-    void import("../../../lib/ElasticJellyPanel")
-      .then(({ default: JellyPanel }) => {
-        if (cancelled) return;
-        try {
-          engine = new JellyPanel(trigger, panel, {
-            onSurfaceReadyChange: setJellySurfaceReady,
-          });
-          jellyRef.current = engine;
-          engine.open({ animate: !transitionedFromDock });
-        } catch (initError) {
-          console.error("젤리 패널 애니메이션을 시작하지 못했습니다.", initError);
-          engine?.destroy();
-          engine = null;
-          jellyRef.current = null;
-          setJellyUnavailable(true);
-        }
-      })
-      .catch((loadError: unknown) => {
-        if (cancelled) return;
-        console.error(
-          "젤리 패널 애니메이션 모듈을 불러오지 못했습니다.",
-          loadError,
-        );
-        setJellyUnavailable(true);
-      });
-
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(layoutTransitionResetFrame);
-      panel.style.removeProperty("transition");
-      engine?.destroy();
-      jellyRef.current = null;
-      // 엔진이 수축을 마치기 전에 정리되면 FAB에 남는 인라인 레이어 값을 되돌린다.
-      trigger.style.zIndex = "";
-    };
+    return connectJellyPanel({
+      window, panel, trigger, transitionedFromDock, jellyRef,
+      load: () => import("../../../lib/ElasticJellyPanel"),
+      onSurfaceReadyChange: setJellySurfaceReady,
+      onUnavailable: () => setJellyUnavailable(true),
+    });
   }, [isDocked, isJelly, isOpen, panelGeneration]);
 
   // 닫기가 시작되면 젤리 엔진에 수축을 지시한다.
@@ -1268,11 +1079,7 @@ export function ChatWidget() {
    */
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const message = draft.trim();
-    if (!message || !canSend) return;
-    resetInputHistoryNavigation("");
-    setDraft("");
-    await sendMessage(message);
+    await submitChatDraft({ draft, canSend, resetInputHistoryNavigation, setDraft, sendMessage });
   };
 
   /**
@@ -1651,7 +1458,7 @@ export function ChatWidget() {
                     ) : (
                       <button
                         type="submit"
-                        disabled={!chatVm.composer.canSend || draft.trim().length === 0}
+                        disabled={composerSubmitDisabled(chatVm.composer.canSend, draft)}
                       >
                         {chatVm.composer.sendLabel}
                       </button>

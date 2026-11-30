@@ -6,6 +6,7 @@ import { ACTION_ROUTES } from '../../../../src/features/chat/constants.ts';
 import * as chatConstants from '../../../../src/features/chat/constants.ts';
 import { chatProviderFixture, loadChatApi } from '../state/chatProviderFixtures.mjs';
 import { initialMessages } from '../../../../src/features/chat/state/chatTurnLifecycle.ts';
+import { chooseAudience, startQuickAction } from '../../../../src/features/chat/ui/chatPanelDom.ts';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
@@ -31,20 +32,6 @@ const compile = (source, jsx = false) => ts.transpileModule(source, { compilerOp
   ...(jsx ? { jsx: ts.JsxEmit.ReactJSX } : {}),
 } }).outputText;
 
-function declarations(path, names) {
-  const source = readFileSync(new URL(path, import.meta.url), 'utf8');
-  const ast = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const found = [];
-  function visit(node) {
-    if (ts.isVariableDeclaration(node) && names.includes(node.name.getText(ast))) found.push(`const ${node.getText(ast)};`);
-    if (ts.isFunctionDeclaration(node) && names.includes(node.name?.text)) found.push(node.getText(ast));
-    ts.forEachChild(node, visit);
-  }
-  visit(ast); assert.equal(found.length, names.length);
-  return compile(found.join('\n') + `\nreturn { ${names.join(', ')} };`);
-}
-const widgetCallbacks = declarations('../../../../src/features/chat/ui/ChatWidget.tsx', ['chooseAudience', 'startQuickAction']);
-
 function loadComponent(path, stubs = {}) {
   const absolute = new URL(path, import.meta.url);
   const localRequire = createRequire(absolute);
@@ -62,10 +49,10 @@ const { MessageItem } = loadComponent('../../../../src/features/chat/ui/MessageI
 test('공통 canSend가 false면 관점/빠른 시작 콜백도 선택·전송·화면 이동을 만들지 않는다', () => {
   const effects = [];
   const record = (...args) => effects.push(args);
-  const callbacks = new Function('useCallback', 'selectAudience', 'sendMessage', 'setActiveQuickDestination', 'window', 'navigateAction', 'canSend', widgetCallbacks)(
-    fn => fn, record, record, record, { requestAnimationFrame: record }, record, false);
-  callbacks.chooseAudience('recruiter', '소개해 줘');
-  callbacks.startQuickAction('프로젝트 설명', 'project_overview', 'developer');
+  const deps = { canSend: false, selectAudience: record, sendMessage: record, setActiveQuickDestination: record,
+    requestAnimationFrame: record, navigateAction: record };
+  chooseAudience(deps, 'recruiter', '소개해 줘');
+  startQuickAction(deps, '프로젝트 설명', 'project_overview');
   assert.deepEqual(effects, []);
 });
 
@@ -149,10 +136,15 @@ function flowFixture(t, { streaming = true } = {}) {
   const f = chatProviderFixture(t, { streaming, messages: initialMessages(), onAudience: value => { selected = value; },
     api: { createChatSession: api.createChatSession, streamChatTurn: api.streamChatTurn,
       streamChatToolResults: api.streamChatToolResults, closeChatSession: api.closeChatSession } });
-  const callbacks = new Function('useCallback', 'selectAudience', 'sendMessage', 'setActiveQuickDestination', 'window', 'navigateAction', 'canSend', widgetCallbacks)(
-    fn => fn, value => { selected = value; }, (...args) => {
-      const pending = f.send(...args); pendingSends.push(pending); return pending;
-    }, () => {}, { requestAnimationFrame: callback => frames.push(callback) }, actionId => navigations.push(ACTION_ROUTES[actionId]), true);
+  // ChatWidget이 온보딩에 넘기는 두 콜백과 같은 함수(chatPanelDom)를 같은 값으로 묶는다.
+  const deps = { canSend: true, selectAudience: value => { selected = value; },
+    sendMessage: (...args) => { const pending = f.send(...args); pendingSends.push(pending); return pending; },
+    setActiveQuickDestination: () => {}, requestAnimationFrame: callback => frames.push(callback),
+    navigateAction: actionId => navigations.push(ACTION_ROUTES[actionId]) };
+  const callbacks = {
+    chooseAudience: (choice, prompt) => chooseAudience(deps, choice, prompt),
+    startQuickAction: (prompt, actionId) => startQuickAction(deps, prompt, actionId),
+  };
   const turns = () => wire.filter(item => item.path.endsWith('/turns'));
   return { f, wire, turns, navigations, get selected() { return selected; },
     async click(entry) {

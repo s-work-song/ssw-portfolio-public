@@ -16,6 +16,8 @@ import { ChatApiError } from '../../../../src/features/chat/transport/sse.ts';
 import { toolResultDisplayStatus, toolResultText } from '../../../../src/features/chat/workflow/toolResultPresentation.ts';
 import { CHAT_QUICK_START_OPTION_BY_ACTION_ID } from '../../../../src/features/chat/constants.ts';
 import { chatProviderFixture } from '../state/chatProviderFixtures.mjs';
+import { composerSubmitDisabled, submitChatDraft } from '../../../../src/features/chat/ui/chatPanelDom.ts';
+import { renderChatWidget } from '../ui/chatWidgetRender.mjs';
 
 const message = (id, role, content, extra = {}) => ({
   id, role, content, kind: 'message', ...extra,
@@ -272,30 +274,47 @@ test('실제 Provider: idle 카드 설명의 일시 실패도 보이는 재시�
 });
 
 test('실제 Widget submit: 서버 대기 중 버튼·Enter는 초안과 입력 이력을 지우지 않으며 본문 편집은 허용한다', async () => {
-  const source = readFileSync(new URL('../../../../src/features/chat/ui/ChatWidget.tsx', import.meta.url), 'utf8');
-  const start = source.indexOf('  const submit = async (event: FormEvent<HTMLFormElement>) =>');
-  const end = source.indexOf('\n  /**', start);
-  assert.ok(start >= 0 && end > start);
-  const ts = createRequire(import.meta.url)('typescript');
-  const compiled = ts.transpileModule(source.slice(start, end), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText;
   for (const retryWaitSeconds of [1, 65]) {
     const effects = [];
     const canSend = projectChatViewModel({ messages: [], availability: 'online', guidedTourStatus: 'idle',
       isLoading: false, retryWaitSeconds, usedSuggestedQuestionKeys: new Set() }).canSend;
-    const context = { canSend, draft: '작성 중인 새 질문', isLoading: false, retryWaitSeconds, availability: 'online',
+    await submitChatDraft({ canSend, draft: '작성 중인 새 질문',
       resetInputHistoryNavigation: value => effects.push(['history', value]), setDraft: value => effects.push(['draft', value]),
-      sendMessage: async value => effects.push(['send', value]) };
-    const submit = new Function(...Object.keys(context), `${compiled}\nreturn submit;`)(...Object.values(context));
-    await submit({ preventDefault() {} });
+      sendMessage: async value => effects.push(['send', value]) });
     assert.deepEqual(effects, []);
+
+    const view = renderChatWidget({ retryWaitSeconds });
+    const textarea = view.find(element => element.type === 'textarea');
+    assert.equal(textarea.props.disabled, undefined, 'cooldown은 본문 편집을 막지 않는다');
+    assert.equal(textarea.props.readOnly, undefined);
+    assert.equal(view.find(element => element.type === 'button' && element.props.type === 'submit').props.disabled, true);
   }
-  assert.match(source, /disabled=\{!chatVm\.composer\.canSend \|\| draft\.trim\(\)\.length === 0\}/u);
-  assert.match(source, /event\.currentTarget\.form\?\.requestSubmit\(\)/u, 'Enter도 같은 submit 가드를 사용한다');
-  const textarea = source.slice(source.indexOf('<textarea'), source.indexOf('/>', source.indexOf('<textarea')));
-  assert.doesNotMatch(textarea, /disabled|readOnly/u, 'cooldown은 본문 편집을 막지 않는다');
-  assert.match(source, /chatVm\.composer\.showStop/u, '진행 중 요청은 명시적으로 중단할 수 있다');
+  const effects = [];
+  await submitChatDraft({ canSend: true, draft: '  보낼 질문  ',
+    resetInputHistoryNavigation: value => effects.push(['history', value]), setDraft: value => effects.push(['draft', value]),
+    sendMessage: async value => effects.push(['send', value]) });
+  assert.deepEqual(effects, [['history', ''], ['draft', ''], ['send', '보낼 질문']], '보낼 때만 초안과 이력을 비운다');
+  assert.equal(composerSubmitDisabled(true, '질문'), false);
+  assert.equal(composerSubmitDisabled(false, '질문'), true);
+  assert.equal(composerSubmitDisabled(true, '   '), true);
+
+  // Enter는 form을 거쳐 같은 submit 가드를 쓴다. Shift+Enter는 줄바꿈이다.
+  const textarea = renderChatWidget().find(element => element.type === 'textarea');
+  const submits = [];
+  const key = (extra) => ({ key: 'Enter', shiftKey: false, altKey: false, ctrlKey: false, metaKey: false,
+    nativeEvent: { isComposing: false }, preventDefault() {}, currentTarget: { form: { requestSubmit: () => submits.push(extra) } }, ...extra });
+  textarea.props.onKeyDown(key({}));
+  textarea.props.onKeyDown(key({ shiftKey: true }));
+  assert.equal(submits.length, 1, 'Enter도 같은 submit 가드를 사용한다');
+
+  // 진행 중 요청은 명시적으로 중단할 수 있다.
+  const stopGenerating = () => {};
+  const loading = renderChatWidget({ isLoading: true, stopGenerating,
+    messages: [{ id: 'u', role: 'user', content: '질문', kind: 'message' },
+      { id: 'a', role: 'assistant', content: '', kind: 'message', generationState: 'streaming' }] });
+  const stop = loading.find(element => element.type === 'button' && element.props.onClick === stopGenerating);
+  assert.ok(stop, '진행 중 요청은 명시적으로 중단할 수 있다');
+  assert.equal(loading.find(element => element.type === 'button' && element.props.type === 'submit'), undefined);
 });
 
 test('실패 표시는 공개용 안내만 쓰고 오류 원문·추천·문단 액션을 렌더하지 않는다', () => {
@@ -442,11 +461,20 @@ test('실제 MessageItem 렌더: 생성 단계·실패·중단 상태를 칩과 
   const toolsEnd = working.indexOf('</div>', working.indexOf('aria-label="화면 도구 실행 결과"'));
   assert.ok(toolsEnd >= 0);
   assert.ok(working.indexOf('role="status"') > toolsEnd, '진행 상태는 도구 결과 아래에 표시한다');
+  const streaming = renderChatWidget({ isLoading: true, messages: [
+    { id: 'u', role: 'user', content: '질문', kind: 'message' },
+    { id: 'a', role: 'assistant', content: '', kind: 'message', generationState: 'streaming' }] });
+  assert.equal((streaming.html.match(/role="status"/gu) ?? []).length, 1, '생성 안내는 말풍선 행 하나에만 있고 하단에서 중복하지 않는다');
+  assert.equal(streaming.html.includes('class="loading"'), false);
+  const failedTurn = (id, user) => [{ id: user, role: 'user', content: user, kind: 'message' },
+    failedChatMessage(message(id, 'assistant', ''), false)];
+  const retrying = renderChatWidget({ retryWaitSeconds: 9, messages: [
+    ...failedTurn('old', 'u1'), ...failedTurn('last', 'u2')].map(item => ({ ...item, retryAllowed: item.role === 'assistant' })) });
+  const waits = retrying.elements.filter(element => element.props?.message?.role === 'assistant' && 'retryWaitSeconds' in element.props)
+    .map(element => [element.props.message.id, element.props.retryWaitSeconds]);
+  assert.deepEqual(waits, [['old', 0], ['last', 9]], '대기는 마지막 활성 말풍선에만 전달하며 이전 실패 말풍선에 붙이지 않는다');
+  // 점 애니메이션의 모양은 CSS에만 있다(렌더로 볼 수 없는 정적 계약).
   const widgetCss = readFileSync(new URL('../../../../src/features/chat/ui/ChatWidget.module.css', import.meta.url), 'utf8');
-  const widget = readFileSync(new URL('../../../../src/features/chat/ui/ChatWidget.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(widget, /className=\{styles\.loading\}/u, '생성 안내는 하단에서 중복하지 않는다');
-  assert.match(widget, /retryWaitSeconds=\{row\.retryWaitSeconds\}/u,
-    '대기는 마지막 활성 말풍선에만 전달하며 이전 실패 말풍선에 붙이지 않는다');
   assert.match(widgetCss, /\.generationDots span\s*\{[^}]*animation:\s*generationDot 1\.2s[^}]*infinite/u);
   const failed = render({ ...props, message: failedChatMessage(message('c', 'assistant', '', { toolResults: [chip] }), true) });
   assert.ok(failed.includes('data-tool-status="applied"'));

@@ -3,6 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createChatPanelLifecycle } from '../../../../src/features/chat/state/chatPanelLifecycle.ts';
 import { loadAskAiButton } from '../ui/askAiButtonModule.mjs';
+import { renderChatWidget } from '../ui/chatWidgetRender.mjs';
+import { projectChatViewModel } from '../../../../src/features/chat/view-model/chatViewModel.ts';
 import { connectChatAvailabilityMonitor, createChatAvailabilityMonitor, canSendUnverifiedExplanation, chatAvailabilityPresentation, chatFailureAvailability, CHAT_STATUS_TIMEOUT_MS } from '../../../../src/features/chat/transport/chatAvailability.ts';
 
 const response = status => ({ status, checkedAt: '2026-10-12T00:00:00.000Z' });
@@ -282,13 +284,24 @@ test('idle 첫 질문은 대화·작성 입력·진행 및 중단 UI를 보여 �
     showCheckingScreen: false, showOfflineScreen: false, showOfflineBanner: false, composerVisible: true,
   });
   assert.equal(canSendUnverifiedExplanation('idle', 'default'), false);
-  const widget = readFileSync(new URL('../../../../src/features/chat/ui/ChatWidget.tsx', import.meta.url), 'utf8');
-  const vm = readFileSync(new URL('../../../../src/features/chat/view-model/chatViewModel.ts', import.meta.url), 'utf8');
-  assert.match(vm, /chatAvailabilityPresentation\(availability, hasConversation\)/);
-  assert.match(widget, /\{showCheckingScreen \? \(/);
-  assert.match(widget, /\{composerVisible && \(/);
-  assert.match(widget, /\{chatVm\.composer\.showStop \? \([\s\S]*?onClick=\{stopGenerating\}/);
-  assert.match(widget, /disabled=\{!chatVm\.composer\.canSend \|\| draft\.trim\(\)\.length === 0\}/);
+  const conversation = [{ id: 'chat-greeting', role: 'assistant', content: '안녕하세요', kind: 'greeting' },
+    { id: 'u', role: 'user', content: '카드 질문', kind: 'message' },
+    { id: 'a', role: 'assistant', content: '', kind: 'message', generationState: 'streaming' }];
+  const vm = projectChatViewModel({ messages: conversation, availability: 'idle', guidedTourStatus: 'idle',
+    isLoading: true, retryWaitSeconds: 0, usedSuggestedQuestionKeys: new Set() });
+  assert.deepEqual(vm.availability, chatAvailabilityPresentation('idle', true), '화면 모델은 같은 표시 규칙을 쓴다');
+  const stopGenerating = () => {};
+  const view = renderChatWidget({ availability: 'idle', isLoading: true, messages: conversation, stopGenerating });
+  assert.equal(view.find(element => element.type?.name === 'ChatAvailabilityCheckingScreen'), undefined, '확인 중 화면을 띄우지 않는다');
+  assert.ok(view.find(element => element.type === 'textarea'), '작성 입력을 보여 준다');
+  assert.ok(view.html.includes('카드 질문'), '대화를 보여 준다');
+  assert.ok(view.find(element => element.type === 'button' && element.props.onClick === stopGenerating), '진행 중 요청은 중단할 수 있다');
+  const idle = renderChatWidget({ availability: 'idle', messages: conversation.slice(0, 2) });
+  assert.equal(idle.find(element => element.type === 'button' && element.props.type === 'submit').props.disabled, true,
+    '일반 전송은 연결 확인 전에는 막는다');
+  const first = renderChatWidget({ availability: 'idle' });
+  assert.ok(first.find(element => element.type?.name === 'ChatAvailabilityCheckingScreen'), '대화 전 idle은 확인 중 화면이다');
+  assert.equal(first.find(element => element.type === 'textarea'), undefined);
 });
 
 test('초기 준비·명시적 확인·확인된 오프라인의 기존 화면과 입력 경계를 유지한다', () => {
