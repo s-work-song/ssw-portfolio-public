@@ -24,6 +24,7 @@ import {
 } from "../state/ChatContext";
 import { GuidedTourCard, GuidedTourInvite } from "../onboarding/GuidedTourCard";
 import { ChatFabTrigger } from "./ChatFabTrigger";
+import { ChatPanelLoadBoundary } from "./ChatPanelLoadBoundary";
 import { loadChatPanelModule } from "./chatPanelLoader";
 import { QuickMenu } from "./QuickMenu";
 import { observeExternalGuideHeight } from "./chatPanelDom";
@@ -256,17 +257,21 @@ export function ChatWidget() {
 
   return (
     <div ref={rootRef} className={rootClassName} style={visualViewportStyle}>
-      {panelMounted && <ChatPanelDialog
-        isMobile={isMobile}
-        isDocked={isDocked}
-        guidedTourInternal={guidedTourInternal}
-        guidedTourExternal={guidedTourExternal}
-        triggerRef={triggerRef}
-        externalTourChatButtonRef={externalTourChatButtonRef}
-        tourControls={tourControls}
-        activeQuickDestination={activeQuickDestination}
-        setActiveQuickDestination={setActiveQuickDestination}
-      />}
+      {panelMounted && (
+        <ChatPanelLoadBoundary isOpen={isOpen}>
+          <ChatPanelDialog
+            isMobile={isMobile}
+            isDocked={isDocked}
+            guidedTourInternal={guidedTourInternal}
+            guidedTourExternal={guidedTourExternal}
+            triggerRef={triggerRef}
+            externalTourChatButtonRef={externalTourChatButtonRef}
+            tourControls={tourControls}
+            activeQuickDestination={activeQuickDestination}
+            setActiveQuickDestination={setActiveQuickDestination}
+          />
+        </ChatPanelLoadBoundary>
+      )}
 
       {!isOpen &&
         !isClosing &&

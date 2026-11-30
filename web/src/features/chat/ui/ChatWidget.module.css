@@ -368,6 +368,11 @@
   padding: 14px;
 }
 
+/* 대화창 청크를 불러오지 못했을 때의 안내 패널이다. 패널 자리와 모양만 빌리고 높이는 내용에 맞춘다. */
+.panelLoadError {
+  height: auto;
+}
+
 .availabilityState {
   display: flex;
   min-height: 100%;
