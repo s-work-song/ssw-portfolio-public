@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { createChatAvailabilityMonitor, canSendUnverifiedExplanation, chatAvailabilityPresentation, chatFailureAvailability, CHAT_STATUS_TIMEOUT_MS } from '../../../../src/features/chat/transport/chatAvailability.ts';
+import { createChatPanelLifecycle } from '../../../../src/features/chat/state/chatPanelLifecycle.ts';
+import { loadAskAiButton } from '../ui/askAiButtonModule.mjs';
+import { connectChatAvailabilityMonitor, createChatAvailabilityMonitor, canSendUnverifiedExplanation, chatAvailabilityPresentation, chatFailureAvailability, CHAT_STATUS_TIMEOUT_MS } from '../../../../src/features/chat/transport/chatAvailability.ts';
 
 const response = status => ({ status, checkedAt: '2026-10-12T00:00:00.000Z' });
 async function settle() { for (let i = 0; i < 6; i++) await Promise.resolve(); }
@@ -202,12 +204,51 @@ test('실제 채팅 실패 보고는 상태 GET을 추가하거나 복구 조회
   f.monitor.stop();
 });
 
-test('hook은 focus·탭복귀·online 이벤트 GET을 등록하지 않고 채팅 실패 뒤 GET도 없다', () => {
+test('페이지 감시는 offline만 듣고 처음 한 번만 조용히 확인하며 focus·탭복귀·online·채팅 실패로 다시 GET하지 않는다', async t => {
+  // 훅 자체는 React effect라 직접 실행하지 않는다. 감시 연결(connectChatAvailabilityMonitor)은 아래에서 동작으로 보고,
+  // 훅이 그 밖에 재조회 리스너를 따로 달지 않는다는 정적 계약만 글자로 남긴다.
   const hook = readFileSync(new URL('../../../../src/features/chat/transport/useChatAvailability.ts', import.meta.url), 'utf8');
-  assert.doesNotMatch(hook, /addEventListener\(\s*["'](?:focus|online|visibilitychange)["']/);
-  const provider = readFileSync(new URL('../../../../src/features/chat/state/ChatProvider.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(provider, /refreshAvailability\(\{\s*silent:\s*true\s*\}\)/);
-  assert.match(provider, /if \(options\?\.checkAvailability !== false && availability !== "online"\)\s*\{\s*void refreshAvailability\(\)/);
+  assert.doesNotMatch(hook, /addEventListener/u);
+  let calls = 0;
+  const f = fixture(t, async () => { calls++; return response('online'); });
+  const listeners = new Map();
+  const target = {
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name, callback) => { if (listeners.get(name) === callback) listeners.delete(name); },
+  };
+  const disconnect = connectChatAvailabilityMonitor(f.monitor, target);
+  assert.deepEqual([...listeners.keys()], ['offline']);
+  await settle();
+  assert.equal(calls, 1);
+  assert.deepEqual(f.states, ['online'], '첫 확인은 확인 중 화면 없이 결과만 알린다');
+  f.monitor.report(chatFailureAvailability({ code: 'network' }));
+  t.mock.timers.tick(600_000);
+  await settle();
+  assert.equal(calls, 1, '채팅 실패 뒤에도 상태 GET을 더하지 않는다');
+  listeners.get('offline')();
+  assert.equal(f.states.at(-1), 'offline');
+  disconnect();
+  assert.equal(listeners.size, 0);
+});
+
+test('패널 열기는 연결이 확인되지 않았을 때만 상태를 다시 확인하고, 카드 질문처럼 확인을 끈 열기는 묻지 않는다', () => {
+  for (const [availability, options, expected] of [
+    ['online', undefined, 0], ['idle', undefined, 1], ['checking', undefined, 1], ['offline', undefined, 1],
+    ['offline', { checkAvailability: false }, 0], ['idle', { checkAvailability: false }, 0],
+  ]) {
+    const refreshes = [];
+    const ref = value => ({ current: value });
+    const panel = createChatPanelLifecycle({
+      refs: { mountedRef: ref(true), isOpenRef: ref(false), isClosingRef: ref(false), mobileHistoryEntryRef: ref(false),
+        cleanupHistoryPopRef: ref(false), consumeHistoryOnCloseRef: ref(false), closeTimerRef: ref(null),
+        closeAnimationEpochRef: ref(0), pendingOpenAfterCloseRef: ref(null), pendingActionRouteRef: ref(null) },
+      state: { setIsOpen() {}, setIsClosing() {}, setCloseAnimationEpoch() {}, setPanelGeneration() {}, setFocusInputOnOpen() {} },
+      env: { window: { matchMedia: () => ({ matches: false }) }, loadMarkdownRenderer: async () => {}, shouldReduceMotion: () => false },
+    });
+    panel.open(options, { availability, refreshAvailability: (...args) => { refreshes.push(args); return Promise.resolve(); } });
+    assert.equal(refreshes.length, expected, `${availability} ${JSON.stringify(options)}`);
+    for (const args of refreshes) assert.deepEqual(args, [], '열기 확인은 조용한(silent) 확인이 아니라 확인 중 화면을 띄운다');
+  }
 });
 
 test('미확인 카드 질문은 실제 설명 한 번으로 연결을 확인하고 일반 전송 가드는 유지한다', () => {
@@ -216,10 +257,24 @@ test('미확인 카드 질문은 실제 설명 한 번으로 연결을 확인하
     assert.equal(canSendUnverifiedExplanation(state, 'explanation'), false);
   }
   assert.equal(canSendUnverifiedExplanation('idle', 'default'), false);
-  const button = readFileSync(new URL('../../../../src/features/chat/ui/AskAiButton.tsx', import.meta.url), 'utf8');
-  assert.match(button, /if \(availability === "offline"\) return null/);
-  assert.match(button, /open\(\{ focusInput: false, checkAvailability: false, reopenAfterClose: true \}\)/);
-  assert.match(button, /await sendMessage\(question, "explanation"\)/);
+});
+
+test('카드 질문 버튼은 확인된 오프라인이면 숨고, 누르면 확인 없이 패널을 연 뒤 설명 질문으로 보낸다', async () => {
+  const calls = [];
+  let availability = 'offline';
+  const AskAiButton = loadAskAiButton(() => ({ availability, isLoading: false, retryWaitSeconds: 0,
+    open: options => calls.push(['open', options]),
+    sendMessage: async (...args) => { calls.push(['send', ...args]); },
+    beginGuidedTourQuestion: () => false, completeGuidedTourQuestion() {} }));
+  assert.equal(AskAiButton({ question: '이 카드 설명해 줘' }), null);
+  for (availability of ['idle', 'online']) {
+    calls.length = 0;
+    await AskAiButton({ question: '이 카드 설명해 줘' }).props.onClick();
+    assert.deepEqual(calls, [
+      ['open', { focusInput: false, checkAvailability: false, reopenAfterClose: true }],
+      ['send', '이 카드 설명해 줘', 'explanation'],
+    ], availability);
+  }
 });
 
 test('idle 첫 질문은 대화·작성 입력·진행 및 중단 UI를 보여 주되 일반 전송은 허용하지 않는다', () => {

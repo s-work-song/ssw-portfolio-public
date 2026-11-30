@@ -119,6 +119,28 @@ export function createChatAvailabilityMonitor({
   };
 }
 
+/**
+ * 페이지에 상태 감시를 붙인다. 브라우저 offline만 즉시 반영하고(복구 이벤트만으로 온라인을
+ * 추측하지 않는다), 처음 한 번만 조용히(silent) 확인한다. focus·탭 복귀·online 이벤트로
+ * 다시 조회하지 않는다. 돌려준 함수로 떼어 낸다.
+ */
+export function connectChatAvailabilityMonitor(
+  monitor: Pick<ChatAvailabilityMonitor, "start" | "stop" | "refresh" | "report">,
+  target: Pick<Window, "addEventListener" | "removeEventListener">,
+): () => void {
+  const reportOffline = () => monitor.report("offline");
+  target.addEventListener("offline", reportOffline);
+  monitor.start();
+  // 첫 확인은 '확인 중' 화면을 띄우지 않는다(silent). 결과가 오면 online/offline으로 바뀐다.
+  void monitor.refresh({ silent: true });
+  return () => {
+    target.removeEventListener("offline", reportOffline);
+    monitor.stop();
+  };
+}
+
+export type ChatAvailabilityMonitor = ReturnType<typeof createChatAvailabilityMonitor>;
+
 /** 생성 시간 초과·실행 오류와 연결 실패를 구분하고, 실패 뒤 상태 GET은 추가하지 않는다. */
 export function chatFailureAvailability(error: unknown): Status | undefined {
   if (!error || typeof error !== "object" || !("code" in error)) return undefined;

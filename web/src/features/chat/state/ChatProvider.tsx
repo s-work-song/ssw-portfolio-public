@@ -41,7 +41,6 @@ import {
 } from "../../seasonal/useSeasonSettings";
 import { resetBgmPreferences } from "../../bgm/bgmPlayer";
 import {
-  ChatApiError,
   closeChatSession,
   createChatSession,
   streamChatToolResults,
@@ -56,35 +55,38 @@ import {
   CHAT_STREAM_ANIMATIONS,
   DEFAULT_CHAT_ANIMATION,
   DEFAULT_CHAT_STREAM_ANIMATION,
-  GREETING,
   MOBILE_QUERY,
   SETTINGS_WEBMCP_GUIDE,
   STREAMING_STORAGE_KEY,
   STREAM_ANIMATION_STORAGE_KEY,
 } from "../constants";
 import { ChatContext, type ChatContextValue } from "./ChatContext";
-import { ChatWidget } from "../ui/ChatWidget";
 import {
-  chatFailureRetryAfterMs,
-  chatRetryWaitSeconds,
-  failedChatMessage,
-  logChatFailureLocally,
-} from "../transport/chatFailure";
-import { navigationPathMatches, observeToolNavigation } from "../workflow/toolNavigationObservation";
-import { ChatTurnError, runChatTurn, type ChatTurnApi } from "../workflow/chatTurn";
-import { runBrowserToolCalls, TOOL_OBSERVATION_MIN_DELAY_MS } from "../workflow/browserToolRunner";
+  createChatPanelLifecycle,
+  MOBILE_HISTORY_MARKER,
+  type ChatPanelOpenOptions,
+} from "./chatPanelLifecycle";
+import {
+  createChatTurnLifecycle,
+  initialMessages,
+  observeChatNavigationArrival,
+  type PendingTurn,
+} from "./chatTurnLifecycle";
+import { ChatWidget } from "../ui/ChatWidget";
+import { logChatFailureLocally } from "../transport/chatFailure";
+import { navigationPathMatches } from "../workflow/toolNavigationObservation";
+import type { ChatTurnApi } from "../workflow/chatTurn";
 import { loadMarkdownRenderer } from "../ui/MessageItem";
 import { StreamRenderQueue } from "../streaming/streamRenderQueue";
 import { useGuidedTour } from "../onboarding/useGuidedTour";
 import { useChatAvailability } from "../transport/useChatAvailability";
-import { canSendUnverifiedExplanation, chatFailureAvailability } from "../transport/chatAvailability";
 import { readPortfolioViewState } from "../../webmcp/portfolioView";
 import {
   executePortfolioUiTool as runPortfolioUiTool,
   type PortfolioUiToolExecutor,
   type PortfolioUiToolRuntime,
 } from "../../portfolio-tools/portfolioUiToolExecutor";
-import { CHOICE_SETTING_TARGETS, chatDockFitsViewport, type PortfolioChoiceSetting } from "../../portfolio-tools/schema";
+import { chatDockFitsViewport, type PortfolioChoiceSetting } from "../../portfolio-tools/schema";
 import {
   CHAT_ACTION_IN_PAGE_TAB_EVENT,
   CHAT_ACTION_NAVIGATE_EVENT,
@@ -110,16 +112,8 @@ import type {
   ChatMessage,
   ChatStreamAnimation,
   ChatUiSettings,
-  ToolResult,
 } from "../types";
 
-/**
- * 모바일에서 채팅을 열 때 밀어 넣는 히스토리 항목의 표식이다.
- * 이 표식이 있는 항목에서 뒤로가기가 오면 페이지 이동 대신 패널만 닫는다.
- */
-const MOBILE_HISTORY_MARKER = "__portfolioChatOpen";
-/** 모바일 패널이 화면 밖으로 빠져나가는 연출 길이다. */
-const MOBILE_EXIT_DURATION_MS = 260;
 /**
  * 도구가 지시한 이동 경로가 이 포트폴리오 내부 경로인지 확인한다.
  * 기록 상세의 예전 주소는 `/about-me/log/view/?slug=...#section` 형태라 질의 문자열까지
@@ -127,8 +121,6 @@ const MOBILE_EXIT_DURATION_MS = 260;
  */
 const SAFE_ROUTE_PATTERN =
   /^\/(?!\/)[\w\-/]*(\?[\w\-=&%.+]{0,256})?(#[\w\-]{0,64})?$/u;
-/** 재시도 대기 남은 시간을 화면에 보여줄 때 쓰는 갱신 주기다. */
-const RETRY_WAIT_TICK_MS = 250;
 /**
  * 액션 이동 시 문서 스크롤 연출의 길이 범위와 거리 환산 계수다.
  * 짧은 이동은 최소 시간을 보장해 뚝 끊기지 않게 하고, 먼 이동은 최대 시간에서
@@ -141,24 +133,6 @@ const ACTION_SCROLL_MS_PER_PIXEL = 0.45;
 const ACTION_TARGET_WAIT_TIMEOUT_MS = 3_000;
 /** 페이지 진입 신호가 오지 않아도 이 시간 뒤에는 스크롤을 시작한다. */
 const ACTION_PAGE_ENTRY_FALLBACK_MS = 720;
-/**
- * 이동 도구의 도착 신호를 기다리는 상한이다.
- * 페이지 진입 대기(720ms) + 앵커 대기(3초) + 스크롤 연출(최대 900ms)을
- * 모두 더한 최악의 정상 경로보다 넉넉해, 넘기면 정말 도착하지 못한 것이다.
- */
-const TOOL_ARRIVAL_TIMEOUT_MS = 8_000;
-/**
- * PC 패널이 퇴장 연출을 끝낼 때까지 DOM을 유지할 시간이다.
- * 슬라이드는 CSS 퇴장 애니메이션 길이에 맞추고, 젤리는 스프링이 수렴하며
- * 캔버스를 정리하는 시간까지 감안해 넉넉히 잡는다.
- */
-const DESKTOP_EXIT_DURATION_MS: Readonly<
-  Record<Exclude<ChatAnimation, "none">, number>
-> = {
-  slide: 240,
-  jelly: 620,
-};
-
 /** 출발과 도착을 모두 부드럽게 만드는 가감속 곡선이다. */
 function easeInOutCubic(progress: number): number {
   return progress < 0.5
@@ -186,21 +160,6 @@ function scrollDurationForDistance(distance: number): number {
   );
 }
 
-/**
- * 새 대화의 시작 상태를 만든다. 인사말 말풍선 하나뿐이다.
- * 대화 초기화 때마다 새 배열을 만들어, 이전 대화의 객체가 남지 않게 한다.
- */
-function initialMessages(): ChatMessage[] {
-  return [
-    {
-      id: "chat-greeting",
-      role: "assistant",
-      content: GREETING,
-      kind: "greeting",
-    },
-  ];
-}
-
 /** 저장소에서 읽은 값이 지원하는 패널 연출인지 확인한다. */
 function isChatAnimation(value: string | null): value is ChatAnimation {
   return (
@@ -218,25 +177,12 @@ function isStreamAnimation(
   );
 }
 
-/** 서버 채팅이 만료돼 새 채팅으로 이어 갈 때 화면에 남기는 안내다. */
-const SESSION_RENEWED_NOTICE =
-  "이전 대화가 만료되어 새 대화로 이어서 답합니다. 앞선 대화 내용은 이어지지 않습니다.";
-
 /** 턴 진행에 쓰는 서버 API 묶음이다. 테스트에서 갈아 끼울 수 있도록 한 객체로 모은다. */
 const CHAT_TURN_API: ChatTurnApi = {
   createSession: createChatSession,
   streamTurn: streamChatTurn,
   streamToolResults: streamChatToolResults,
 };
-
-/** 실패한 질문을 같은 말풍선에서 다시 보내기 위한 재료다. */
-interface PendingTurn {
-  message: string;
-  userMessageId: string;
-  /** 상태 확인 전 카드 설명처럼 보낼 때 허용된 조건을 재시도에도 그대로 적용한다. */
-  responseMode: "default" | "explanation";
-  assistantMessageId?: string;
-}
 
 /**
  * 챗봇의 모든 상태와 부작용을 한곳에 모아 전역에 공급하는 Provider다.
@@ -316,7 +262,7 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
   const pendingActionAnchorRef = useRef<string | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const closeAnimationEpochRef = useRef(0);
-  const pendingOpenAfterCloseRef = useRef<Parameters<ChatContextValue["open"]>[0] | null>(null);
+  const pendingOpenAfterCloseRef = useRef<ChatPanelOpenOptions | null>(null);
   const actionScrollFrameRef = useRef<number | null>(null);
   const actionScrollTimerRef = useRef<number | null>(null);
   const actionTopScrollFrameRef = useRef<number | null>(null);
@@ -361,38 +307,8 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
     messagesRef.current = messages;
   }, [messages]);
 
-  /** 현재 재시도와 독립 서버 cooldown 중 더 늦은 시각을 화면에 반영한다. */
-  const syncRetryWait = useCallback(() => {
-    if (retryWaitTimerRef.current !== null) {
-      window.clearInterval(retryWaitTimerRef.current);
-      retryWaitTimerRef.current = null;
-    }
-    const update = () => {
-      const remaining = chatRetryWaitSeconds(
-        Math.max(retryWaitDeadlineRef.current, requestCooldownDeadlineRef.current), Date.now(),
-      );
-      setRetryWaitSeconds(remaining);
-      if (remaining === 0 && retryWaitTimerRef.current !== null) {
-        window.clearInterval(retryWaitTimerRef.current);
-        retryWaitTimerRef.current = null;
-      }
-      return remaining;
-    };
-    if (update() > 0) retryWaitTimerRef.current = window.setInterval(update, RETRY_WAIT_TICK_MS);
-  }, []);
-
-  /** 현재 flow의 대기만 취소한다. 서버가 정한 다음 전송 가능 시각은 지우지 않는다. */
-  const clearRetryWait = useCallback(() => {
-    retryWaitDeadlineRef.current = 0;
-    syncRetryWait();
-  }, [syncRetryWait]);
-
-  /** 자동 복구·수동 재시도 버튼에 같은 남은 대기 시간을 표시한다. */
-  const beginRetryWait = useCallback((durationMs: number) => {
-    retryWaitDeadlineRef.current = durationMs > 0 ? Date.now() + durationMs : 0;
-    syncRetryWait();
-  }, [syncRetryWait]);
-
+  // 재시도 대기 표시(syncRetryWait·clearRetryWait·beginRetryWait)는 아래 질문 수명
+  // 모듈(chatTurnLifecycle)이 맡는다. 언마운트 때 남은 갱신 타이머만 여기서 걷는다.
   useEffect(
     () => () => {
       if (retryWaitTimerRef.current !== null) {
@@ -492,10 +408,16 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       handlePageHide();
       pendingOpenAfterCloseRef.current = null;
       closeAnimationEpochRef.current += 1;
+      // 두 ref는 DOM이 아니라 질문 수명 모듈(chatTurnLifecycle)이 갈아 끼우는 값이다.
+      // 언마운트 순간에 진행 중인 큐·요청을 정리하려고 일부러 그때의 값을 읽는다.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       renderQueueRef.current?.cancel();
       actionNavigationAbortCleanupRef.current?.();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       abortRef.current?.abort();
+      // 닫힘 타이머도 패널 수명 모듈(chatPanelLifecycle)이 갈아 끼우는 값이라 언마운트 순간의 값을 걷는다.
       if (closeTimerRef.current !== null) {
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         window.clearTimeout(closeTimerRef.current);
       }
       if (actionScrollFrameRef.current !== null) {
@@ -1190,505 +1112,151 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, [scrollToPendingActionAnchor]);
 
   /**
-   * 채팅 패널을 연다.
-   *
-   * 이미 열려 있으면 아무 일도 하지 않는다. 카드 질문의 명시 열기는 닫힘·
-   * 모바일 history 정리가 끝난 뒤 한 번 이어 연다. 그 외 열기는 기존대로 무시한다.
-   * 모바일에서는
-   * 히스토리 항목을 하나 밀어 넣어 뒤로가기로 패널만 닫히게 하고, 온라인이
-   * 아니면 상태를 다시 확인한다. 여는 순간 마크다운 렌더러를 미리 불러
-   * 첫 답변이 완성될 때 서식이 바로 붙게 한다.
+   * 패널 열기·닫기 수명(chatPanelLifecycle)을 이 Provider의 ref·상태·브라우저에 묶는다.
+   * 수명 상태는 모두 ref에 있어 부를 때마다 묶어도 같은 일을 하고, 렌더 중에는 만들지 않는다.
+   * 아래 콜백은 원래 의존하던 렌더 값만 넘겨, 아이덴티티가 바뀌는 시점도 그대로다.
    */
-  const open = useCallback((options?: { focusInput?: boolean; checkAvailability?: boolean; reopenAfterClose?: boolean }) => {
-    if (!mountedRef.current) return;
-    if (isClosingRef.current || cleanupHistoryPopRef.current) {
-      if (options?.reopenAfterClose) pendingOpenAfterCloseRef.current = { ...options };
-      return;
-    }
-    if (isOpenRef.current) return;
-    void loadMarkdownRenderer().catch(() => undefined);
-    setFocusInputOnOpen(options?.focusInput !== false);
-    if (
-      window.matchMedia(MOBILE_QUERY).matches &&
-      !mobileHistoryEntryRef.current
-    ) {
-      window.history.pushState(
-        {
-          ...(window.history.state ?? {}),
-          [MOBILE_HISTORY_MARKER]: true,
-        },
-        "",
-        window.location.href,
-      );
-      mobileHistoryEntryRef.current = true;
-    }
-    isOpenRef.current = true;
-    setPanelGeneration(generation => generation + 1);
-    setIsOpen(true);
-    if (options?.checkAvailability !== false && availability !== "online") {
-      void refreshAvailability();
-    }
-  }, [availability, refreshAvailability]);
-
-  /** 질문을 다시 보내지 않고, 예약된 패널 열기만 실행한다. */
-  const reopenAfterClose = useCallback(() => {
-    const options = pendingOpenAfterCloseRef.current;
-    pendingOpenAfterCloseRef.current = null;
-    if (options && mountedRef.current) open(options);
-  }, [open]);
+  const chatPanel = useCallback(() => createChatPanelLifecycle({
+    refs: {
+      mountedRef, isOpenRef, isClosingRef, mobileHistoryEntryRef, cleanupHistoryPopRef,
+      consumeHistoryOnCloseRef, closeTimerRef, closeAnimationEpochRef, pendingOpenAfterCloseRef,
+      pendingActionRouteRef,
+    },
+    state: { setIsOpen, setIsClosing, setCloseAnimationEpoch, setPanelGeneration, setFocusInputOnOpen },
+    env: { window, loadMarkdownRenderer, shouldReduceMotion },
+  }), []);
 
   /**
-   * 퇴장 연출이 끝난 시점에 패널을 실제로 내린다.
-   *
-   * 모바일에서 히스토리 항목을 밀어 넣었다면 그것을 되돌린 뒤, popstate
-   * 처리에서 예약된 이동을 이어 간다. 닫히는 중이 아니면 아무 일도 하지 않아
-   * 애니메이션 끝 이벤트와 타이머가 겹쳐도 두 번 실행되지 않는다.
+   * 채팅 패널을 연다. 카드 질문의 명시 열기(reopenAfterClose)는 닫힘·모바일 history 정리가
+   * 끝난 뒤 한 번 이어 연다. 모바일은 뒤로가기로 패널만 닫히게 히스토리 항목을 하나 넣는다.
    */
-  const completeCloseAnimation = useCallback((epoch = closeAnimationEpoch) => {
-    if (!mountedRef.current || !isClosingRef.current || epoch !== closeAnimationEpochRef.current) return;
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-
-    const consumeHistoryEntry = consumeHistoryOnCloseRef.current;
-    consumeHistoryOnCloseRef.current = false;
-    isOpenRef.current = false;
-    isClosingRef.current = false;
-    setIsOpen(false);
-    setIsClosing(false);
-
-    if (
-      consumeHistoryEntry &&
-      mobileHistoryEntryRef.current &&
-      window.history.state?.[MOBILE_HISTORY_MARKER] === true
-    ) {
-      cleanupHistoryPopRef.current = true;
-      window.history.back();
-      return;
-    }
-
-    const pendingRoute = pendingActionRouteRef.current;
-    pendingActionRouteRef.current = null;
-    if (pendingRoute) navigateToActionTarget(pendingRoute.route, pendingRoute.options);
-    reopenAfterClose();
-  }, [closeAnimationEpoch, navigateToActionTarget, reopenAfterClose]);
+  const open = useCallback(
+    (options?: ChatPanelOpenOptions) => chatPanel().open(options, { availability, refreshAvailability }),
+    [availability, chatPanel, refreshAvailability],
+  );
 
   /**
-   * 모바일 패널의 닫힘을 시작한다.
-   *
-   * 연출이 끝날 때까지 DOM을 남겨 두고 타이머로 마무리한다. 모션이 억제된
-   * 환경에서는 기다리지 않는다. consumeHistoryEntry는 열 때 밀어 넣은
-   * 히스토리 항목을 닫으면서 되돌릴지 여부다(뒤로가기로 닫을 때는 이미
-   * 소비됐으므로 false).
+   * 퇴장 연출이 끝난 시점에 패널을 실제로 내린다. 세대를 넘기지 않은 마무리(animationend)는
+   * 이 렌더의 닫힘 세대만 끝내므로, 이전 닫기의 늦은 이벤트는 새 패널을 닫지 못한다.
    */
+  const completeCloseAnimation = useCallback(
+    (epoch?: number) => chatPanel().completeCloseAnimation(epoch, {
+      availability, refreshAvailability, closeAnimationEpoch, navigateToActionTarget,
+    }),
+    [availability, chatPanel, closeAnimationEpoch, navigateToActionTarget, refreshAvailability],
+  );
+
+  /** 모바일 패널의 닫힘을 시작한다. consumeHistoryEntry는 열 때 넣은 히스토리 항목을 되돌릴지다. */
   const beginMobileClose = useCallback(
-    (consumeHistoryEntry: boolean) => {
-      if (!isOpenRef.current || isClosingRef.current) return;
-
-      consumeHistoryOnCloseRef.current = consumeHistoryEntry;
-      const epoch = ++closeAnimationEpochRef.current;
-      setCloseAnimationEpoch(epoch);
-      isClosingRef.current = true;
-      setIsClosing(true);
-      // 사이트 모션 설정이 운영체제 설정보다 앞선다. 연출을 줄이면 기다리지 않고 바로 닫는다.
-      closeTimerRef.current = window.setTimeout(
-        () => completeCloseAnimation(epoch),
-        shouldReduceMotion(motion) ? 0 : MOBILE_EXIT_DURATION_MS + 300,
-      );
-    },
-    [completeCloseAnimation, motion],
+    (consumeHistoryEntry: boolean) => chatPanel().beginMobileClose(consumeHistoryEntry, {
+      availability, refreshAvailability, closeAnimationEpoch, navigateToActionTarget, motion,
+    }),
+    [availability, chatPanel, closeAnimationEpoch, motion, navigateToActionTarget, refreshAvailability],
   );
 
   /**
-   * PC 패널의 퇴장 연출이 재생되는 동안 패널 DOM을 유지한다.
-   * 슬라이드는 CSS animationend가 먼저 도착해 타이머보다 빨리 마무리한다.
+   * 채팅 패널을 닫는다. 모바일은 히스토리 항목을 되돌리며, PC는 연출 길이만큼 DOM을 남겼다가
+   * 닫는다. 닫기 요청은 예약된 이동과 예약된 다시 열기를 취소한다.
    */
-  const beginDesktopClose = useCallback(
-    (durationMs: number) => {
-      if (!isOpenRef.current || isClosingRef.current) return;
-
-      consumeHistoryOnCloseRef.current = false;
-      const epoch = ++closeAnimationEpochRef.current;
-      setCloseAnimationEpoch(epoch);
-      isClosingRef.current = true;
-      setIsClosing(true);
-      closeTimerRef.current = window.setTimeout(
-        () => completeCloseAnimation(epoch),
-        durationMs,
-      );
-    },
-    [completeCloseAnimation],
+  const close = useCallback(
+    () => chatPanel().close({
+      availability, refreshAvailability, closeAnimationEpoch, navigateToActionTarget, motion, effectiveChatAnimation,
+    }),
+    [availability, chatPanel, closeAnimationEpoch, effectiveChatAnimation, motion, navigateToActionTarget, refreshAvailability],
   );
-
-  /**
-   * 채팅 패널을 닫는다. 환경에 따라 닫는 방식이 다르다.
-   *
-   * 모바일은 히스토리 항목을 되돌리며 닫고, PC는 선택한 연출 길이만큼 DOM을
-   * 남겼다가 닫는다. 연출이 없으면 즉시 닫는다. 닫기 요청은 예약된 이동을
-   * 취소한다. 사용자가 스스로 닫았다면 그 이동은 더 이상 원한 것이 아니다.
-   */
-  const close = useCallback(() => {
-    pendingOpenAfterCloseRef.current = null;
-    pendingActionRouteRef.current = null;
-    if (window.matchMedia(MOBILE_QUERY).matches) {
-      beginMobileClose(true);
-      return;
-    }
-    if (effectiveChatAnimation !== "none") {
-      beginDesktopClose(DESKTOP_EXIT_DURATION_MS[effectiveChatAnimation]);
-      return;
-    }
-
-    isOpenRef.current = false;
-    isClosingRef.current = false;
-    setIsOpen(false);
-    setIsClosing(false);
-  }, [beginDesktopClose, beginMobileClose, effectiveChatAnimation]);
 
   /** 열려 있으면 닫고, 닫혀 있으면 연다. */
-  const toggle = useCallback(() => {
-    if (isOpenRef.current) close();
-    else open();
-  }, [close, open]);
+  const toggle = useCallback(
+    () => chatPanel().toggle({
+      availability, refreshAvailability, closeAnimationEpoch, navigateToActionTarget, motion, effectiveChatAnimation,
+    }),
+    [availability, chatPanel, closeAnimationEpoch, effectiveChatAnimation, motion, navigateToActionTarget, refreshAvailability],
+  );
 
   // 모바일 뒤로가기를 패널 닫기로 해석한다. 우리가 되돌린 히스토리라면
-  // 닫기 대신 예약해 둔 이동을 이어 간다.
+  // 닫기 대신 예약해 둔 이동과 다시 열기를 이어 간다.
   useEffect(() => {
-    const handlePopState = () => {
-      if (cleanupHistoryPopRef.current) {
-        cleanupHistoryPopRef.current = false;
-        mobileHistoryEntryRef.current = false;
-        const pendingRoute = pendingActionRouteRef.current;
-        pendingActionRouteRef.current = null;
-        if (pendingRoute) {
-          window.requestAnimationFrame(() =>
-            navigateToActionTarget(pendingRoute.route, pendingRoute.options),
-          );
-        }
-        reopenAfterClose();
-        return;
-      }
-
-      if (!mobileHistoryEntryRef.current) return;
-      pendingOpenAfterCloseRef.current = null;
-      mobileHistoryEntryRef.current = false;
-      beginMobileClose(false);
-    };
-
+    const handlePopState = () => chatPanel().handlePopState({
+      availability, refreshAvailability, closeAnimationEpoch, navigateToActionTarget, motion,
+    });
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [beginMobileClose, navigateToActionTarget, reopenAfterClose]);
-
-  /** 서버 채팅을 닫는다. 새 대화·페이지 이탈·언마운트에서 부른다. 실패해도 서버 TTL이 정리한다. */
-  const closeSession = useCallback(() => {
-    const session = sessionRef.current;
-    sessionRef.current = null;
-    if (session) closeChatSession(session);
-  }, []);
+  }, [availability, chatPanel, closeAnimationEpoch, motion, navigateToActionTarget, refreshAvailability]);
 
   /**
-   * 이동 도구가 정말 목적지에 닿았는지 지켜본다.
-   *
-   * 앵커가 있는 경로는 도착 이벤트를 기다린다. 앵커가 없는 경로(설정 페이지·연구 전체)도
-   * 경로와 본문이 실제로 준비될 때까지 기다린다. 상한을 넘기면 실패로 판정한다.
+   * 이동 도구가 정말 목적지에 닿았는지 지켜본다. 판정은 observeChatNavigationArrival이 맡고,
+   * 여기서는 실제 브라우저와 감시자 목록(언마운트 때 모두 걷는다)을 넘긴다.
    */
   const observeNavigationArrival = useCallback(
-    (route: string, startedAt: number, signal: AbortSignal): Promise<"arrived" | "failed"> => {
-      const hashIndex = route.indexOf("#");
-      const anchor = hashIndex >= 0 ? decodeURIComponent(route.slice(hashIndex + 1)) : null;
-      const observation = observeToolNavigation({
-        route,
+    (route: string, startedAt: number, signal: AbortSignal): Promise<"arrived" | "failed"> =>
+      observeChatNavigationArrival(route, startedAt, signal, {
+        window,
+        document,
         basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
-        startedAt,
-        minimumDelayMs: TOOL_OBSERVATION_MIN_DELAY_MS,
-        timeoutMs: TOOL_ARRIVAL_TIMEOUT_MS,
-        signal,
+        watchers: toolResultWatchersRef.current,
+        resolveTarget: resolvePortfolioNavigationTarget,
+        isTargetReady: isPortfolioTargetReady,
         now: () => performance.now(),
-        schedule: (callback, delay) => {
-          const timer = window.setTimeout(callback, delay);
-          return () => window.clearTimeout(timer);
-        },
-        read: () => {
-          // URL이 먼저 바뀌어도 이전 페이지의 main을 도착으로 보지 않는다.
-          const target = anchor
-            ? resolvePortfolioNavigationTarget(anchor)
-            : pathWithoutHash(route) === "/about-me/research"
-              ? document.getElementById("research-experiments")?.closest("main")
-              : document.querySelector<HTMLElement>('[data-option="theme-mode"]')?.closest("main");
-          return {
-            pathname: window.location.pathname,
-            targetReady: !!target && isPortfolioTargetReady(target),
-          };
-        },
-        subscribe: (arrived) => {
-          const handleArrived = (event: Event) => {
-            const detail = (event as CustomEvent<ChatActionTargetArrivedDetail>).detail;
-            if (detail?.anchor) arrived(detail.anchor);
-          };
-          window.addEventListener(CHAT_ACTION_TARGET_ARRIVED_EVENT, handleArrived);
-          return () => window.removeEventListener(CHAT_ACTION_TARGET_ARRIVED_EVENT, handleArrived);
-        },
-      });
-      toolResultWatchersRef.current.add(observation.cancel);
-      return observation.completion.finally(() => toolResultWatchersRef.current.delete(observation.cancel));
-    },
+      }),
     [],
   );
 
   /**
-   * 질문 한 번의 전체 수명주기를 실행한다.
-   *
-   * 빈 답변 말풍선을 먼저 만들고, 서버가 보내는 delta를 렌더 큐로 이어 붙인다.
-   * 서버가 브라우저 도구를 요청하면 순서대로 실행·관측해 결과를 돌려주고 같은 턴을
-   * 이어 간다(대화 이력은 서버가 보관한다). 끝맺음은 세 갈래다. 정상 완료면 서버가
-   * 확정한 답으로 말풍선을 마무리하고, 사용자가 중단했으면 받은 글을 남긴 채 중단 표시를
-   * 붙이며, 실패하면 실패 안내를 남긴다. 화면 도구를 실행하지 않은 일시적 실패만
-   * 같은 질문을 다시 보낼 수 있다(이미 바뀐 화면을 다시 조작하지 않기 위해서다).
+   * 질문 수명(전송·스트리밍·중단·재시도·새 대화)을 다루는 모듈을 이 Provider의 ref·상태·브라우저에
+   * 묶는다. 수명 상태는 모두 ref에 있어 부를 때마다 묶어도 같은 일을 하고, 렌더 중에는 만들지
+   * 않는다. 렌더마다 달라지는 값(스트리밍 사용 여부·연결 상태)은 아래 콜백이 그 렌더의 값으로 넘긴다.
    */
-  const performTurn = useCallback(
-    async (pending: PendingTurn) => {
-      if (inFlightRef.current || !mountedRef.current) return;
-      const controller = new AbortController();
-      abortRef.current = controller;
-      inFlightRef.current = true;
-      stopRequestedRef.current = false;
-      setIsLoading(true);
-      clearRetryWait();
-
-      const isActive = () => mountedRef.current && abortRef.current === controller && !controller.signal.aborted;
-      const messageId = pending.assistantMessageId ?? nextId("assistant");
-      pending.assistantMessageId = messageId;
-      const hadConversation = messagesRef.current.some((item) => item.role === "user" && item.id !== pending.userMessageId);
-      const toolResults = new Map<string, ToolResult>();
-      const update = (patch: (message: ChatMessage) => ChatMessage) => {
-        if (!mountedRef.current || abortRef.current !== controller) return;
-        setMessages((current) => current.map((item) => (item.id === messageId ? patch(item) : item)));
-      };
-      setMessages((current) => {
-        const message: ChatMessage = {
-          id: messageId, role: "assistant", content: "", kind: "message", generationState: "streaming",
-        };
-        return current.some((item) => item.id === messageId)
-          ? current.map((item) => (item.id === messageId ? message : item))
-          : [...current, message];
-      });
-
-      const renderQueue = streamingEnabled
-        ? new StreamRenderQueue((text: string) => {
-          if (text) update((message) => ({ ...message, content: `${message.content}${text}` }));
-        })
-        : null;
-      renderQueueRef.current?.cancel();
-      renderQueueRef.current = renderQueue;
-
-      // 이전 대화가 서버에서 사라졌다. 모델은 앞선 내용을 모르므로 화면에서 알린다.
-      const showRenewedNotice = () => {
-        if (!isActive() || !hadConversation) return;
-        const notice: ChatMessage = {
-          id: nextId("notice"), role: "assistant", kind: "chat_notice", generated: false,
-          content: SESSION_RENEWED_NOTICE, generationState: "complete",
-        };
-        setMessages((current) => {
-          const index = current.findIndex((item) => item.id === messageId);
-          return index < 0 ? [...current, notice] : [...current.slice(0, index), notice, ...current.slice(index)];
-        });
-      };
-      if (sessionClosedOnPageHideRef.current && !sessionRef.current) showRenewedNotice();
-      sessionClosedOnPageHideRef.current = false;
-
-      try {
-        const { answer, suggestedQuestions } = await runChatTurn({
-          api: CHAT_TURN_API,
-          message: pending.message,
-          signal: controller.signal,
-          getSession: () => sessionRef.current,
-          setSession: (session) => { sessionRef.current = session; },
-          clientState: () => ({
-            uiSettings: uiSettingsRef.current,
-            viewState: readPortfolioViewState(window.location.pathname),
-          }),
-          onEvent: (event) => {
-            if (!isActive()) return;
-            if (event.type === "status") update((message) => ({ ...message, statusStage: event.stage }));
-            else if (event.type === "delta") renderQueue?.enqueue(event.text);
-          },
-          runTools: (calls, signal) => runBrowserToolCalls(calls, {
-            execute: executePortfolioUiTool,
-            readSettings: () => uiSettingsRef.current,
-            readViewState: () => readPortfolioViewState(window.location.pathname),
-            observeNavigation: observeNavigationArrival,
-            // 앵커가 있는 이동만 도착 뒤 입력창 포커스를 되돌린다.
-            beforeNavigate: () => { pendingChatNavigationFocusRef.current = true; },
-            report: (result) => {
-              if (!isActive()) return;
-              toolResults.set(result.callId, result);
-              const snapshot = [...toolResults.values()];
-              update((message) => ({ ...message, toolResults: snapshot, statusStage: "working" }));
-            },
-            // 선택지는 이 답변 말풍선에 띄우기만 한다. 버튼은 chooseSetting이 턴과 무관하게 처리한다.
-            showChoice: ({ callId, setting }) => update((message) => ({ ...message, settingChoice: { callId, setting } })),
-            chatDockFits: chatDockFitsViewport,
-            now: () => performance.now(),
-          }, signal),
-          onSessionRenewed: showRenewedNotice,
-        });
-        await renderQueue?.drain();
-        if (!isActive()) throw new DOMException("The operation was aborted.", "AbortError");
-        reportAvailability("online");
-        retryRef.current = null;
-        update((message) => ({
-          ...message,
-          content: answer,
-          generationState: "complete",
-          statusStage: undefined,
-          ...(suggestedQuestions.length > 0 ? { suggestedQuestions } : {}),
-          ...(toolResults.size > 0 ? { toolResults: [...toolResults.values()] } : {}),
-        }));
-      } catch (requestError) {
-        if (!mountedRef.current || abortRef.current !== controller) return;
-        renderQueue?.cancel();
-        const aborted = controller.signal.aborted
-          || (requestError instanceof DOMException && requestError.name === "AbortError");
-        if (aborted) {
-          if (stopRequestedRef.current) {
-            retryRef.current = null;
-            setMessages((current) => current.map((item) => item.id === messageId
-              ? { ...item, generationState: "stopped", retryAllowed: false, statusStage: undefined }
-              : item));
-          }
-          return;
-        }
-        // 화면 도구를 이미 실행했다면 같은 질문을 다시 보내 조작을 반복하지 않는다.
-        const toolsExecuted = requestError instanceof ChatTurnError && requestError.toolsExecuted;
-        const retryAllowed = requestError instanceof ChatApiError && requestError.retryable && !toolsExecuted;
-        const serverDelay = chatFailureRetryAfterMs(requestError);
-        if (serverDelay > 0) {
-          requestCooldownDeadlineRef.current = Math.max(requestCooldownDeadlineRef.current, Date.now() + serverDelay);
-        }
-        const failureAvailability = chatFailureAvailability(requestError);
-        if (failureAvailability) reportAvailability(failureAvailability);
-        logChatFailureLocally("request", requestError);
-        retryRef.current = retryAllowed ? pending : null;
-        const failureNotice = requestError instanceof ChatApiError ? requestError.message : undefined;
-        setMessages((current) => current.map((item) => item.id === messageId
-          ? failedChatMessage({
-            ...item, retryAllowed, statusStage: undefined,
-            ...(failureNotice ? { failureNotice } : {}),
-            ...(toolResults.size > 0 ? { toolResults: [...toolResults.values()] } : {}),
-          }, false)
-          : item));
-        if (retryAllowed) beginRetryWait(serverDelay);
-        else clearRetryWait();
-      } finally {
-        if (renderQueueRef.current === renderQueue) renderQueueRef.current = null;
-        if (abortRef.current === controller) {
-          abortRef.current = null;
-          inFlightRef.current = false;
-          stopRequestedRef.current = false;
-          if (mountedRef.current) setIsLoading(false);
-        }
-      }
+  const chatTurns = useCallback(() => createChatTurnLifecycle({
+    refs: {
+      inFlightRef, stopRequestedRef, abortRef, mountedRef, renderQueueRef, retryRef,
+      retryWaitDeadlineRef, requestCooldownDeadlineRef, retryWaitTimerRef, sessionRef,
+      sessionClosedOnPageHideRef, pendingChatNavigationFocusRef, pendingOpenAfterCloseRef,
+      messagesRef, uiSettingsRef,
     },
-    [
-      beginRetryWait,
-      clearRetryWait,
+    state: { setMessages, setIsLoading, setRetryWaitSeconds, setAudience },
+    env: {
+      api: CHAT_TURN_API,
+      closeChatSession,
+      createRenderQueue: (append) => new StreamRenderQueue(append),
       executePortfolioUiTool,
-      nextId,
+      currentPathname: () => window.location.pathname,
+      readPortfolioViewState,
       observeNavigationArrival,
+      chatDockFitsViewport,
       reportAvailability,
-      streamingEnabled,
-    ],
-  );
-
-  /**
-   * 추론 서버가 오프라인으로 보여도 대화가 시작된 뒤에는 다시 보내 볼 수 있다.
-   * 성공하면 상태가 온라인으로 돌아온다.
-   */
-  const canRequest = useCallback(
-    () =>
-      availability === "online" ||
-      (availability === "offline" &&
-        messagesRef.current.some(
-          (chatMessage) => chatMessage.role === "user",
-        )),
-    [availability],
-  );
-
-  /**
-   * 사용자 질문을 보낸다.
-   *
-   * 공백만 있는 입력, 요청할 수 없는 상태, 이미 진행 중인 요청은 무시한다.
-   * responseMode는 화면 쪽 힌트이며 서버로 보내지 않는다. 고른 관점이나 빠른 시작의
-   * 의도는 질문 문구 자체에 담겨 있다.
-   */
-  const sendMessage = useCallback(
-    async (content: string, responseMode: "default" | "explanation" = "default") => {
-      const message = content.trim();
-      if (!mountedRef.current || !message || inFlightRef.current) return;
-      if ((!canRequest() && !canSendUnverifiedExplanation(availability, responseMode)) ||
-        Date.now() < Math.max(requestCooldownDeadlineRef.current, retryWaitDeadlineRef.current)) {
-        return;
-      }
-      const userMessageId = nextId("user");
-      setMessages((current) => [
-        ...current,
-        { id: userMessageId, role: "user", content: message, kind: "message" },
-      ]);
-      const pending: PendingTurn = { message, userMessageId, responseMode };
-      retryRef.current = pending;
-      await performTurn(pending);
+      logChatFailureLocally,
+      nextId,
+      now: () => Date.now(),
+      monotonicNow: () => performance.now(),
+      setInterval: (callback, delay) => window.setInterval(callback, delay),
+      clearInterval: (id) => window.clearInterval(id),
     },
-    [availability, canRequest, nextId, performTurn],
+  }), [executePortfolioUiTool, nextId, observeNavigationArrival, reportAvailability]);
+
+  /** 사용자 질문을 보낸다. 요청할 수 없는 상태·진행 중 요청·대기 중이면 무시한다. */
+  const sendMessage = useCallback(
+    (content: string, responseMode: "default" | "explanation" = "default") =>
+      chatTurns().sendMessage(content, responseMode, { availability, streamingEnabled }),
+    [availability, chatTurns, streamingEnabled],
   );
 
   /** 마지막 실패를 같은 말풍선에서 다시 보낸다. 재시도할 재료가 없거나 대기 중이면 무시한다. */
-  const retry = useCallback(async () => {
-    const pending = retryRef.current;
-    if (!pending || !mountedRef.current || inFlightRef.current
-      || (!canRequest() && !canSendUnverifiedExplanation(availability, pending.responseMode))
-      || Date.now() < Math.max(requestCooldownDeadlineRef.current, retryWaitDeadlineRef.current)) return;
-    await performTurn(pending);
-  }, [availability, canRequest, performTurn]);
+  const retry = useCallback(
+    () => chatTurns().retry({ availability, streamingEnabled }),
+    [availability, chatTurns, streamingEnabled],
+  );
 
-  /**
-   * 진행 중인 응답 생성을 사용자의 뜻으로 중단한다.
-   * 렌더 큐를 먼저 비워 이미 받은 글이 계속 흘러나오지 않게 하고 요청을 취소한다.
-   * 서버는 연결이 끊긴 것을 보고 그 턴을 멈춘다.
-   */
-  const stopGenerating = useCallback(() => {
-    if (!inFlightRef.current || !abortRef.current) return;
-    stopRequestedRef.current = true;
-    renderQueueRef.current?.cancel();
-    abortRef.current.abort();
-  }, []);
+  /** 진행 중인 응답 생성을 사용자의 뜻으로 중단한다. 서버는 연결이 끊긴 것을 보고 그 턴을 멈춘다. */
+  const stopGenerating = useCallback(() => chatTurns().stopGenerating(), [chatTurns]);
 
-  /**
-   * 답변 말풍선의 설정 선택지 버튼이다. 대화 턴 없이 같은 UI 실행기로 설정을 바로 바꾼다.
-   * 바뀐 값은 다음 질문의 clientState로 서버에 전해진다.
-   */
-  const chooseSetting = useCallback((setting: PortfolioChoiceSetting, value: string) => {
-    const { tool, argument } = CHOICE_SETTING_TARGETS[setting];
-    Promise.resolve()
-      .then(() => executePortfolioUiTool({ name: tool, input: { [argument]: value } }))
-      .catch((error: unknown) => logChatFailureLocally("tool", error));
-  }, [executePortfolioUiTool]);
+  /** 답변 말풍선의 설정 선택지 버튼이다. 대화 턴 없이 같은 UI 실행기로 설정을 바로 바꾼다. */
+  const chooseSetting = useCallback(
+    (setting: PortfolioChoiceSetting, value: string) => chatTurns().chooseSetting(setting, value),
+    [chatTurns],
+  );
 
-  /**
-   * 대화를 처음 상태로 되돌린다. 서버 채팅도 닫아 다음 질문은 새 채팅에서 시작한다.
-   * 진행 중인 요청은 중단 안내 없이 조용히 정리한다.
-   */
-  const resetConversation = useCallback(() => {
-    stopRequestedRef.current = false;
-    renderQueueRef.current?.cancel();
-    abortRef.current?.abort();
-    closeSession();
-    pendingOpenAfterCloseRef.current = null;
-    retryRef.current = null;
-    clearRetryWait();
-    setAudience(null);
-    setMessages(initialMessages());
-  }, [clearRetryWait, closeSession]);
+  /** 대화를 처음 상태로 되돌린다. 서버 채팅도 닫아 다음 질문은 새 채팅에서 시작한다. */
+  const resetConversation = useCallback(() => chatTurns().resetConversation(), [chatTurns]);
 
   /** 스트리밍 사용 여부를 바꾸고 저장소에 남긴다. */
   const setStreamingEnabled = useCallback((enabled: boolean) => {

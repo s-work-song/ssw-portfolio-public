@@ -1,28 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { chatProviderFixture } from '../state/chatProviderFixtures.mjs';
 import { ChatApiError, RATE_LIMITED_MESSAGE } from '../../../../src/features/chat/transport/sse.ts';
+import { loadAskAiButton } from './askAiButtonModule.mjs';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const ts = require('typescript');
 
 /** 실제 AskAi component를 렌더한다. 컨텍스트만 실제 Provider fixture의 현재 상태로 연결한다. */
 function buttonFixture(context) {
-  const source = readFileSync(new URL('../../../../src/features/chat/ui/AskAiButton.tsx', import.meta.url), 'utf8');
-  const compiled = ts.transpileModule(source, { compilerOptions: {
-    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
-  } }).outputText;
-  const loaded = { exports: {} };
-  new Function('require', 'module', 'exports', compiled)(name => name === '../state/ChatContext'
-    ? { useChat: context } : name.endsWith('.module.css') ? { default: {} } : require(name), loaded, loaded.exports);
+  const AskAiButton = loadAskAiButton(context);
   const props = { question: 'Hardware 최적화 연구를 설명해 줘', guidedTourTarget: 'research-cpu-question' };
   return {
-    element: () => loaded.exports.AskAiButton(props),
-    html: () => renderToStaticMarkup(React.createElement(loaded.exports.AskAiButton, props)),
+    element: () => AskAiButton(props),
+    html: () => renderToStaticMarkup(React.createElement(AskAiButton, props)),
     // native disabled button은 클릭 handler를 발생시키지 않는다.
     async click() { const element = this.element(); if (!element.props.disabled) await element.props.onClick(); },
   };

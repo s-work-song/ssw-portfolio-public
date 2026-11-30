@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestChatStatus } from "./api";
-import { createChatAvailabilityMonitor } from "./chatAvailability";
+import { connectChatAvailabilityMonitor, createChatAvailabilityMonitor } from "./chatAvailability";
 import type { ChatAvailability, ChatStatusResponse } from "../types";
 
 /**
@@ -20,14 +20,9 @@ export function useChatAvailability() {
       isNetworkOnline: () => navigator.onLine !== false,
     });
     monitorRef.current = monitor;
-    const reportOffline = () => monitor.report("offline");
-    window.addEventListener("offline", reportOffline);
-    monitor.start();
-    // 첫 확인은 '확인 중' 화면을 띄우지 않는다(silent). 결과가 오면 online/offline으로 바뀐다.
-    void monitor.refresh({ silent: true });
+    const disconnect = connectChatAvailabilityMonitor(monitor, window);
     return () => {
-      window.removeEventListener("offline", reportOffline);
-      monitor.stop();
+      disconnect();
       if (monitorRef.current === monitor) monitorRef.current = null;
     };
   }, []);

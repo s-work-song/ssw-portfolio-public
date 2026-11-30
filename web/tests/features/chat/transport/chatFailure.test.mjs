@@ -313,16 +313,20 @@ test('실패 표시는 공개용 안내만 쓰고 오류 원문·추천·문단 
   assert.equal(failed.retryAllowed, true, '재시도 가능 여부는 호출한 쪽이 정한 값을 보존한다');
   assert.equal(CHAT_FAILURE_NOTICE, '응답 생성을 완료하지 못했어요. 다시 시도해 주세요.');
 
-  // 표현 컴포넌트의 실제 DOM 경로가 view-model의 안내만 쓰는지 함께 확인한다.
-  const item = readFileSync(new URL('../../../../src/features/chat/ui/MessageItem.tsx', import.meta.url), 'utf8');
-  const vm = readFileSync(new URL('../../../../src/features/chat/view-model/messageViewModel.ts', import.meta.url), 'utf8');
-  assert.ok(vm.includes('message.failureNotice ?? CHAT_FAILURE_NOTICE'));
-  assert.ok(item.includes('{vm.failure.notice}</p>'));
-  assert.equal(item.includes('{message.failureNotice}'), false);
-  const provider = readFileSync(new URL('../../../../src/features/chat/state/ChatProvider.tsx', import.meta.url), 'utf8');
-  assert.match(provider, /const failureNotice = requestError instanceof ChatApiError \? requestError\.message : undefined;/u,
-    'ChatApiError(공개용 문구)만 화면 안내로 쓰고 그 밖의 예외 문구는 쓰지 않는다');
-  assert.match(provider, /logChatFailureLocally\("request", requestError\)/u);
+  // 표현 컴포넌트는 서버의 공개용 안내가 있으면 그것을, 없으면 기본 안내를 보인다.
+  // (ChatApiError만 공개용 안내를 남기고 그 밖의 예외 문구는 쓰지 않는 것은 위 Provider 실패 테스트가 확인한다.)
+  const { render } = loadMessageItem({ '../constants': { CHAT_QUICK_START_OPTION_BY_ACTION_ID: new Map() } });
+  const props = {
+    activeQuickDestination: null, streamAnimation: 'none', includeComplement: false,
+    suggestedQuestions: [], revealCompletionControls: true,
+    slowResponse: false, canRetry: false, retryWaitSeconds: 0,
+    onActivateAction() {}, onAskSuggestedQuestion() {}, onRetry() {},
+  };
+  const withNotice = render({ ...props, message: failedChatMessage(message('p', 'assistant', '', { failureNotice: '연결이 끊겼어요.' }), false) });
+  assert.ok(withNotice.includes('연결이 끊겼어요.'));
+  assert.equal(withNotice.includes(CHAT_FAILURE_NOTICE), false);
+  const withoutNotice = render({ ...props, message: failedChatMessage(message('q', 'assistant', ''), false) });
+  assert.ok(withoutNotice.includes(CHAT_FAILURE_NOTICE));
 });
 
 test('실패 시 실행 전 본문은 버리고 도구의 성공·실패 상태는 그대로 유지한다', () => {

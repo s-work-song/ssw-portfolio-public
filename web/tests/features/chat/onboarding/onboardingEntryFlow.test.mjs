@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { ACTION_ROUTES, GREETING } from '../../../../src/features/chat/constants.ts';
+import { ACTION_ROUTES } from '../../../../src/features/chat/constants.ts';
 import * as chatConstants from '../../../../src/features/chat/constants.ts';
 import { chatProviderFixture, loadChatApi } from '../state/chatProviderFixtures.mjs';
+import { initialMessages } from '../../../../src/features/chat/state/chatTurnLifecycle.ts';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
@@ -43,7 +44,6 @@ function declarations(path, names) {
   return compile(found.join('\n') + `\nreturn { ${names.join(', ')} };`);
 }
 const widgetCallbacks = declarations('../../../../src/features/chat/ui/ChatWidget.tsx', ['chooseAudience', 'startQuickAction']);
-const initialMessages = new Function('GREETING', declarations('../../../../src/features/chat/state/ChatProvider.tsx', ['initialMessages']))(GREETING).initialMessages;
 
 function loadComponent(path, stubs = {}) {
   const absolute = new URL(path, import.meta.url);

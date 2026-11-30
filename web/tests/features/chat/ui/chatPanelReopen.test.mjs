@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { motionReduced } from '../../../../src/features/settings/state/motionPreference.ts';
-import { chatProviderFixture, providerSlice, readProviderSource, stripTypes } from '../state/chatProviderFixtures.mjs';
+import { createChatPanelLifecycle } from '../../../../src/features/chat/state/chatPanelLifecycle.ts';
+import { chatProviderFixture } from '../state/chatProviderFixtures.mjs';
+import { loadAskAiButton } from './askAiButtonModule.mjs';
 
-const require = createRequire(import.meta.url);
-const ts = require('typescript');
-
-/** 실제 Provider의 open/close/popstate와 실제 요청 수명을 같은 ref로 연결한다. 브라우저·HTTP는 대체한다. */
+/**
+ * Provider가 쓰는 패널 수명 모듈(chatPanelLifecycle)의 open/close/popstate와 실제 질문 수명을
+ * 같은 ref로 연결한다. 브라우저·HTTP는 대체한다.
+ */
 function panelFixture(t, { mobile = false, animation = 'slide', deferPop = false, ...options } = {}) {
   const f = chatProviderFixture(t, { isOpen: false, ...options });
-  const compiled = stripTypes(providerSlice(readProviderSource(), '  const open = useCallback(', '\n  /** 서버 채팅을 닫는다.'));
   const refs = { ...f.refs,
     mobileHistoryEntryRef: { current: false }, cleanupHistoryPopRef: { current: false },
     consumeHistoryOnCloseRef: { current: false }, pendingActionRouteRef: { current: null },
     closeTimerRef: { current: null }, closeAnimationEpochRef: { current: 0 },
   };
-  const state = { open: false, closing: false, generation: 0, focus: true, epoch: 0, backCalls: 0, pushed: [], routes: [], timers: [], cleanup: [] };
+  const state = { open: false, closing: false, generation: 0, focus: true, epoch: 0, backCalls: 0, pushed: [], routes: [], timers: [] };
   const events = new EventTarget();
   const entries = [{ nextRouterState: 'preserved' }];
   let backPending = false;
@@ -46,34 +46,42 @@ function panelFixture(t, { mobile = false, animation = 'slide', deferPop = false
       if (!deferPop) setTimeout(flushPop, 0);
     } },
   });
-  const context = { ...refs, window: f.window, useCallback: callback => callback,
-    useEffect: effect => { state.cleanup.push(effect()); },
-    motion: 'system',
-    shouldReduceMotion: setting => motionReduced(setting, f.window.matchMedia('(prefers-reduced-motion: reduce)').matches),
-    closeAnimationEpoch: 0, setCloseAnimationEpoch: value => { state.epoch = value; },
-    setPanelGeneration: update => { state.generation = typeof update === 'function' ? update(state.generation) : update; },
-    setIsOpen: value => { state.open = value; }, setIsClosing: value => { state.closing = value; },
-    setFocusInputOnOpen: value => { state.focus = value; },
-    loadMarkdownRenderer: async () => {}, availability: 'online', refreshAvailability: async () => assert.fail('상태 API 호출 금지'),
-    MOBILE_QUERY: '(max-width: 700px)', MOBILE_HISTORY_MARKER: '__portfolioChatOpen', MOBILE_EXIT_DURATION_MS: 260,
-    DESKTOP_EXIT_DURATION_MS: { slide: 240, jelly: 620 }, effectiveChatAnimation: animation,
+  const panel = createChatPanelLifecycle({
+    refs,
+    state: {
+      setIsOpen: value => { state.open = value; }, setIsClosing: value => { state.closing = value; },
+      setCloseAnimationEpoch: value => { state.epoch = value; },
+      setPanelGeneration: update => { state.generation = typeof update === 'function' ? update(state.generation) : update; },
+      setFocusInputOnOpen: value => { state.focus = value; },
+    },
+    env: {
+      window: f.window, loadMarkdownRenderer: async () => {},
+      shouldReduceMotion: setting => motionReduced(setting, f.window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+    },
+  });
+  // Provider가 렌더마다 넘기는 값이다. 닫힘 세대는 다시 렌더된 뒤의 값처럼 마지막 세대를 본다.
+  const snapshot = {
+    availability: 'online', refreshAvailability: async () => assert.fail('상태 API 호출 금지'),
+    get closeAnimationEpoch() { return state.epoch; },
     navigateToActionTarget: (route, routeOptions) => { state.routes.push({ route, options: routeOptions }); },
+    motion: 'system', effectiveChatAnimation: animation,
   };
-  const api = new Function(...Object.keys(context), `${compiled}\nreturn { open, close, toggle, completeCloseAnimation };`)(...Object.values(context));
-  t.after(() => { for (const cleanup of state.cleanup) cleanup?.(); for (const timer of state.timers) clearTimeout(timer.id); });
+  const api = {
+    open: options => panel.open(options, snapshot),
+    close: () => panel.close(snapshot),
+    toggle: () => panel.toggle(snapshot),
+    completeCloseAnimation: epoch => panel.completeCloseAnimation(epoch, snapshot),
+  };
+  const handlePopState = () => panel.handlePopState(snapshot);
+  f.window.addEventListener('popstate', handlePopState);
+  t.after(() => { f.window.removeEventListener('popstate', handlePopState); for (const timer of state.timers) clearTimeout(timer.id); });
   const sends = [];
   const chat = () => ({ availability: 'online', isLoading: f.state.loading, open: api.open,
     sendMessage: (...args) => { sends.push(args); return f.send(...args); },
     beginGuidedTourQuestion: () => false, completeGuidedTourQuestion() {} });
-  const buttonSource = readFileSync(new URL('../../../../src/features/chat/ui/AskAiButton.tsx', import.meta.url), 'utf8');
-  const loaded = { exports: {} };
-  const buttonCode = ts.transpileModule(buttonSource, { compilerOptions: {
-    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
-  } }).outputText;
-  new Function('require', 'module', 'exports', buttonCode)(name => name === '../state/ChatContext'
-    ? { useChat: chat } : name.endsWith('.module.css') ? { default: {} } : require(name), loaded, loaded.exports);
+  const AskAiButton = loadAskAiButton(chat);
   return { ...f, ...api, refs, panel: state, flushPop, sends,
-    ask: question => loaded.exports.AskAiButton({ question }).props.onClick(),
+    ask: question => AskAiButton({ question }).props.onClick(),
     finishAnimation: (epoch = state.epoch) => api.completeCloseAnimation(epoch),
   };
 }

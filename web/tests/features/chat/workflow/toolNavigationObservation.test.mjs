@@ -11,6 +11,7 @@ import { experimentDomFixture, installGallerySelectionEffect } from '../../portf
 import { readPortfolioViewState, resolvePortfolioViewTarget } from '../../../../src/features/webmcp/portfolioView.ts';
 import { workflowStageFromHash } from '../../../../src/features/ai-workflow/navigation/workflowStageNavigation.ts';
 import { chatProviderFixture } from '../state/chatProviderFixtures.mjs';
+import { observeChatNavigationArrival } from '../../../../src/features/chat/state/chatTurnLifecycle.ts';
 
 test('실제 Provider 새 질문은 낡은 hook 대신 요청 순간의 실제 경로로 화면 상태를 만든다', async t => {
   const currentPath = '/ssw-portfolio-public/about-me/research/';
@@ -217,14 +218,107 @@ test('중단·언마운트 취소·시작 전 중단은 AbortError와 함께 타
   assert.equal(f.listeners.size, 0);
 });
 
-test('Provider 연결은 실제 경로·설정 본문·기존 DOM 가시성과 앵커 이벤트를 유지한다', () => {
-  const source = readFileSync(new URL('../../../../src/features/chat/state/ChatProvider.tsx', import.meta.url), 'utf8');
-  assert.match(source, /observeToolNavigation\(\{/u);
-  assert.match(source, /pathname: window\.location\.pathname/u);
-  assert.match(source, /\[data-option="theme-mode"\]/u);
-  assert.match(source, /targetReady: !!target && isPortfolioTargetReady\(target\)/u);
-  assert.match(source, /CHAT_ACTION_TARGET_ARRIVED_EVENT, handleArrived/u);
-  assert.match(source, /toolResultWatchersRef\.current\.add\(observation\.cancel\)/u);
+/** Provider가 이동 도구 도착을 지켜볼 때 쓰는 연결(observeChatNavigationArrival)을 가짜 브라우저에서 돌린다. */
+function arrivalFixture(route) {
+  let now = 0;
+  const timers = new Map();
+  let timerId = 0;
+  const events = new EventTarget();
+  const watchers = new Set();
+  const visible = { closest: () => null, getClientRects: () => [{}] };
+  const main = { ...visible };
+  const dom = { settings: null, research: null, anchor: null };
+  const previousWindow = globalThis.window;
+  const window = {
+    location: { pathname: '/about-me' },
+    addEventListener: (...args) => events.addEventListener(...args),
+    removeEventListener: (...args) => events.removeEventListener(...args),
+    setTimeout: (callback, delay) => { timers.set(++timerId, { callback, at: now + delay }); return timerId; },
+    clearTimeout: id => timers.delete(id),
+    // 실제 가시성 판정(isPortfolioTargetReady)이 읽는다.
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible' }),
+  };
+  globalThis.window = window;
+  const document = {
+    querySelector: selector => (selector === '[data-option="theme-mode"]' ? dom.settings : null),
+    getElementById: id => (id === 'research-experiments' ? dom.research : null),
+  };
+  const controller = new AbortController();
+  let result;
+  const completion = observeChatNavigationArrival(route, 0, controller.signal, {
+    window, document, basePath: '', watchers,
+    resolveTarget: anchor => (anchor === 'research-year-2025' ? dom.anchor : null),
+    isTargetReady: isPortfolioTargetReady, now: () => now,
+  }).then(value => { result = value; });
+  return {
+    window, dom, main, watchers, events, controller,
+    get result() { return result; },
+    restore() { globalThis.window = previousWindow; },
+    async tick(until) {
+      for (;;) {
+        const next = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next || next[1].at > until) break;
+        now = next[1].at;
+        timers.delete(next[0]);
+        next[1].callback();
+        await Promise.resolve();
+      }
+      now = until;
+      for (let index = 0; index < 4; index++) await Promise.resolve();
+    },
+    settle: () => completion,
+  };
+}
+
+test('Provider의 도착 관측은 실제 경로·설정 본문·연구 본문·기존 DOM 가시성과 앵커 도착 신호를 함께 본다', async t => {
+  await t.test('설정 페이지는 이전 페이지의 main이 아니라 설정 본문의 main이 보여야 도착한다', async () => {
+    const f = arrivalFixture('/settings');
+    try {
+      assert.equal(f.watchers.size, 1, '도착 감시는 언마운트 때 걷을 수 있게 등록한다');
+      f.window.location.pathname = '/settings';
+      await f.tick(600);
+      assert.equal(f.result, undefined, '경로만 바뀌고 설정 본문이 없으면 도착이 아니다');
+      f.dom.settings = { closest: selector => (selector === 'main' ? f.main : null) };
+      await f.tick(1_200);
+      assert.equal(f.result, 'arrived');
+      assert.equal(f.watchers.size, 0, '끝난 감시는 정리한다');
+    } finally { f.restore(); }
+  });
+  await t.test('연구 전체 이동은 실험 본문이 있는 main을 보며 숨긴 main은 도착이 아니다', async () => {
+    const f = arrivalFixture('/about-me/research');
+    try {
+      f.window.location.pathname = '/about-me/research';
+      const hidden = { closest: selector => (selector === 'main' ? hidden : selector.includes('[hidden]') ? hidden : null), getClientRects: () => [{}] };
+      f.dom.research = { closest: selector => (selector === 'main' ? hidden : null) };
+      await f.tick(1_000);
+      assert.equal(f.result, undefined);
+      f.dom.research = { closest: selector => (selector === 'main' ? f.main : null) };
+      await f.tick(1_500);
+      assert.equal(f.result, 'arrived');
+    } finally { f.restore(); }
+  });
+  await t.test('앵커 이동은 경로·준비된 목적지에 더해 그 앵커의 도착 신호가 와야 한다', async () => {
+    const f = arrivalFixture('/about-me/research#research-year-2025');
+    try {
+      f.window.location.pathname = '/about-me/research';
+      f.dom.anchor = f.main;
+      await f.tick(1_000);
+      assert.equal(f.result, undefined, '도착 신호 없이는 도착이 아니다');
+      f.events.dispatchEvent(Object.assign(new Event(navigationContract.CHAT_ACTION_TARGET_ARRIVED_EVENT), { detail: { anchor: 'research-year-2025' } }));
+      await f.tick(1_200);
+      assert.equal(f.result, 'arrived');
+    } finally { f.restore(); }
+  });
+  await t.test('끝내 오지 않으면 8초 상한에서 실패하고 감시를 정리한다', async () => {
+    const f = arrivalFixture('/settings');
+    try {
+      await f.tick(7_999);
+      assert.equal(f.result, undefined);
+      await f.tick(8_100);
+      assert.equal(f.result, 'failed');
+      assert.equal(f.watchers.size, 0);
+    } finally { f.restore(); }
+  });
 });
 
 /** 모사한 이동기가 아니라 Provider의 실제 콜백을 타입만 지워 DOM·RAF fixture에서 실행한다. */
