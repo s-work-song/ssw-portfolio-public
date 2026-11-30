@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { navigationPathMatches, observeToolNavigation } from '../../../../src/features/chat/workflow/toolNavigationObservation.ts';
 import * as navigationContract from '../../../../src/features/chat/navigation.ts';
-import { isPortfolioTargetAligned, isPortfolioTargetReady } from '../../../../src/features/portfolio-tools/viewTargetVisibility.ts';
-import { createTargetLayoutStabilityCheck, resolvePortfolioNavigationTarget } from '../../../../src/features/portfolio-tools/experimentNavigation.ts';
-import { AGENT_EXPERIMENT_VIEW_TARGETS, agentExperimentViewTargetForAnchor } from '../../../../src/features/experiments/data/agentExperimentViewTargets.ts';
+import { isPortfolioTargetReady } from '../../../../src/features/portfolio-tools/viewTargetVisibility.ts';
+import { resolvePortfolioNavigationTarget } from '../../../../src/features/portfolio-tools/experimentNavigation.ts';
+import { AGENT_EXPERIMENT_VIEW_TARGETS } from '../../../../src/features/experiments/data/agentExperimentViewTargets.ts';
 import { experimentDomFixture, installGallerySelectionEffect } from '../../portfolio-tools/experimentNavigationFixtures.mjs';
 import { readPortfolioViewState, resolvePortfolioViewTarget } from '../../../../src/features/webmcp/portfolioView.ts';
-import { workflowStageFromHash } from '../../../../src/features/ai-workflow/navigation/workflowStageNavigation.ts';
+import { restoresWorkflowAnchor, workflowStageFromHash } from '../../../../src/features/ai-workflow/navigation/workflowStageNavigation.ts';
 import { chatProviderFixture } from '../state/chatProviderFixtures.mjs';
 import { observeChatNavigationArrival } from '../../../../src/features/chat/state/chatTurnLifecycle.ts';
+import { createActionNavigation } from '../../../../src/features/chat/state/actionNavigation.ts';
 
 test('실제 Provider 새 질문은 낡은 hook 대신 요청 순간의 실제 경로로 화면 상태를 만든다', async t => {
   const currentPath = '/ssw-portfolio-public/about-me/research/';
@@ -321,25 +320,12 @@ test('Provider의 도착 관측은 실제 경로·설정 본문·연구 본문·
   });
 });
 
-/** 모사한 이동기가 아니라 Provider의 실제 콜백을 타입만 지워 DOM·RAF fixture에서 실행한다. */
+/**
+ * 모사한 이동기가 아니라 Provider가 쓰는 이동 연출 모듈(actionNavigation)을 DOM·RAF fixture에서 실행한다.
+ * 스크롤 연출 시간만 고정값(120ms·직선 곡선)으로 바꾼다.
+ */
 function providerNavigationFixture(t, { motionSuppressed = true, mobile = false,
   pathname = '/about-me/research', hash = '#research-year-2025', experimentId } = {}) {
-  const source = readFileSync(new URL('../../../../src/features/chat/state/ChatProvider.tsx', import.meta.url), 'utf8');
-  const slice = (start, end) => {
-    const from = source.indexOf(start);
-    const to = source.indexOf(end, from);
-    assert.ok(from >= 0 && to > from, `${start} 콜백을 찾을 수 있어야 한다`);
-    return source.slice(from, to);
-  };
-  const callbacks = [
-    slice('  const animateDocumentScroll = useCallback(', '\n  /** 패널 연출.'),
-    slice('  const clearActionNavigation = useCallback(', '\n  // 예약한 경로'),
-    slice('  const navigateRoute = useCallback(', '\n  // 이동 함수의 최신 구현'),
-  ].join('\n');
-  const ts = createRequire(import.meta.url)('typescript');
-  const compiled = ts.transpileModule(callbacks, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText;
   const previousWindow = globalThis.window;
   const previousDocument = globalThis.document;
   const tasks = new Map();
@@ -389,6 +375,7 @@ function providerNavigationFixture(t, { motionSuppressed = true, mobile = false,
     getComputedStyle: element => ({ display: 'block', visibility: 'visible',
       scrollPaddingTop: element === root ? '84px' : '0', scrollMarginTop: '96px' }),
     matchMedia: () => ({ matches: mobile }), scrollTo: value => scroller.scrollTo(value),
+    HashChangeEvent: class extends Event { constructor(type) { super(type); } },
   };
   const documentFixture = { scrollingElement: scroller, documentElement: root,
     getElementById: id => experiment?.document.getElementById(id) ?? targets[id.replace('research-year-', '')] ?? null };
@@ -399,27 +386,27 @@ function providerNavigationFixture(t, { motionSuppressed = true, mobile = false,
     'pendingActionAnchorRef', 'pendingActionPathRef', 'pendingActionAwaitingPageEntryRef',
     'activeActionNavigationRouteRef', 'activeActionNavigationOptionsRef', 'actionNavigationAbortCleanupRef',
     'actionTargetHighlightTimerRef', 'highlightedActionTargetRef', 'pendingActionRouteRef',
-    'pendingChatNavigationFocusRef',
+    'pendingChatNavigationFocusRef', 'chatInputRestoreTimerRef',
   ].map(name => [name, { current: null }]));
-  const context = {
-    ...navigationContract, ...refs, window: windowFixture, document: documentFixture,
-    process: { env: {} }, useCallback: callback => callback,
+  Object.assign(refs, {
     actionNavigationTokenRef: { current: 0 }, actionScrollTokenRef: { current: 0 },
     isOpenRef: { current: true }, mobileHistoryEntryRef: { current: false },
-    navigationPathMatches, isPortfolioTargetReady, isPortfolioTargetAligned,
-    createTargetLayoutStabilityCheck, resolvePortfolioNavigationTarget, agentExperimentViewTargetForAnchor,
-    motionSuppressed, pageTransition: 'none', pathname,
-    router: { prefetch: () => {}, push: path => { windowFixture.location = new URL(path, windowFixture.location.href); } },
-    restoreChatInputAfterNavigation: () => {}, logChatFailureLocally: () => {},
-    scrollDurationForDistance: () => 120, easeInOutCubic: value => value, easeOutCubic: value => value,
-    ACTION_TARGET_WAIT_TIMEOUT_MS: 3_000, SAFE_ROUTE_PATTERN: /^\/(?!\/)/u,
-    MOBILE_QUERY: '(max-width: 700px)', MOBILE_HISTORY_MARKER: 'chat-mobile',
-    beginMobileClose: () => { state.closed += 1; },
-    HashChangeEvent: class extends Event { constructor(type) { super(type); } },
+  });
+  const navigation = createActionNavigation({ refs, env: {
+    window: windowFixture, document: documentFixture, basePath: '', logChatFailureLocally: () => {},
+    timing: { duration: () => 120, easeInOut: value => value, easeOut: value => value },
+  } });
+  // Provider가 렌더마다 넘기는 값이다.
+  const snapshot = { motionSuppressed, pageTransition: 'none', pathname,
+    router: { prefetch: () => {}, push: path => { windowFixture.location = new URL(path, windowFixture.location.href); } } };
+  const api = {
+    navigateToActionTarget: (route, options) => navigation.forRoute(snapshot).navigateToActionTarget(route, options),
+    scrollToPendingActionAnchor: () => navigation.forMotion(snapshot).scrollToPendingActionAnchor(),
+    clearActionNavigation: arrived => navigation.clearActionNavigation(arrived),
+    navigateRoute: (route, options) => navigation.navigateRoute(route, options, {
+      beginMobileClose: () => { state.closed += 1; }, navigateToActionTarget: api.navigateToActionTarget,
+    }),
   };
-  const api = new Function(...Object.keys(context), `${compiled}\nreturn {
-    navigateToActionTarget, scrollToPendingActionAnchor, clearActionNavigation, navigateRoute };
-  `)(...Object.values(context));
   t.after(() => {
     api.clearActionNavigation();
     if (refs.actionTargetHighlightTimerRef.current !== null) tasks.delete(refs.actionTargetHighlightTimerRef.current);
@@ -693,6 +680,9 @@ test('실제 Provider: 05단계 이력에서도 si-levels는 소개 헤더로 �
   assert.deepEqual(f.arrivals, ['ai-workflow-intro']);
   assert.equal(intro.attributes['data-chat-action-target'], 'true');
   assert.equal(readPortfolioViewState('/about-me/ai-workflow').anchor, 'ai-workflow-intro');
-  const tabs = readFileSync(new URL('../../../../src/features/ai-workflow/ui/WorkflowStageTabs.tsx', import.meta.url), 'utf8');
-  assert.match(tabs, /if \(!hash\.startsWith\('#workflow-'\) && !hash\.startsWith\('#example-'\) && !hash\.startsWith\('#story-'\)\) return;/u);
+  // 단계 탭은 소개 머리 해시를 자기 앵커로 되살리지 않아 채팅 이동의 도착 위치를 덮지 않는다.
+  assert.equal(restoresWorkflowAnchor(f.window.location.hash), false);
+  for (const hash of ['#workflow-orchestration', '#example-chat', '#story-orchestration']) {
+    assert.equal(restoresWorkflowAnchor(hash), true, hash);
+  }
 });

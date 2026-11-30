@@ -10,6 +10,14 @@ export function workflowStageFromHash(hash: string): AiWorkflowStageId {
   return 'chat';
 }
 
+/**
+ * 단계 탭이 패널 전환 뒤 앵커 위치를 되살릴 해시인지다. 단계·예시·이야기 앵커만 되살리고
+ * 소개 머리(#ai-workflow-intro) 같은 그 밖의 앵커는 문서 스크롤을 다른 쪽(채팅 이동)에 맡긴다.
+ */
+export function restoresWorkflowAnchor(hash: string): boolean {
+  return hash.startsWith('#workflow-') || hash.startsWith('#example-') || hash.startsWith('#story-');
+}
+
 export function workflowStageIndexFromHash(hash: string): number {
   return aiWorkflowStages.findIndex(({ id }) => id === workflowStageFromHash(hash));
 }
