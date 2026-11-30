@@ -57,7 +57,7 @@ export const metadata: Metadata = {
  * <head>의 부트 스크립트는 저장된 설정을 하이드레이션 전에 문서 루트의
  * CSS 변수와 data 속성으로 바른다. 이게 없으면 정적 HTML이 기본값으로 그려진
  * 뒤 마운트 후 effect가 저장값으로 바꿔, 새로고침마다 한 번 깜빡인다.
- * 계약은 `context/settingsDataset`가 쥔다.
+ * 계약은 `features/settings/state/settingsDataset`가 쥔다.
  *
  * WebMCP 도구 등록은 브라우저가 지원할 때만 지연 로딩한다.
  * 기록 검색은 사용자가 기록 페이지에서 직접 수행한다.
@@ -73,7 +73,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* 첫 페인트 전에 저장된 설정을 적용한다. 상세는 context/settingsDataset. */}
+        {/* 첫 페인트 전에 저장된 설정을 적용한다. 상세는 features/settings/state/settingsDataset. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: PRETENDARD_LOADER }} />

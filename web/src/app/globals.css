@@ -64,7 +64,7 @@
    * 포인트 색 기본값(로얄블루)입니다. 저장된 색이 있으면 <head> 부트 스크립트와
    * ThemeContext가 <html>의 인라인 스타일로 덮어씁니다. 인라인 스타일이 항상
    * 이기므로 이 기본값은 저장값이 없을 때만 보입니다. 값은
-   * context/accentPalette.ts의 blue와 같아야 합니다.
+   * features/settings/state/accentPalette.ts의 blue와 같아야 합니다.
    */
   --accent: #4169e1;
   --accent-2: #8aa4f0;

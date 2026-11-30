@@ -11,7 +11,7 @@
  * 이동거리로 바꿉니다. color-mix의 비율을 calc(var(--on) * 100%)로 쓰면 선택
  * 여부에 따라 두 색 사이를 오갑니다.
  *
- * 아래 선택자 목록은 context/settingsDataset.ts의 SETTINGS_DATASET을 기계적으로
+ * 아래 선택자 목록은 features/settings/state/settingsDataset.ts의 SETTINGS_DATASET을 기계적으로
  * 펼친 것입니다. 허용값을 늘리면 이 목록도 함께
  * 늘려야 합니다. React는 aria-checked·클릭 핸들러·라벨만 그대로 관리합니다.
  */

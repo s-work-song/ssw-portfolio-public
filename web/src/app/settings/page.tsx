@@ -52,7 +52,7 @@ import { SEASON_WEATHER_EFFECTS, SEASON_WEATHER_IDS, type SeasonWeatherId } from
  *
  * 선택 여부(--on)를 켜는 .optOn과 모양 규칙을 함께 건다. 선택 표시를 React
  * 상태가 아니라 <html>의 설정 data 속성으로 그리므로, 정적 HTML의 첫 페인트부터
- * 저장값이 반영된다. 자세한 계약은 context/settingsDataset과 page.module.css에 있다.
+ * 저장값이 반영된다. 자세한 계약은 features/settings/state/settingsDataset과 page.module.css에 있다.
  */
 function optionClass(...shapes: string[]): string {
   return [styles.optOn, ...shapes].join(" ");

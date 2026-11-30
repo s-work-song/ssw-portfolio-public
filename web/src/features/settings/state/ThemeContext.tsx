@@ -171,7 +171,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
  * 첫 렌더는 항상 기본값으로 그린다. 서버가 만든 HTML과 어긋나지 않게 하기
  * 위함이고, 복원은 하이드레이션 직후 첫 페인트 전에 레이아웃 이펙트로 한다.
  *
- * CSS 변수로만 나가는 포인트 색은 그보다도 앞서, `context/accentPalette`의
+ * CSS 변수로만 나가는 포인트 색은 그보다도 앞서, `features/settings/state/accentPalette`의
  * 부트 스크립트가 <head>에서 미리 바른다. 이 Provider의 복원은 React 상태로
  * 그리는 UI(설정 화면의 선택 표시 등)를 위한 것이다.
  */
