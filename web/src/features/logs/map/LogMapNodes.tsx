@@ -1,5 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import type { LogSummary } from "@/features/logs/api/logApi";
+import { shouldReduceMotion } from "@/features/settings/state/motionPreference";
 import styles from "./LogRelationshipMap.module.css";
 
 export type LogNode = Node<{
@@ -25,8 +26,5 @@ export function LogCardNode({ data }: NodeProps<LogNode>) {
 }
 
 export function motionDuration() {
-  const setting = document.documentElement.dataset.motion;
-  return setting === "off"
-    || (setting !== "on" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    ? 0 : 220;
+  return shouldReduceMotion() ? 0 : 220;
 }

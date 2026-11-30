@@ -9,6 +9,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '../../features/settings/state/ThemeContext';
+import { shouldReduceMotion } from '../../features/settings/state/motionPreference';
 import SeasonDecoration from '../../features/seasonal/SeasonDecoration';
 import BgmControl from '../../features/bgm/ui/BgmControl';
 import {
@@ -117,10 +118,7 @@ export default function AboutMeLayout({
   );
 
   const reduceMotion = React.useCallback(
-    () =>
-      motion === 'off' ||
-      (motion === 'system' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+    () => shouldReduceMotion(motion),
     [motion],
   );
 

@@ -23,6 +23,7 @@ import ResearchPanels from '@/features/research/ui/ResearchPanels';
 import ResearchTabs from '@/features/research/ui/ResearchTabs';
 import { useResearchTabs } from '@/features/research/hooks/useResearchTabs';
 import { useTheme } from '@/features/settings/state/ThemeContext';
+import { shouldReduceMotion } from '@/features/settings/state/motionPreference';
 import { panelClassName } from '@/components/surface/Surface';
 
 /** 공통 표면(components/surface) 모양 클래스. */
@@ -136,11 +137,7 @@ export default function ResearchViewer() {
       targetIndex >= currentIndex ? 'forward' : 'backward',
     );
 
-    const reduceMotion =
-      motion === 'off' ||
-      (motion === 'system' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (pageTransition === 'none' || reduceMotion) {
+    if (pageTransition === 'none' || shouldReduceMotion(motion)) {
       window.clearTimeout(entryTimerRef.current);
       setAnimatedTab(null);
       selectTab(targetTab);

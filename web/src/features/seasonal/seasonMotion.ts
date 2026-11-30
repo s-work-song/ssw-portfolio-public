@@ -10,16 +10,16 @@
  * 판정 함수에서 테마 조건과 `rootMotionAllowed()`를 함께 본다.
  */
 
-export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+import { REDUCED_MOTION_QUERY, motionReduced, shouldReduceMotion } from '../settings/state/motionPreference.ts';
 
-/** 모션 설정 값과 운영체제의 모션 줄이기 여부로 움직여도 되는지 정한다. */
+/** 모션 설정 값과 운영체제의 모션 줄이기 여부로 움직여도 되는지 정한다. 규칙은 `motionPreference`가 쥔다. */
 export function motionAllowed(motion: string | undefined, prefersReducedMotion: boolean): boolean {
-  return motion !== 'off' && !(motion === 'system' && prefersReducedMotion);
+  return !motionReduced(motion, prefersReducedMotion);
 }
 
 /** 문서 루트의 지금 모션 설정과 운영체제 설정으로 판정한다. 브라우저에서만 부른다. */
 export function rootMotionAllowed(): boolean {
-  return motionAllowed(document.documentElement.dataset.motion, window.matchMedia(REDUCED_MOTION_QUERY).matches);
+  return !shouldReduceMotion();
 }
 
 /**

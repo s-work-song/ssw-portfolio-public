@@ -88,6 +88,12 @@ WebMCP 자체뿐 아니라 이를 호출하는 에이전트 하네스와 브라�
 
 현재 이 포트폴리오에서 실제 동작을 확인한 환경은 Codex의 브라우저 도구입니다.`;
 
+/**
+ * 채팅을 모바일로 취급하는 기준이다. 좁은 화면이면서 포인터가 손가락일 때만이다.
+ * 모바일에서는 패널을 화면 전체로 열고, 뒤로가기로 닫는다.
+ */
+export const MOBILE_QUERY = "(max-width: 720px) and (pointer: coarse)";
+
 /** 스트리밍 사용 여부를 담아 두는 localStorage 키다. */
 export const STREAMING_STORAGE_KEY = "portfolio-chat-streaming";
 /** 패널 연출 선택을 담아 두는 localStorage 키다. */

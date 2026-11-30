@@ -98,7 +98,7 @@ test('핀치 보호는 공개 이동 잠금만 사용하고 CSS·OS 구독은 �
   }
   const hook = await readFile(new URL('../../../src/components/media/useMediaSwiperMotion.ts', import.meta.url), 'utf8');
   assert.match(hook, /useSyncExternalStore/);
-  assert.match(hook, /prefers-reduced-motion: reduce/);
+  assert.match(hook, /subscribeSystemReducedMotion/);
   assert.match(hook, /import 'swiper\/css'/);
   assert.match(hook, /import 'swiper\/css\/a11y'/);
   assert.doesNotMatch(hook, /swiper\/css\/bundle/);

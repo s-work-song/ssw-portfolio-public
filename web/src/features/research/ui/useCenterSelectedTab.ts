@@ -6,6 +6,7 @@
  * 탭 컴포넌트가 브라우저 API를 직접 알지 않도록 스크롤 계산을 이 훅에 모은다.
  */
 import { useEffect, type RefObject } from 'react';
+import { shouldReduceMotion } from '@/features/settings/state/motionPreference';
 
 export function useCenterSelectedTab(
   containerRef: RefObject<HTMLElement | null>,
@@ -20,7 +21,7 @@ export function useCenterSelectedTab(
     const tabRect = tab.getBoundingClientRect();
     const offset = tabRect.left - containerRect.left - (containerRect.width - tabRect.width) / 2;
     if (Math.abs(offset) < 1) return;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    container.scrollBy({ left: offset, behavior: reduceMotion ? 'auto' : 'smooth' });
+    // 사이트 모션 설정이 운영체제 설정보다 앞선다. 문서 루트의 설정 값을 그 순간에 읽는다.
+    container.scrollBy({ left: offset, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
   }, [containerRef, selectedTabElementId]);
 }

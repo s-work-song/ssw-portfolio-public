@@ -32,10 +32,12 @@ import {
   CHAT_DOCK_MIN_WIDTH,
   useTheme,
 } from "../../settings/state/ThemeContext";
+import { shouldReduceMotion } from "../../settings/state/motionPreference";
 import type ElasticJellyPanel from "../../../lib/ElasticJellyPanel";
 import {
   CHAT_QUICK_START_OPTION_BY_ACTION_ID,
   GUIDED_TOUR_CHAT_GUIDE,
+  MOBILE_QUERY,
   TONE_OPTIONS,
 } from "../constants";
 import { useChat } from "../state/ChatContext";
@@ -54,8 +56,6 @@ import { CHAT_ACTION_RESTORE_CHAT_INPUT_EVENT } from "../navigation";
 import type { ActionId, AudienceChoice } from "../types";
 import styles from "./ChatWidget.module.css";
 
-/** 모바일 취급 기준. 좁은 화면이면서 포인터가 손가락일 때만이다. */
-const MOBILE_QUERY = "(max-width: 720px) and (pointer: coarse)";
 /** 목록 하단에서 이만큼 안쪽이면 "바닥을 보고 있다"고 판단한다. */
 const BOTTOM_PIN_THRESHOLD_PX = 64;
 /** 손가락을 이만큼 아래로 끌면 위로 올리려는 것으로 본다. 탭할 때의 떨림은 넘기지 않는다. */
@@ -712,12 +712,7 @@ export function ChatWidget() {
 
     setQuickMenuOpen(false);
     clearQuickMenuCloseTimer();
-    const reduceMotion =
-      fabAnim === "none" ||
-      motion === "off" ||
-      (motion === "system" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (reduceMotion) {
+    if (fabAnim === "none" || shouldReduceMotion(motion)) {
       setQuickMenuClosing(false);
       return;
     }
@@ -1056,10 +1051,7 @@ export function ChatWidget() {
   useEffect(() => {
     if (!guidedTourInternal || !isOpen || isClosing) return;
 
-    const reduceMotion =
-      motion === "off" ||
-      (motion === "system" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const reduceMotion = shouldReduceMotion(motion);
     isBottomPinnedRef.current = true;
     preservePinUntilRef.current = Date.now() + 700;
     const frame = window.requestAnimationFrame(() => {
@@ -1087,10 +1079,7 @@ export function ChatWidget() {
 
     const list = messageListRef.current;
     if (!list) return;
-    const reduceMotion =
-      motion === "off" ||
-      (motion === "system" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const reduceMotion = shouldReduceMotion(motion);
     isBottomPinnedRef.current = true;
     preservePinUntilRef.current =
       Date.now() + TOUR_LAYOUT_TRANSITION_MS + 200;

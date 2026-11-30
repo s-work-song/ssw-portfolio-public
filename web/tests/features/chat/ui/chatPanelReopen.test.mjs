@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { motionReduced } from '../../../../src/features/settings/state/motionPreference.ts';
 import { chatProviderFixture, providerSlice, readProviderSource, stripTypes } from '../state/chatProviderFixtures.mjs';
 
 const require = createRequire(import.meta.url);
@@ -47,6 +48,8 @@ function panelFixture(t, { mobile = false, animation = 'slide', deferPop = false
   });
   const context = { ...refs, window: f.window, useCallback: callback => callback,
     useEffect: effect => { state.cleanup.push(effect()); },
+    motion: 'system',
+    shouldReduceMotion: setting => motionReduced(setting, f.window.matchMedia('(prefers-reduced-motion: reduce)').matches),
     closeAnimationEpoch: 0, setCloseAnimationEpoch: value => { state.epoch = value; },
     setPanelGeneration: update => { state.generation = typeof update === 'function' ? update(state.generation) : update; },
     setIsOpen: value => { state.open = value; }, setIsClosing: value => { state.closing = value; },

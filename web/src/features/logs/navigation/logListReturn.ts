@@ -1,3 +1,5 @@
+import { shouldReduceMotion } from '../../settings/state/motionPreference.ts';
+
 const HISTORY_KEY = 'portfolioLogListReturn';
 const DETAIL_HISTORY_KEY = 'portfolioLogDetailReturn';
 
@@ -104,9 +106,7 @@ export function restoreLogListTarget(view: Window, target: HTMLElement): () => v
   const from = view.scrollY;
   const top = Math.min(Math.max(0, from + target.getBoundingClientRect().top - 24),
     Math.max(0, view.document.documentElement.scrollHeight - view.innerHeight));
-  const motion = view.document.documentElement.dataset.motion;
-  const reduced = motion === 'off'
-    || (motion !== 'on' && view.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduced = shouldReduceMotion(undefined, view);
   target.focus({ preventScroll: true });
   if (reduced || Math.abs(top - from) < 1) {
     view.scrollTo({ top, left: 0, behavior: 'instant' });

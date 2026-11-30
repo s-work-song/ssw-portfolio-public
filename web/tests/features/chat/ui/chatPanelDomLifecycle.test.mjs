@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { motionReduced } from '../../../../src/features/settings/state/motionPreference.ts';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
@@ -150,6 +151,7 @@ test('휠을 위로 굴리거나 손가락을 아래로 끌면 scroll 이벤트 
 test('외부투어 스크롤은 이전 목록을 붙잡은 frame/timer를 취소하고 새 목록만 조정한다', () => {
   const env = environment(); const old = { scrollHeight: 600, clientHeight: 100, scrollTop: 0 };
   const context = { window: env.window, guidedTourExternal: true, isOpen: true, isClosing: false, motion: 'on', panelGeneration: 1,
+    shouldReduceMotion: setting => motionReduced(setting, env.window.matchMedia('(prefers-reduced-motion: reduce)').matches),
     messageListRef: { current: old }, isBottomPinnedRef: { current: false }, preservePinUntilRef: { current: 0 },
     TOUR_LAYOUT_TRANSITION_MS: 300,
   };

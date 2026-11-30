@@ -16,6 +16,7 @@ import { AskAiButton } from "@/features/chat";
 import styles from "./LogEntries.module.css";
 import LogReadingLink from "../navigation/LogReadingLink";
 import { useLogListReturn } from "../navigation/useLogListReturn";
+import { shouldReduceMotion } from "@/features/settings/state/motionPreference";
 
 type LogViewMode = "all" | "recommended";
 type LogDisplayMode = "list" | "map";
@@ -123,10 +124,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
       return;
     }
 
-    const motionSetting = document.documentElement.dataset.motion;
-    const shouldReduceMotion = motionSetting === "off"
-      || (motionSetting !== "on" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (shouldReduceMotion) {
+    if (shouldReduceMotion()) {
       setIsViewModeFading(false);
       applySelection();
       return;
@@ -265,9 +263,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
           .filter(({ slug }) => !currentSlugs.has(slug))
           .map(({ slug }) => slug),
       );
-      const motionSetting = document.documentElement.dataset.motion;
-      const shouldReduceMotion = motionSetting === "off"
-        || (motionSetting !== "on" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const reduceMotion = shouldReduceMotion();
       const shouldSkipForActionTarget = window.location.hash.startsWith("#log-card-")
         && viewMode === "all"
         && selectedTags.length === 0
@@ -290,7 +286,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
         return;
       }
 
-      if (shouldReduceMotion || shouldSkipForActionTarget) {
+      if (reduceMotion || shouldSkipForActionTarget) {
         setAnimatingSlugs(new Set());
         setHiddenSlugs(new Set());
         setCollapsedSlugs(new Set());

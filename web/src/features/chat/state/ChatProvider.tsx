@@ -21,6 +21,8 @@ import {
   useTheme,
 } from "../../settings/state/ThemeContext";
 import { chatSettingsDataset } from "../../settings/state/settingsDataset";
+import { shouldReduceMotion } from "../../settings/state/motionPreference";
+import { useReducedMotion } from "../../settings/state/useReducedMotion";
 import {
   resetSeasonSettings,
   setSeasonSnow,
@@ -55,6 +57,7 @@ import {
   DEFAULT_CHAT_ANIMATION,
   DEFAULT_CHAT_STREAM_ANIMATION,
   GREETING,
+  MOBILE_QUERY,
   SETTINGS_WEBMCP_GUIDE,
   STREAMING_STORAGE_KEY,
   STREAM_ANIMATION_STORAGE_KEY,
@@ -110,10 +113,6 @@ import type {
   ToolResult,
 } from "../types";
 
-/** 모바일 취급 기준. 좁은 화면이면서 포인터가 손가락일 때만이다. */
-const MOBILE_QUERY = "(max-width: 720px) and (pointer: coarse)";
-/** OS의 모션 줄이기 설정을 읽는 미디어쿼리다. */
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /**
  * 모바일에서 채팅을 열 때 밀어 넣는 히스토리 항목의 표식이다.
  * 이 표식이 있는 항목에서 뒤로가기가 오면 페이지 이동 대신 패널만 닫는다.
@@ -295,7 +294,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
   );
   const [streamAnimation, setStreamAnimationState] =
     useState<ChatStreamAnimation>(DEFAULT_CHAT_STREAM_ANIMATION);
-  const [systemReducedMotion, setSystemReducedMotion] = useState(false);
   const idRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const renderQueueRef = useRef<StreamRenderQueue | null>(null);
@@ -474,15 +472,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
     );
   }, [chatAnimation, streamAnimation, streamingEnabled]);
 
-  // OS의 모션 줄이기 설정을 구독한다. 설정 화면의 모션 정책과 함께 판정에 쓴다.
-  useEffect(() => {
-    const media = window.matchMedia(REDUCED_MOTION_QUERY);
-    const update = () => setSystemReducedMotion(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
   // 언마운트 시 남아 있는 요청·타이머·프레임·강조 표시를 한곳에서 정리한다.
   // 하나라도 남으면 사라진 화면을 향해 setState가 일어난다.
   useEffect(() => {
@@ -537,8 +526,7 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
    * 모션 정책이 꺼져 있거나 시스템이 모션 줄이기를 요구하면 연출을 생략한다.
    * 설정 화면의 모션 판정과 같은 규칙을 쓰고, 두 애니메이션 설정이 함께 따른다.
    */
-  const motionSuppressed =
-    motion === "off" || (motion === "system" && systemReducedMotion);
+  const motionSuppressed = useReducedMotion();
 
   /**
    * 라우트와 해시가 함께 바뀌는 채팅 액션에서는 브라우저의 native smooth
@@ -1303,16 +1291,13 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       setCloseAnimationEpoch(epoch);
       isClosingRef.current = true;
       setIsClosing(true);
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-
+      // 사이트 모션 설정이 운영체제 설정보다 앞선다. 연출을 줄이면 기다리지 않고 바로 닫는다.
       closeTimerRef.current = window.setTimeout(
         () => completeCloseAnimation(epoch),
-        reducedMotion ? 0 : MOBILE_EXIT_DURATION_MS + 300,
+        shouldReduceMotion(motion) ? 0 : MOBILE_EXIT_DURATION_MS + 300,
       );
     },
-    [completeCloseAnimation],
+    [completeCloseAnimation, motion],
   );
 
   /**
