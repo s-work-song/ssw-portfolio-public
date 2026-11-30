@@ -6,7 +6,7 @@ import { projectMessageViewModel } from '../../../../src/features/chat/view-mode
 const message = extra => ({ id: 'answer', role: 'assistant', kind: 'message',
   content: '본문을 그대로 보존합니다.\n\n둘째 문단입니다.', generationState: 'complete', ...extra });
 const chat = extra => projectChatViewModel({ messages: [], availability: 'online', guidedTourStatus: 'idle',
-  isLoading: false, retryWaitSeconds: 0, usedSuggestedQuestionKeys: new Set(), error: null, ...extra });
+  isLoading: false, retryWaitSeconds: 0, usedSuggestedQuestionKeys: new Set(), ...extra });
 const row = (value, extra) => projectMessageViewModel({ message: value, activeQuickDestination: null,
   includeComplement: false, suggestedQuestions: [], slowResponse: false, canRetry: false, retryWaitSeconds: 0, ...extra });
 function freeze(value) {
@@ -44,12 +44,10 @@ test('최신 실패 행만 retry/cooldown을 받으며 이전 실패·원본 참
   assert.equal(JSON.stringify(messages), before);
   // 화면 도구를 실행한 턴처럼 서버가 재전송을 허용하지 않은 실패는 재시도 대상이 아니다.
   for (const retryAllowed of [false, undefined]) {
-    const vmWithoutRetry = chat({ messages: [message({ generationState: 'failed', retryAllowed })], error: '연결 실패' });
+    const vmWithoutRetry = chat({ messages: [message({ generationState: 'failed', retryAllowed })] });
     assert.equal(vmWithoutRetry.rows[0].canRetry, false);
     assert.equal(vmWithoutRetry.retryTargetMessageId, null);
-    assert.equal(vmWithoutRetry.error.text, '연결 실패', '재시도 대상이 없으면 전역 오류 표시는 유지한다');
   }
-  assert.equal(chat({ messages: [message({ generationState: 'failed', retryAllowed: true })], error: '연결 실패' }).error, null);
   for (const generationState of ['streaming', 'stopped', 'complete']) {
     assert.equal(chat({ messages: [message({ generationState, retryAllowed: true })] }).retryTargetMessageId, null);
   }

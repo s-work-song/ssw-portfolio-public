@@ -54,13 +54,10 @@ import {
   CHAT_STREAM_ANIMATIONS,
   DEFAULT_CHAT_ANIMATION,
   DEFAULT_CHAT_STREAM_ANIMATION,
-  DEFAULT_REASONING_ENABLED,
   GREETING,
-  REASONING_STORAGE_KEY,
   SETTINGS_WEBMCP_GUIDE,
   STREAMING_STORAGE_KEY,
   STREAM_ANIMATION_STORAGE_KEY,
-  TONE_STORAGE_KEY,
 } from "../constants";
 import { ChatContext, type ChatContextValue } from "./ChatContext";
 import { ChatWidget } from "../ui/ChatWidget";
@@ -110,7 +107,6 @@ import type {
   ChatMessage,
   ChatStreamAnimation,
   ChatUiSettings,
-  Tone,
   ToolResult,
 } from "../types";
 
@@ -206,7 +202,6 @@ function initialMessages(): ChatMessage[] {
   ];
 }
 
-/** 저장소에서 읽은 값이 지원하는 말투인지 확인한다. */
 /** 저장소에서 읽은 값이 지원하는 패널 연출인지 확인한다. */
 function isChatAnimation(value: string | null): value is ChatAnimation {
   return (
@@ -290,16 +285,11 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [focusInputOnOpen, setFocusInputOnOpen] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const { availability, refreshAvailability, reportAvailability } = useChatAvailability();
-  const [error, setError] = useState<string | null>(null);
   /** 429 등으로 재시도까지 남은 초다. 0이면 바로 재시도할 수 있다. */
   const [retryWaitSeconds, setRetryWaitSeconds] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [audience, setAudience] = useState<AudienceChoice | null>(null);
-  const [tone, setTone] = useState<Tone>("official");
   const [streamingEnabled, setStreamingEnabledState] = useState(true);
-  const [reasoningEnabled, setReasoningEnabledState] = useState(
-    DEFAULT_REASONING_ENABLED,
-  );
   const [chatAnimation, setChatAnimationState] = useState<ChatAnimation>(
     DEFAULT_CHAT_ANIMATION,
   );
@@ -420,30 +410,7 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
   // 하이드레이션이 그린 기본값이 한 번 화면에 나갔다가 바뀌어, 설정 화면의
   // 선택 표시가 새로고침마다 깜빡인다. 값이 깨졌으면 기본값으로 덮어써 다음
   // 방문부터는 정상 값이 읽히게 한다.
-  useIsomorphicLayoutEffect(() => {
-    setReasoningEnabledState(DEFAULT_REASONING_ENABLED);
-    try {
-      window.localStorage.setItem(
-        REASONING_STORAGE_KEY,
-        String(DEFAULT_REASONING_ENABLED),
-      );
-    } catch {
-      // 저장소를 사용할 수 없어도 안전한 기본값인 사고모드 OFF로 동작한다.
-    }
-  }, []);
-
-  // 저장된 말투를 복원한다. 알 수 없는 값이면 기본 말투로 덮어쓴다.
-  useIsomorphicLayoutEffect(() => {
-    try {
-      const storedTone = window.localStorage.getItem(TONE_STORAGE_KEY);
-      if (storedTone !== "official") {
-        window.localStorage.setItem(TONE_STORAGE_KEY, "official");
-      }
-    } catch {
-      // 저장소를 사용할 수 없는 브라우저에서도 기본 말투로 계속 동작한다.
-    }
-  }, []);
-
+  //
   // 저장된 스트리밍 사용 여부를 복원한다.
   useIsomorphicLayoutEffect(() => {
     try {
@@ -500,13 +467,12 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
     Object.assign(
       document.documentElement.dataset,
       chatSettingsDataset({
-        tone,
         streamingEnabled,
         streamAnimation,
         chatAnimation,
       }),
     );
-  }, [chatAnimation, streamAnimation, streamingEnabled, tone]);
+  }, [chatAnimation, streamAnimation, streamingEnabled]);
 
   // OS의 모션 줄이기 설정을 구독한다. 설정 화면의 모션 정책과 함께 판정에 쓴다.
   useEffect(() => {
@@ -1503,7 +1469,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       inFlightRef.current = true;
       stopRequestedRef.current = false;
       setIsLoading(true);
-      setError(null);
       clearRetryWait();
 
       const isActive = () => mountedRef.current && abortRef.current === controller && !controller.signal.aborted;
@@ -1606,7 +1571,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
             setMessages((current) => current.map((item) => item.id === messageId
               ? { ...item, generationState: "stopped", retryAllowed: false, statusStage: undefined }
               : item));
-            setError(null);
           }
           return;
         }
@@ -1629,7 +1593,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
             ...(toolResults.size > 0 ? { toolResults: [...toolResults.values()] } : {}),
           }, false)
           : item));
-        setError(null);
         if (retryAllowed) beginRetryWait(serverDelay);
         else clearRetryWait();
       } finally {
@@ -1671,11 +1634,11 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
    * 사용자 질문을 보낸다.
    *
    * 공백만 있는 입력, 요청할 수 없는 상태, 이미 진행 중인 요청은 무시한다.
-   * audience·responseMode는 화면이 질문 문구를 고를 때만 쓰고 서버로 보내지 않는다.
-   * 빠른 시작 질문 문구 자체가 의도를 담고 있기 때문이다.
+   * responseMode는 화면 쪽 힌트이며 서버로 보내지 않는다. 고른 관점이나 빠른 시작의
+   * 의도는 질문 문구 자체에 담겨 있다.
    */
   const sendMessage = useCallback(
-    async (content: string, _audienceOverride?: AudienceChoice, responseMode: "default" | "explanation" = "default") => {
+    async (content: string, responseMode: "default" | "explanation" = "default") => {
       const message = content.trim();
       if (!mountedRef.current || !message || inFlightRef.current) return;
       if ((!canRequest() && !canSendUnverifiedExplanation(availability, responseMode)) ||
@@ -1737,7 +1700,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
     closeSession();
     pendingOpenAfterCloseRef.current = null;
     retryRef.current = null;
-    setError(null);
     clearRetryWait();
     setAudience(null);
     setMessages(initialMessages());
@@ -1748,19 +1710,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
     setStreamingEnabledState(enabled);
     try {
       window.localStorage.setItem(STREAMING_STORAGE_KEY, String(enabled));
-    } catch {
-      // 저장 실패가 현재 브라우저 세션의 설정 변경을 막지는 않는다.
-    }
-  }, []);
-
-  /** 사고모드 사용 여부를 바꾸고 저장소에 남긴다. */
-  const setReasoningEnabled = useCallback((enabled: boolean) => {
-    setReasoningEnabledState(enabled);
-    try {
-      window.localStorage.setItem(
-        REASONING_STORAGE_KEY,
-        String(enabled),
-      );
     } catch {
       // 저장 실패가 현재 브라우저 세션의 설정 변경을 막지는 않는다.
     }
@@ -1782,32 +1731,21 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
    * 설정 화면의 "설정 초기화" 버튼과 reset_portfolio_settings 도구가 이 함수 하나를 쓴다.
    * 저장하는 설정을 새로 더하면 그 설정을 쥔 모듈의 초기화도 여기에 함께 부른다.
    * - 테마·포인트 색상·모션·전환·플로팅 버튼·채팅 배치·글꼴·패널 너비·글로우: ThemeContext
-   * - 응답 스트리밍·사고 모드·채팅창·응답 텍스트 연출: 이 Provider
+   * - 응답 스트리밍·채팅창·응답 텍스트 연출: 이 Provider
    * - 시즌 테마·계절 효과(효과별 켜기·끄기, 양, 카드 뒤 숨기기): SeasonController
    * - 배경음악 음량·판: bgmPlayer(재생 여부는 저장하지 않으므로 건드리지 않는다)
    */
   const resetAllSettings = useCallback(() => {
     resetTheme();
     setStreamingEnabled(true);
-    setReasoningEnabled(DEFAULT_REASONING_ENABLED);
     setChatAnimation(DEFAULT_CHAT_ANIMATION);
     setStreamAnimation(DEFAULT_CHAT_STREAM_ANIMATION);
     resetSeasonSettings();
     resetBgmPreferences();
-  }, [resetTheme, setChatAnimation, setReasoningEnabled, setStreamAnimation, setStreamingEnabled]);
+  }, [resetTheme, setChatAnimation, setStreamAnimation, setStreamingEnabled]);
   useEffect(() => {
     resetAllSettingsRef.current = resetAllSettings;
   }, [resetAllSettings]);
-
-  /** 답변 말투를 바꾸고 저장소에 남긴다. 허용 목록 밖 값은 무시한다. */
-  const selectTone = useCallback(() => {
-    setTone("official");
-    try {
-      window.localStorage.setItem(TONE_STORAGE_KEY, "official");
-    } catch {
-      // 저장 실패가 현재 대화의 말투 변경을 막지는 않는다.
-    }
-  }, []);
 
   /**
    * 이동 요청을 받아 지금 화면에 맞는 방식으로 처리한다.
@@ -1860,7 +1798,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       id: "settings" as const,
       label: ACTION_LABELS.settings,
     };
-    setError(null);
     setMessages((current) => [
       ...current,
       {
@@ -1966,13 +1903,10 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       panelGeneration,
       isLoading,
       availability,
-      error,
       retryWaitSeconds,
       messages,
       audience,
-      tone,
       streamingEnabled,
-      reasoningEnabled,
       chatAnimation,
       effectiveChatAnimation,
       streamAnimation,
@@ -1987,9 +1921,7 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       completeCloseAnimation,
       toggle,
       selectAudience: setAudience,
-      selectTone,
       setStreamingEnabled,
-      setReasoningEnabled,
       setChatAnimation,
       setStreamAnimation,
       resetAllSettings,
@@ -2020,7 +1952,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       chatAnimation,
       effectiveChatAnimation,
       effectiveStreamAnimation,
-      error,
       guidedTour,
       guidedTourStep,
       guidedTourInviteVisible,
@@ -2051,12 +1982,9 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       resetAllSettings,
       resetConversation,
       retryWaitSeconds,
-      reasoningEnabled,
       setChatAnimation,
-      setReasoningEnabled,
       setStreamAnimation,
       setStreamingEnabled,
-      selectTone,
       showSettingsWebMcpGuide,
       sendMessage,
       stopGenerating,
@@ -2065,7 +1993,6 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
       streamAnimation,
       streamingEnabled,
       toggle,
-      tone,
     ],
   );
 

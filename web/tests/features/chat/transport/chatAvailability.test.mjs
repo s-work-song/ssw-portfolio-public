@@ -219,7 +219,7 @@ test('미확인 카드 질문은 실제 설명 한 번으로 연결을 확인하
   const button = readFileSync(new URL('../../../../src/features/chat/ui/AskAiButton.tsx', import.meta.url), 'utf8');
   assert.match(button, /if \(availability === "offline"\) return null/);
   assert.match(button, /open\(\{ focusInput: false, checkAvailability: false, reopenAfterClose: true \}\)/);
-  assert.match(button, /await sendMessage\(question, undefined, "explanation"\)/);
+  assert.match(button, /await sendMessage\(question, "explanation"\)/);
 });
 
 test('idle 첫 질문은 대화·작성 입력·진행 및 중단 UI를 보여 주되 일반 전송은 허용하지 않는다', () => {

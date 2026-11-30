@@ -20,13 +20,12 @@ export interface ChatViewModelInput {
   readonly isLoading: boolean;
   readonly retryWaitSeconds: number;
   readonly usedSuggestedQuestionKeys: ReadonlySet<string>;
-  readonly error: string | null;
 }
 export type ChatViewModel = Readonly<ReturnType<typeof projectChatViewModel>>;
 
 export function projectChatViewModel(input: ChatViewModelInput) {
   const { messages, availability, guidedTourStatus, isLoading, retryWaitSeconds,
-    usedSuggestedQuestionKeys, error } = input;
+    usedSuggestedQuestionKeys } = input;
   const latest = messages.at(-1);
   const hasConversation = messages.some(message => message.role === "user");
   const canSend = availability === "online" && !isLoading && retryWaitSeconds <= 0;
@@ -55,10 +54,6 @@ export function projectChatViewModel(input: ChatViewModelInput) {
       stopAriaLabel: "챗봇 응답 생성 중단",
       sendLabel: retryWaitSeconds > 0 ? `대기 ${retryWaitSeconds}초` : "전송",
     },
-    error: error && !retryTargetMessageId ? {
-      text: error, retryDisabled: retryWaitSeconds > 0,
-      retryLabel: retryWaitSeconds > 0 ? `${retryWaitSeconds}초 후 다시 시도` : "다시 시도",
-    } : null,
     rows: messages.map(message => ({
       message,
       includeComplement: message.id === latestActionMessageId,

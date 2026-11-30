@@ -28,7 +28,6 @@ import { DEFAULT_SEASON_WEATHER_ENABLED, SEASON_WEATHER_EFFECTS } from "../seaso
 import { AGENT_EXPERIMENT_CATEGORY_ANCHORS, AGENT_EXPERIMENT_INTRO_ANCHOR, AGENT_EXPERIMENT_SHOWCASE } from "../experiments/data/agentExperimentNavigation.ts";
 import type {
   ActionId,
-  ApiAudience,
   AudienceChoice,
   ChatAnimation,
   ChatStreamAnimation,
@@ -89,22 +88,10 @@ WebMCP 자체뿐 아니라 이를 호출하는 에이전트 하네스와 브라�
 
 현재 이 포트폴리오에서 실제 동작을 확인한 환경은 Codex의 브라우저 도구입니다.`;
 
-/** 말투 선택을 담아 두는 localStorage 키다. */
-export const TONE_STORAGE_KEY = "portfolio-chat-tone";
 /** 스트리밍 사용 여부를 담아 두는 localStorage 키다. */
 export const STREAMING_STORAGE_KEY = "portfolio-chat-streaming";
-/** 사고모드 사용 여부를 담아 두는 localStorage 키다. */
-export const REASONING_STORAGE_KEY = "portfolio-chat-reasoning";
 /** 패널 연출 선택을 담아 두는 localStorage 키다. */
 export const CHAT_ANIMATION_STORAGE_KEY = "portfolio-chat-animation";
-
-/** 사고모드 단추를 노출하지 않는다. 이전 ON 저장값도 Provider에서 OFF로 정리한다. */
-export const REASONING_QUICK_TOGGLE_ENABLED = false;
-/** 저장된 선택이 없을 때의 사고모드 기본값이다. */
-export const DEFAULT_REASONING_ENABLED = false;
-
-/** 서버가 이해하는 말투 값이다. 저장소에서 읽은 값을 검증할 때도 쓴다. */
-export const TONES: readonly Tone[] = ["official", "manager", "mascot"];
 
 /** 패널 열기·닫기 연출 허용값이다. */
 export const CHAT_ANIMATIONS: readonly ChatAnimation[] = [
@@ -382,41 +369,32 @@ export const TONE_OPTIONS: ReadonlyArray<{ value: Tone; label: string }> = [
 
 /**
  * 온보딩의 관점 선택지다.
- * 화면 값(value)과 서버 값(apiValue)이 다른 항목이 있어 둘을 함께 둔다.
  */
 export const AUDIENCE_OPTIONS: ReadonlyArray<{
   value: AudienceChoice;
-  apiValue: ApiAudience;
   label: string;
 }> = [
-  { value: "recruiter", apiValue: "hiring", label: "채용·평가 관점" },
-  { value: "developer", apiValue: "developer", label: "개발·기술 검토" },
-  {
-    value: "collaboration",
-    apiValue: "collaboration",
-    label: "협업·의뢰 검토",
-  },
-  { value: "personality", apiValue: "casual", label: "성격·취미" },
-  { value: "values", apiValue: "default", label: "가치관" },
-  { value: "casual", apiValue: "casual", label: "가볍게 둘러보기" },
+  { value: "recruiter", label: "채용·평가 관점" },
+  { value: "developer", label: "개발·기술 검토" },
+  { value: "collaboration", label: "협업·의뢰 검토" },
+  { value: "personality", label: "성격·취미" },
+  { value: "values", label: "가치관" },
+  { value: "casual", label: "가볍게 둘러보기" },
 ];
 
 /** 첫 대화에서 질문 전송과 콘텐츠 이동을 함께 시작하는 바로가기다. */
 export const CHAT_QUICK_START_OPTIONS: ReadonlyArray<{
   actionId: ActionId;
-  audience: AudienceChoice;
   label: string;
   prompt: string;
 }> = [
   {
     actionId: "project_overview",
-    audience: "casual",
     label: "공개용 프로젝트 보기",
     prompt: "공개용 프로젝트의 목적과 차이를 간단히 소개해 주세요.",
   },
   {
     actionId: "research_optimization",
-    audience: "developer",
     label: "최적화 개요 보기",
     prompt:
       "성능 최적화 연구를 CPU, 메모리·파일 I/O, 직렬화·전송 관점으로 나누어 개요를 설명해 주세요.",
@@ -670,105 +648,5 @@ export const ACTION_LABELS: Readonly<Record<ActionId, string>> = {
   log_hardware_to_software: "하드웨어 관심에서 소프트웨어 개발로 보기",
 };
 
-/** 응답 검증에 쓰는 액션 식별자 허용 목록이다. */
-export const ACTION_IDS: readonly ActionId[] = [
-  "overview",
-  "architecture",
-  "development_environment",
-  "deployment_overview",
-  "migration_memory_history",
-  "infrastructure_optimization",
-  "settings",
-  "settings_overview",
-  "resume",
-  "cover_letter",
-  "cover_letter_story",
-  "cover_letter_career_turning_point",
-  "cover_letter_core_values",
-  "cover_letter_personality",
-  "cover_letter_strengths",
-  "cover_letter_hobbies",
-  "cover_letter_job_scope",
-  "cover_letter_culture_fit",
-  "cover_letter_ambitions",
-  "research",
-  "log",
-  "project_overview",
-  "agent_experiments",
-  "agent_experiments_plaza",
-  "agent_experiments_svg",
-  "agent_experiments_webgl",
-  "agent_experiments_2d_games",
-  "agent_experiments_3d_games",
-  "agent_experiments_blender",
-  "agent_experiments_videos",
-  "agent_experiments_comfyui",
-  "agent_experiments_apps",
-  "agent_experiments_rigging",
-  "agent_experiments_potemkin",
-  "past_work_archive",
-  "open_weight_experiments",
-  "optimization_preview",
-  "architecture_preview",
-  "si_levels_preview",
-  "project_common_infrastructure",
-  "project_ecommerce_demo",
-  "project_code_archive",
-  "research_timeline",
-  "research_year_2011",
-  "research_year_2022",
-  "research_year_2023",
-  "research_year_2024",
-  "research_year_2025",
-  "research_year_2026",
-  "research_optimization",
-  "research_benchmark_code",
-  "research_csharp_optimization",
-  "research_optimization_caution",
-  "research_cpu",
-  "research_counting_sort",
-  "research_memory",
-  "research_memory_mmf",
-  "research_serialization",
-  "research_serialization_bandwidth",
-  "research_tools",
-  "research_ai_verification",
-  "research_open_weight",
-  "research_chatbot_architecture",
-  "research_training_data",
-  "research_training_examples",
-  "si_levels",
-  "si_terminology",
-  "si_level_chat",
-  "si_level_read_only",
-  "si_level_implementation",
-  "si_level_tools",
-  "si_level_orchestration",
-  "si_level_multi_model",
-  "si_learning",
-  "si_simd_case",
-  "si_tools_ffmpeg",
-  "si_session_messaging",
-  "log_ambiguous_support",
-  "log_ai_implementation_options",
-  "log_canvas_dodge",
-  "log_human_hallucination",
-  "log_gray_area_responsibility",
-  "log_ai_bubble_reality",
-  "log_restful_rpc",
-  "log_ai_model_evaluation",
-  "log_employment_contract",
-  "log_excel_mapper",
-  "log_ar_campfire",
-  "log_health_long_term_asset",
-  "log_hobby_interview",
-  "log_license",
-  "log_manual_security",
-  "log_mutual_respect",
-  "log_radial_nerve",
-  "log_sleep_recovery",
-  "log_rules_collaboration",
-  "log_business_integrity",
-  "log_ai_writing",
-  "log_hardware_to_software",
-];
+/** 응답 검증에 쓰는 액션 식별자 허용 목록이다. ACTION_ROUTES의 키와 같은 순서다. */
+export const ACTION_IDS = Object.keys(ACTION_ROUTES) as readonly ActionId[];

@@ -14,17 +14,13 @@ export {
   CHAT_STREAM_ANIMATION_OPTIONS,
   DEFAULT_CHAT_ANIMATION,
   DEFAULT_CHAT_STREAM_ANIMATION,
-  DEFAULT_REASONING_ENABLED,
-  REASONING_QUICK_TOGGLE_ENABLED,
 } from "./constants";
 export type {
   ActionId,
-  ApiAudience,
   AudienceChoice,
   ChatAction,
   ChatAnimation,
   ChatStreamAnimation,
   ChatMessage,
   ChatSegment,
-  Tone,
 } from "./types";

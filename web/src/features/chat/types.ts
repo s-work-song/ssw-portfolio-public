@@ -36,15 +36,7 @@ export type AudienceChoice =
   | "values"
   | "casual";
 
-/** 백엔드가 이해하는 관점 값이다. 화면 선택지보다 좁다. */
-export type ApiAudience =
-  | "default"
-  | "hiring"
-  | "developer"
-  | "collaboration"
-  | "casual";
-
-/** 답변 말투다. 설정과 헤더 셀렉트가 같은 값을 쓴다. */
+/** 채팅 헤더의 말투 셀렉트에 보이는 선택지 값이다. 지금은 공식 안내자로 고정돼 있다. */
 export type Tone = "official" | "manager" | "mascot";
 
 /** 추론 서버 연결 상태다. `idle`은 아직 한 번도 확인하지 않은 상태다. */

@@ -54,8 +54,6 @@ import {
   DEFAULT_CHAT_STREAM_ANIMATION,
   STREAMING_STORAGE_KEY,
   STREAM_ANIMATION_STORAGE_KEY,
-  TONES,
-  TONE_STORAGE_KEY,
 } from "../../chat/constants";
 import {
   DEFAULT_SEASON_SNOW,
@@ -77,8 +75,6 @@ import { seasonPresetBootSnippet } from "./seasonPresets";
 /** next-themes가 화면 모드를 담아 두는 localStorage 키다. */
 export const THEME_MODE_STORAGE_KEY = "theme";
 
-/** 저장된 말투가 없을 때의 기본값이다(ChatProvider의 useState 초깃값과 같다). */
-const DEFAULT_TONE = "official";
 /** 저장된 스트리밍 사용 여부가 없을 때의 기본값이다. */
 const DEFAULT_STREAMING = true;
 
@@ -161,12 +157,6 @@ export const SETTINGS_DATASET = {
     values: CHAT_FONT_SIZE_KEYS,
     fallback: DEFAULT_CHAT_FONT_SIZE,
   },
-  chatTone: {
-    key: "chatTone",
-    attribute: "data-chat-tone",
-    values: TONES,
-    fallback: DEFAULT_TONE,
-  },
   chatStreaming: {
     key: "chatStreaming",
     attribute: "data-chat-streaming",
@@ -237,7 +227,6 @@ export interface ThemeDatasetState {
 
 /** ChatProvider가 쥔 설정 중 data 속성으로 나가는 값이다. */
 export interface ChatDatasetState {
-  tone: string;
   streamingEnabled: boolean;
   streamAnimation: string;
   chatAnimation: string;
@@ -269,7 +258,6 @@ export function chatSettingsDataset(
   state: ChatDatasetState,
 ): Record<string, string> {
   return {
-    [SETTINGS_DATASET.chatTone.key]: state.tone,
     [SETTINGS_DATASET.chatStreaming.key]: String(state.streamingEnabled),
     [SETTINGS_DATASET.chatTextAnimation.key]: state.streamAnimation,
     [SETTINGS_DATASET.chatPanelAnimation.key]: state.chatAnimation,
@@ -336,7 +324,6 @@ export const THEME_BOOT_SCRIPT = [
   "function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}",
   'function put(k,v){d[k]=(typeof v==="string"&&S[k].a.indexOf(v)!==-1)?v:S[k].f;}',
   `put(${inlineJson(K.themeMode.key)},get(${inlineJson(THEME_MODE_STORAGE_KEY)}));`,
-  `put(${inlineJson(K.chatTone.key)},get(${inlineJson(TONE_STORAGE_KEY)}));`,
   `put(${inlineJson(K.chatStreaming.key)},get(${inlineJson(STREAMING_STORAGE_KEY)}));`,
   `put(${inlineJson(K.chatTextAnimation.key)},get(${inlineJson(STREAM_ANIMATION_STORAGE_KEY)}));`,
   `put(${inlineJson(K.chatPanelAnimation.key)},get(${inlineJson(CHAT_ANIMATION_STORAGE_KEY)}));`,

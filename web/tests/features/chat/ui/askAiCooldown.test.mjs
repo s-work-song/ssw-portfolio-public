@@ -55,7 +55,7 @@ test('실제 AskAi 렌더는 Provider cooldown 중 클릭을 막고 만료 후 �
   await button.click();
   assert.equal(f.state.turns.length, 2); assert.equal(opens, 1); assert.equal(begins, 1); assert.equal(completes, 1);
   assert.equal(f.state.turns[1].message, 'Hardware 최적화 연구를 설명해 줘');
-  assert.deepEqual(sends, [['Hardware 최적화 연구를 설명해 줘', undefined, 'explanation']]);
+  assert.deepEqual(sends, [['Hardware 최적화 연구를 설명해 줘', 'explanation']]);
   assert.equal(f.state.sessions.length, 1, '대기 뒤 질문도 같은 서버 채팅으로 이어 간다');
   assert.equal(f.state.turns[1].session, f.state.turns[0].session);
   assert.equal(f.state.messages.at(-1).generationState, 'complete');

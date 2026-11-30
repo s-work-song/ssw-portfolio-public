@@ -75,7 +75,7 @@ export function AskAiButton({
           ? beginGuidedTourQuestion(guidedTourTarget)
           : false;
         open({ focusInput: false, checkAvailability: false, reopenAfterClose: true });
-        await sendMessage(question, undefined, "explanation");
+        await sendMessage(question, "explanation");
         if (advancesTour && guidedTourTarget) {
           completeGuidedTourQuestion(guidedTourTarget);
         }

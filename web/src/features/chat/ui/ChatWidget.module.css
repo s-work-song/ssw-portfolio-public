@@ -607,8 +607,7 @@
 }
 
 .audienceOptions button,
-.actions button,
-.error button {
+.actions button {
   padding: 7px 10px;
   border: 1px solid var(--chat-border);
   border-radius: 999px;
@@ -618,16 +617,8 @@
   font-size: var(--chat-control-font-size, 12px);
 }
 
-/* 재시도 대기(retry-after) 중에는 하단 오류 박스의 버튼만 흐리게 둔다. */
-.error button:disabled {
-  color: var(--chat-dim);
-  cursor: default;
-  opacity: 0.65;
-}
-
 .audienceOptions button:hover,
 .actions button:hover,
-.error button:hover,
 .audienceOptions .selectedOption {
   border-color: var(--chat-accent);
   color: var(--chat-accent);
@@ -1428,87 +1419,6 @@
   outline-offset: 2px;
 }
 
-.error {
-  align-self: flex-start;
-  margin: 0;
-  color: var(--chat-dim);
-  font-size: var(--chat-control-font-size, 12px);
-}
-
-.error {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid rgba(190, 55, 55, 0.45);
-  border-radius: 10px;
-  background: rgba(190, 55, 55, 0.08);
-  color: var(--chat-text);
-}
-
-.error p {
-  margin: 0 0 8px;
-}
-
-.composerOptions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px 0;
-  border-top: 1px solid var(--chat-border);
-  background: var(--chat-bg);
-}
-
-.reasoningToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 11px;
-  border: 1px solid var(--chat-border);
-  border-radius: 999px;
-  background: var(--chat-bg-soft);
-  color: var(--chat-dim);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 700;
-  transition: border-color 160ms ease, background 160ms ease,
-    color 160ms ease;
-}
-
-.reasoningToggle strong {
-  color: inherit;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-}
-
-.reasoningToggle[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--chat-accent) 60%, var(--chat-border));
-  background: color-mix(in srgb, var(--chat-accent) 12%, var(--chat-bg));
-  color: var(--chat-accent);
-}
-
-.reasoningToggle:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.reasoningToggle:focus-visible {
-  outline: 2px solid var(--chat-accent);
-  outline-offset: 2px;
-}
-
-.reasoningHint {
-  min-width: 0;
-  margin-left: auto;
-  overflow: hidden;
-  color: var(--chat-dim);
-  font-size: 9px;
-  line-height: 1.35;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .composer {
   display: flex;
   flex: 0 0 auto;
@@ -1517,11 +1427,6 @@
   padding: 12px;
   border-top: 1px solid var(--chat-border);
   background: var(--chat-bg);
-}
-
-.composerOptions + .composer {
-  padding-top: 8px;
-  border-top: 0;
 }
 
 .composer textarea {

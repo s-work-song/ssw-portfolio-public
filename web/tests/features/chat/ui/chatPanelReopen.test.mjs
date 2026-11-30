@@ -88,7 +88,7 @@ test('desktop close 중 두 번째 AskAi는 질문 한 번과 같은 서버 채�
   await f.ask('Benchmark 질문');
   assert.equal(f.panel.closing, true); assert.ok(f.refs.pendingOpenAfterCloseRef.current);
   assert.equal(f.state.turns.length, 2); assert.equal(f.state.turns[1].message, 'Benchmark 질문');
-  assert.deepEqual(f.sends[1], ['Benchmark 질문', undefined, 'explanation']); assert.equal(f.state.turns[1].session, session);
+  assert.deepEqual(f.sends[1], ['Benchmark 질문', 'explanation']); assert.equal(f.state.turns[1].session, session);
   t.mock.timers.tick(1000);
   assert.equal(f.panel.open, true); assert.equal(f.panel.closing, false); assert.equal(f.panel.focus, false);
   assert.equal(f.panel.generation, originalGeneration + 1, '재열기는 이전 animationend의 DOM과 분리한다');

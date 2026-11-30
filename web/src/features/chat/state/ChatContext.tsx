@@ -16,7 +16,6 @@ import type {
   ChatMessage,
   ChatStreamAnimation,
   ChatUiSettings,
-  Tone,
 } from "../types";
 import type {
   GuidedTourState,
@@ -42,15 +41,11 @@ export interface ChatContextValue {
   /** 답변을 기다리는 중이다. 입력과 질문 버튼을 잠그는 데 쓴다. */
   isLoading: boolean;
   availability: ChatAvailability;
-  /** 마지막 요청이 실패한 사유다. 성공하면 null로 돌아간다. */
-  error: string | null;
   /** 서버가 요청한 재시도 대기 시간 중 남은 초다. 0이면 바로 재시도할 수 있다. */
   retryWaitSeconds: number;
   messages: ChatMessage[];
   audience: AudienceChoice | null;
-  tone: Tone;
   streamingEnabled: boolean;
-  reasoningEnabled: boolean;
   /** 사용자가 설정 화면에서 고른 값 그대로다. 설정 UI가 이 값을 표시한다. */
   chatAnimation: ChatAnimation;
   /** 모션 정책까지 반영한 실제 재생 값이다. 위젯은 이 값으로 연출을 고른다. */
@@ -72,9 +67,7 @@ export interface ChatContextValue {
   completeCloseAnimation: () => void;
   toggle: () => void;
   selectAudience: (audience: AudienceChoice) => void;
-  selectTone: (tone: Tone) => void;
   setStreamingEnabled: (enabled: boolean) => void;
-  setReasoningEnabled: (enabled: boolean) => void;
   setChatAnimation: (animation: ChatAnimation) => void;
   setStreamAnimation: (animation: ChatStreamAnimation) => void;
   /** 이 브라우저에 저장한 사이트 설정(테마·채팅·시즌 효과·배경음악)을 모두 기본값으로 되돌린다. */
@@ -86,12 +79,11 @@ export interface ChatContextValue {
   /** 설정 화면의 WebMCP 안내를 펼친 채로 이동시킨다. 투어 마무리에서 부른다. */
   showSettingsWebMcpGuide: () => void;
   /**
-   * 질문을 보낸다. audienceOverride·responseMode는 화면 쪽 힌트이며 서버로 보내지 않는다.
+   * 질문을 보낸다. responseMode는 화면 쪽 힌트이며 서버로 보내지 않는다.
    * responseMode가 explanation이면 상태를 아직 확인하지 않은(idle) 카드 질문도 바로 보낸다.
    */
   sendMessage: (
     message: string,
-    audienceOverride?: AudienceChoice,
     responseMode?: "default" | "explanation",
   ) => Promise<void>;
   /** 생성 중인 답변을 중단한다. 그 시점까지 받은 내용은 그대로 남는다. */

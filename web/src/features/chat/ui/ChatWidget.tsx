@@ -274,7 +274,6 @@ export function ChatWidget() {
     panelGeneration,
     isLoading,
     availability,
-    error,
     retryWaitSeconds,
     messages,
     audience,
@@ -290,7 +289,6 @@ export function ChatWidget() {
     close,
     completeCloseAnimation,
     selectAudience,
-    selectTone,
     refreshAvailability,
     resetConversation,
     showSettingsWebMcpGuide,
@@ -361,9 +359,9 @@ export function ChatWidget() {
   const quickMenuCloseTimerRef = useRef(0);
   const chatVm = useMemo(() => projectChatViewModel({
     messages, availability, guidedTourStatus: guidedTour.status, isLoading, retryWaitSeconds,
-    usedSuggestedQuestionKeys, error,
+    usedSuggestedQuestionKeys,
   }), [messages, availability, guidedTour.status, isLoading, retryWaitSeconds,
-    usedSuggestedQuestionKeys, error]);
+    usedSuggestedQuestionKeys]);
   const { canSend, inputHistory, onboarding, lastMessageLength, streamingContentLength } = chatVm;
   const userMessageCount = inputHistory.length;
   const { showCheckingScreen, showOfflineScreen, showOfflineBanner, composerVisible } = chatVm.availability;
@@ -553,10 +551,10 @@ export function ChatWidget() {
    * 방금 추가한 사용자 말풍선이 그려지기 전에 화면이 흔들리기 때문이다.
    */
   const startQuickAction = useCallback(
-    (prompt: string, actionId: ActionId, audienceOverride: AudienceChoice) => {
+    (prompt: string, actionId: ActionId) => {
       if (!canSend) return;
       setActiveQuickDestination(actionId);
-      void sendMessage(prompt, audienceOverride, "explanation");
+      void sendMessage(prompt, "explanation");
       window.requestAnimationFrame(() => navigateAction(actionId));
     },
     [canSend, navigateAction, sendMessage],
@@ -567,7 +565,7 @@ export function ChatWidget() {
     (choice: AudienceChoice, prompt: string) => {
       if (!canSend) return;
       selectAudience(choice);
-      void sendMessage(prompt, choice, "explanation");
+      void sendMessage(prompt, "explanation");
     },
     [canSend, selectAudience, sendMessage],
   );
@@ -588,11 +586,7 @@ export function ChatWidget() {
     (actionId: ActionId) => {
       const quickStartOption = CHAT_QUICK_START_OPTION_BY_ACTION_ID.get(actionId);
       if (quickStartOption) {
-        startQuickAction(
-          quickStartOption.prompt,
-          quickStartOption.actionId,
-          quickStartOption.audience,
-        );
+        startQuickAction(quickStartOption.prompt, quickStartOption.actionId);
         return;
       }
       setActiveQuickDestination(null);
@@ -634,7 +628,7 @@ export function ChatWidget() {
         });
       }
       if (!isMobile) inputRef.current?.focus({ preventScroll: true });
-      void sendMessage(question, undefined, "explanation");
+      void sendMessage(question, "explanation");
     },
     [canSend, isMobile, sendMessage],
   );
@@ -1035,7 +1029,6 @@ export function ChatWidget() {
     // 배열 자체가 아니라 길이와 마지막 말풍선의 길이만 본다. delta마다 새
     // 배열이 오지만 스크롤이 필요한 변화는 이 둘로 충분히 잡힌다.
   }, [
-    error,
     isLoading,
     isOpen,
     messages.length,
@@ -1513,14 +1506,6 @@ export function ChatWidget() {
                         value="official"
                         disabled
                         title="현재 공식 안내자로 고정되어 있습니다."
-                        onChange={(event) =>
-                          selectTone(
-                            event.currentTarget.value as
-                              | "official"
-                              | "manager"
-                              | "mascot",
-                          )
-                        }
                         aria-label="챗봇 말투"
                       >
                         {TONE_OPTIONS.map((option) => (
@@ -1537,8 +1522,7 @@ export function ChatWidget() {
                     disabled={
                       messages.length === 1 &&
                       messages[0]?.kind === "greeting" &&
-                      audience === null &&
-                      error === null
+                      audience === null
                     }
                     onClick={() => {
                       resetInputHistoryNavigation("");
@@ -1622,18 +1606,6 @@ export function ChatWidget() {
                       )}
                     </Fragment>
                   ))}
-                  {chatVm.error && (
-                    <div className={styles.error} role="alert">
-                      <p>{chatVm.error.text}</p>
-                      <button
-                        type="button"
-                        disabled={chatVm.error.retryDisabled}
-                        onClick={handleRetry}
-                      >
-                        {chatVm.error.retryLabel}
-                      </button>
-                    </div>
-                  )}
                   </div>
                 )}
                 {guidedTourInternal && (

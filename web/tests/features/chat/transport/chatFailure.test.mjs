@@ -136,7 +136,7 @@ test('실제 Provider: 재시도 불가 실패와 앱 내부 오류는 재시도
     assert.equal(f.refs.retryRef.current, null);
     assert.equal(f.state.retryWaitSeconds, 0);
     assert.equal(projectChatViewModel({ messages: f.state.messages, availability: 'online', guidedTourStatus: 'idle',
-      isLoading: false, retryWaitSeconds: 0, usedSuggestedQuestionKeys: new Set(), error: null }).retryTargetMessageId, null);
+      isLoading: false, retryWaitSeconds: 0, usedSuggestedQuestionKeys: new Set() }).retryTargetMessageId, null);
     const vm = projectMessageViewModel({ message: failed, activeQuickDestination: null, includeComplement: false,
       suggestedQuestions: [], slowResponse: false, canRetry: false, retryWaitSeconds: 0 });
     assert.equal(vm.failure.notice, notice ?? CHAT_FAILURE_NOTICE);
@@ -250,7 +250,7 @@ test('실제 Provider: idle 카드 설명만 상태 확인 없이 보내고 일�
   const f = chatProviderFixture(t, { availability: 'idle' });
   await f.send('일반 질문');
   assert.equal(f.state.turns.length, 0);
-  await f.send('카드 설명 질문', undefined, 'explanation');
+  await f.send('카드 설명 질문', 'explanation');
   assert.equal(f.state.turns.length, 1);
   assert.deepEqual(f.state.turns[0].body, { message: '카드 설명 질문', clientState: {
     uiSettings: f.state.uiSettings, viewState: f.state.viewState } }, 'responseMode는 화면 힌트일 뿐 서버로 보내지 않는다');
@@ -262,10 +262,10 @@ test('실제 Provider: idle 카드 설명의 일시 실패도 보이는 재시�
   const f = chatProviderFixture(t, { availability: 'idle', outcomes: [
     { error: new ChatApiError('응답이 너무 오래 걸려 중단했어요.', { code: 'timeout', retryable: true }) }, {},
   ] });
-  await f.send('카드 설명 질문', undefined, 'explanation');
+  await f.send('카드 설명 질문', 'explanation');
   assert.equal(f.state.availability.length, 0, 'timeout은 연결 상태를 바꾸지 않아 idle이 유지된다');
   const vm = projectChatViewModel({ messages: f.state.messages, availability: 'idle', guidedTourStatus: 'idle',
-    isLoading: false, retryWaitSeconds: 0, usedSuggestedQuestionKeys: new Set(), error: null });
+    isLoading: false, retryWaitSeconds: 0, usedSuggestedQuestionKeys: new Set() });
   assert.equal(vm.rows.at(-1).canRetry, true, '재시도 버튼은 보인다');
   await f.retry();
   assert.equal(f.state.turns.length, 2, '보이는 재시도 버튼은 실제로 다시 보내야 한다');
@@ -283,7 +283,7 @@ test('실제 Widget submit: 서버 대기 중 버튼·Enter는 초안과 입력 
   for (const retryWaitSeconds of [1, 65]) {
     const effects = [];
     const canSend = projectChatViewModel({ messages: [], availability: 'online', guidedTourStatus: 'idle',
-      isLoading: false, retryWaitSeconds, usedSuggestedQuestionKeys: new Set(), error: null }).canSend;
+      isLoading: false, retryWaitSeconds, usedSuggestedQuestionKeys: new Set() }).canSend;
     const context = { canSend, draft: '작성 중인 새 질문', isLoading: false, retryWaitSeconds, availability: 'online',
       resetInputHistoryNavigation: value => effects.push(['history', value]), setDraft: value => effects.push(['draft', value]),
       sendMessage: async value => effects.push(['send', value]) };

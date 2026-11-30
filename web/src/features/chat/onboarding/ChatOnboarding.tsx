@@ -38,11 +38,7 @@ interface ChatOnboardingProps {
   onStartGuidedTour: () => void;
   onShowSettingsGuide: () => void;
   /** 질문 전송과 콘텐츠 이동을 함께 시작한다. */
-  onStartQuickAction: (
-    prompt: string,
-    actionId: ActionId,
-    audience: AudienceChoice,
-  ) => void;
+  onStartQuickAction: (prompt: string, actionId: ActionId) => void;
   /** 관점을 저장하고 그 관점의 첫 질문을 보낸다. */
   onSelectAudience: (audience: AudienceChoice, prompt: string) => void;
 }
@@ -97,13 +93,7 @@ export function ChatOnboarding({
             <button
               key={option.actionId}
               type="button"
-              onClick={() =>
-                onStartQuickAction(
-                  option.prompt,
-                  option.actionId,
-                  option.audience,
-                )
-              }
+              onClick={() => onStartQuickAction(option.prompt, option.actionId)}
             >
               <span>{option.label}</span>
               <span aria-hidden="true">→</span>
