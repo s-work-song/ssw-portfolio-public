@@ -200,14 +200,14 @@ test('재열기마다 패널 DOM 수명을 바꾸므로 이전 native animatione
   assert.ok(first.key !== null && first.key !== undefined, '패널 DOM은 세대를 key로 갖는다');
   assert.notEqual(first.key, second.key, '세대가 바뀌면 React가 새 DOM으로 다시 만든다');
 
-  // 닫히는 중 패널 자신의 animationend만 닫기를 마무리하고, 세대 없이 불러 그 렌더의 세대로만 끝낸다.
+  // 닫히는 중 패널 자신의 animationend만 닫기를 마무리하고, 그 렌더의 닫힘 세대를 넘겨 그 세대만 끝낸다.
   const calls = [];
-  const closing = dialog(renderChatWidget({ isClosing: true, completeCloseAnimation: (...args) => calls.push(args) }));
+  const closing = dialog(renderChatWidget({ isClosing: true, closeAnimationEpoch: 3, completeCloseAnimation: (...args) => calls.push(args) }));
   const self = {};
   closing.props.onAnimationEnd({ target: {}, currentTarget: self });
   assert.deepEqual(calls, [], '안쪽 요소의 animationend는 무시한다');
   closing.props.onAnimationEnd({ target: self, currentTarget: self });
-  assert.deepEqual(calls, [[]]);
+  assert.deepEqual(calls, [[3]]);
   const open = dialog(renderChatWidget({ isClosing: false, completeCloseAnimation: (...args) => calls.push(args) }));
   open.props.onAnimationEnd({ target: self, currentTarget: self });
   assert.equal(calls.length, 1, '여는 연출의 animationend는 닫기를 마무리하지 않는다');

@@ -287,6 +287,7 @@ export function ChatWidget() {
   const {
     isOpen,
     isClosing,
+    closeAnimationEpoch,
     panelGeneration,
     isLoading,
     availability,
@@ -1258,8 +1259,10 @@ export function ChatWidget() {
             onFocusCapture={handlePanelFocusCapture}
             onBlurCapture={handlePanelBlurCapture}
             onAnimationEnd={(event) => {
+              // 이 렌더의 닫힘 세대를 넘긴다. 명령은 늘 최신 상태로 동작하므로, 세대를 넘기지
+              // 않으면 이전 닫기의 늦은 animationend가 새로 연 패널을 닫을 수 있다.
               if (isClosing && event.target === event.currentTarget) {
-                completeCloseAnimation();
+                completeCloseAnimation(closeAnimationEpoch);
               }
             }}
           >

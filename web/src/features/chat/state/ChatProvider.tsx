@@ -6,6 +6,7 @@ import { resolvePortfolioNavigationTarget } from '../../portfolio-tools/experime
 import {
   useCallback,
   useEffect,
+  useInsertionEffect,
   useMemo,
   useRef,
   useState,
@@ -55,7 +56,18 @@ import {
   STREAMING_STORAGE_KEY,
   STREAM_ANIMATION_STORAGE_KEY,
 } from "../constants";
-import { ChatContext, type ChatContextValue } from "./ChatContext";
+import {
+  ChatActionsContext,
+  ChatConversationContext,
+  ChatPanelContext,
+  ChatRequestStatusContext,
+  ChatSettingsContext,
+  type ChatActions,
+  type ChatConversation,
+  type ChatPanelState,
+  type ChatRequestStatus,
+  type ChatSettings,
+} from "./ChatContext";
 import { ACTION_PAGE_ENTRY_FALLBACK_MS, createActionNavigation } from "./actionNavigation";
 import {
   createChatPanelLifecycle,
@@ -900,115 +912,137 @@ export function ChatProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, [guidedTour.status]);
 
   /**
-   * 컨텍스트로 내려보낼 값이다.
-   *
-   * 상태 하나가 바뀔 때마다 새 객체가 만들어지면 소비자 전부가 리렌더된다.
-   * 그래서 useMemo로 묶고, 함수들은 useCallback으로 아이덴티티를 고정해 둔다.
+   * 조작 함수의 지금 구현이다. 렌더마다 그 렌더의 상태를 잡고 새로 만들어진다.
+   * 바깥에는 아래 고정 전달 함수(actions)만 내보내고, 전달 함수는 불릴 때 이 묶음의
+   * 가장 최근 반영본을 찾아 넘긴다.
    */
-  const value = useMemo<ChatContextValue>(
+  const latestActions: ChatActions = {
+    open,
+    close,
+    completeCloseAnimation,
+    toggle,
+    selectAudience: setAudience,
+    setStreamingEnabled,
+    setChatAnimation,
+    setStreamAnimation,
+    resetAllSettings,
+    refreshAvailability,
+    resetConversation,
+    showSettingsWebMcpGuide,
+    sendMessage,
+    stopGenerating,
+    chooseSetting,
+    retry,
+    navigateRoute: stableNavigateRoute,
+    executePortfolioUiTool,
+    navigateAction,
+    startGuidedTour,
+    advanceGuidedTour,
+    previousGuidedTourStep,
+    skipGuidedTourInteraction,
+    stopGuidedTour,
+    dismissGuidedTourInvite,
+    returnToGuidedTourStep,
+    beginGuidedTourQuestion,
+    completeGuidedTourQuestion,
+  };
+  const latestActionsRef = useRef(latestActions);
+  // 삽입 이펙트는 커밋 때 모든 레이아웃·패시브 이펙트보다 먼저 돈다. 그래서 자식 위젯의
+  // 이펙트나 그 뒤의 이벤트가 명령을 불러도 방금 반영된 렌더의 구현을 만난다.
+  useInsertionEffect(() => {
+    latestActionsRef.current = latestActions;
+  });
+  /**
+   * 마운트 동안 객체와 각 함수의 참조가 바뀌지 않는 명령 묶음이다. 각 함수는 불릴 때
+   * 지금 구현(latestActions의 최근 반영본)을 찾아 넘긴다. 이벤트 처리기에서 동기로 부르면
+   * 그 처리기가 붙은 렌더의 구현과 같은 구현이 불린다. 렌더에 묶인 값을 지켜야 하는
+   * 명령(닫힘 연출의 세대)은 부르는 쪽이 그 값을 인자로 넘긴다.
+   */
+  const [actions] = useState<ChatActions>(() => {
+    const latest = () => latestActionsRef.current;
+    return {
+      open: (options) => latest().open(options),
+      close: () => latest().close(),
+      completeCloseAnimation: (epoch) => latest().completeCloseAnimation(epoch),
+      toggle: () => latest().toggle(),
+      selectAudience: (choice) => latest().selectAudience(choice),
+      setStreamingEnabled: (enabled) => latest().setStreamingEnabled(enabled),
+      setChatAnimation: (animation) => latest().setChatAnimation(animation),
+      setStreamAnimation: (animation) => latest().setStreamAnimation(animation),
+      resetAllSettings: () => latest().resetAllSettings(),
+      refreshAvailability: (options) => latest().refreshAvailability(options),
+      resetConversation: () => latest().resetConversation(),
+      showSettingsWebMcpGuide: () => latest().showSettingsWebMcpGuide(),
+      sendMessage: (content, responseMode) => latest().sendMessage(content, responseMode),
+      stopGenerating: () => latest().stopGenerating(),
+      chooseSetting: (setting, value) => latest().chooseSetting(setting, value),
+      retry: () => latest().retry(),
+      navigateRoute: (route) => latest().navigateRoute(route),
+      executePortfolioUiTool: (command) => latest().executePortfolioUiTool(command),
+      navigateAction: (id) => latest().navigateAction(id),
+      startGuidedTour: () => latest().startGuidedTour(),
+      advanceGuidedTour: () => latest().advanceGuidedTour(),
+      previousGuidedTourStep: () => latest().previousGuidedTourStep(),
+      skipGuidedTourInteraction: () => latest().skipGuidedTourInteraction(),
+      stopGuidedTour: () => latest().stopGuidedTour(),
+      dismissGuidedTourInvite: () => latest().dismissGuidedTourInvite(),
+      returnToGuidedTourStep: () => latest().returnToGuidedTourStep(),
+      beginGuidedTourQuestion: (targetId) => latest().beginGuidedTourQuestion(targetId),
+      completeGuidedTourQuestion: (targetId) => latest().completeGuidedTourQuestion(targetId),
+    };
+  });
+
+  // 아래 값들은 바뀌는 빈도에 따라 갈래를 나눠 내려보낸다. 한 갈래가 바뀌어도 다른 갈래만
+  // 읽는 소비자는 다시 그려지지 않는다.
+  const conversation = useMemo<ChatConversation>(
+    () => ({ messages, audience }),
+    [audience, messages],
+  );
+  const requestStatus = useMemo<ChatRequestStatus>(
+    () => ({ availability, isLoading, retryWaitSeconds }),
+    [availability, isLoading, retryWaitSeconds],
+  );
+  const settings = useMemo<ChatSettings>(
+    () => ({
+      streamingEnabled,
+      chatAnimation,
+      effectiveChatAnimation,
+      streamAnimation,
+      effectiveStreamAnimation,
+      uiSettings,
+    }),
+    [chatAnimation, effectiveChatAnimation, effectiveStreamAnimation, streamAnimation, streamingEnabled, uiSettings],
+  );
+  const panel = useMemo<ChatPanelState>(
     () => ({
       isOpen,
       isClosing,
+      closeAnimationEpoch,
       panelGeneration,
-      isLoading,
-      availability,
-      retryWaitSeconds,
-      messages,
-      audience,
-      streamingEnabled,
-      chatAnimation,
-      effectiveChatAnimation,
-      streamAnimation,
-      effectiveStreamAnimation,
+      focusInputOnOpen,
       guidedTour,
       guidedTourStep,
       guidedTourInviteVisible,
       guidedTourNavigating,
-      focusInputOnOpen,
-      open,
-      close,
-      completeCloseAnimation,
-      toggle,
-      selectAudience: setAudience,
-      setStreamingEnabled,
-      setChatAnimation,
-      setStreamAnimation,
-      resetAllSettings,
-      refreshAvailability,
-      resetConversation,
-      showSettingsWebMcpGuide,
-      sendMessage,
-      stopGenerating,
-      chooseSetting,
-      uiSettings,
-      retry,
-      navigateRoute: stableNavigateRoute,
-      executePortfolioUiTool,
-      navigateAction,
-      startGuidedTour,
-      advanceGuidedTour,
-      previousGuidedTourStep,
-      skipGuidedTourInteraction,
-      stopGuidedTour,
-      dismissGuidedTourInvite,
-      returnToGuidedTourStep,
-      beginGuidedTourQuestion,
-      completeGuidedTourQuestion,
     }),
     [
-      audience,
-      availability,
-      chatAnimation,
-      effectiveChatAnimation,
-      effectiveStreamAnimation,
-      guidedTour,
-      guidedTourStep,
-      guidedTourInviteVisible,
-      guidedTourNavigating,
-      focusInputOnOpen,
-      isLoading,
-      isOpen,
-      isClosing,
-      panelGeneration,
-      messages,
-      navigateAction,
-      stableNavigateRoute,
-      executePortfolioUiTool,
-      startGuidedTour,
-      advanceGuidedTour,
-      previousGuidedTourStep,
-      skipGuidedTourInteraction,
-      stopGuidedTour,
-      dismissGuidedTourInvite,
-      returnToGuidedTourStep,
-      beginGuidedTourQuestion,
-      completeGuidedTourQuestion,
-      open,
-      close,
-      completeCloseAnimation,
-      retry,
-      refreshAvailability,
-      resetAllSettings,
-      resetConversation,
-      retryWaitSeconds,
-      setChatAnimation,
-      setStreamAnimation,
-      setStreamingEnabled,
-      showSettingsWebMcpGuide,
-      sendMessage,
-      stopGenerating,
-      chooseSetting,
-      uiSettings,
-      streamAnimation,
-      streamingEnabled,
-      toggle,
+      closeAnimationEpoch, focusInputOnOpen, guidedTour, guidedTourInviteVisible, guidedTourNavigating,
+      guidedTourStep, isClosing, isOpen, panelGeneration,
     ],
   );
 
   return (
-    <ChatContext.Provider value={value}>
-      {children}
-      <ChatWidget />
-    </ChatContext.Provider>
+    <ChatActionsContext.Provider value={actions}>
+      <ChatSettingsContext.Provider value={settings}>
+        <ChatRequestStatusContext.Provider value={requestStatus}>
+          <ChatPanelContext.Provider value={panel}>
+            <ChatConversationContext.Provider value={conversation}>
+              {children}
+              <ChatWidget />
+            </ChatConversationContext.Provider>
+          </ChatPanelContext.Provider>
+        </ChatRequestStatusContext.Provider>
+      </ChatSettingsContext.Provider>
+    </ChatActionsContext.Provider>
   );
 }
