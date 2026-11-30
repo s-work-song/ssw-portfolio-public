@@ -7,13 +7,13 @@ import {
   isAllowed,
   type InputDefinition,
 } from './contract.ts';
-import { SEASON_SNOW_AMOUNT_VALUES, SEASON_THEME_PREFERENCES, SNOW_THEME_IDS } from '../seasonal/seasonPolicy.ts';
+import { SEASON_SNOW_AMOUNTS, SEASON_SNOW_AMOUNT_VALUES, SEASON_THEME_PREFERENCES, SNOW_THEME_IDS } from '../seasonal/seasonPolicy.ts';
 import { SEASON_WEATHER_EFFECTS, SEASON_WEATHER_IDS } from '../seasonal/seasonWeatherPolicy.ts';
 
 /** 도구로 바꿀 수 있는 화면 모드다. 되돌리기에서 system 복원도 허용한다. */
 export const THEMES = ['light', 'dark', 'system'] as const;
-/** 설정 화면과 챗봇 요청에 실리는 화면 모드 전체다. */
-export const THEME_MODES = ['light', 'dark', 'system'] as const;
+/** 설정 화면과 챗봇 요청에 실리는 화면 모드 전체다. 도구로 모두 바꿀 수 있어 `THEMES`와 같다. */
+export const THEME_MODES = THEMES;
 /** 지원하는 포인트 색상이다. `ThemeContext`의 ACCENTS 맵 키와 같아야 한다. */
 export const ACCENTS = ['blue', 'indigo', 'emerald', 'amber', 'rose', 'violet'] as const;
 /** PC 채팅 패널 배치다. 좁은 화면에서는 dock을 골라도 플로팅으로 그린다. */
@@ -117,29 +117,47 @@ export const CHOICE_SETTING_TARGETS = {
   season_effect_amount: { tool: 'set_portfolio_season_effect_amount', argument: 'amount', settingsKey: 'seasonEffectAmount' },
 } as const satisfies Record<PortfolioChoiceSetting, { tool: string; argument: string; settingsKey: string }>;
 
+/**
+ * 도구 설명에 허용값을 나열한다. 허용값 배열에서 만들어, 값이 늘면 설명도 함께 는다.
+ * notes에 있는 값은 뒤에 괄호로 뜻을 붙인다(`auto(날짜에 맞춤)`).
+ */
+function allowedValuesText(
+  values: readonly string[],
+  { separator = ', ', notes = {} }: { separator?: string; notes?: Readonly<Record<string, string>> } = {},
+): string {
+  return values.map((value) => (Object.hasOwn(notes, value) ? `${value}(${notes[value]})` : value)).join(separator);
+}
+
+/** 계절 효과 양의 뜻이다. 설정 화면의 표시 이름(적게·보통·많이)과 같다. */
+const SEASON_EFFECT_AMOUNT_NOTES = Object.fromEntries(SEASON_SNOW_AMOUNTS.map(({ value, label }) => [value, label]));
+
 /** 설정을 읽거나 바꾸는 UI 도구 정의다. */
 export const PORTFOLIO_SETTINGS_TOOL_DEFINITIONS = [
   new ToolDefinition('get_portfolio_ui_settings', emptyInputDefinition('현재 UI 설정 조회')),
-  new ToolDefinition('set_portfolio_theme', enumInputDefinition('theme', THEMES, 'light, dark, system 중 하나', '화면 모드')),
+  new ToolDefinition('set_portfolio_theme', enumInputDefinition('theme', THEMES, `${allowedValuesText(THEMES)} 중 하나`, '화면 모드')),
   new ToolDefinition('set_portfolio_accent', enumInputDefinition('accent', ACCENTS, '지원하는 포인트 색상', '포인트 색상')),
-  new ToolDefinition('set_portfolio_chat_layout', enumInputDefinition('layout', CHAT_LAYOUTS, 'floating 또는 dock 중 하나', '채팅 레이아웃')),
+  new ToolDefinition('set_portfolio_chat_layout', enumInputDefinition('layout', CHAT_LAYOUTS, `${allowedValuesText(CHAT_LAYOUTS, { separator: ' 또는 ' })} 중 하나`, '채팅 레이아웃')),
   new ToolDefinition('set_portfolio_chat_font', enumInputDefinition('font', CHAT_FONTS, '지원하는 채팅 글꼴', '채팅 글꼴')),
-  new ToolDefinition('set_portfolio_chat_font_size', enumInputDefinition('size', CHAT_FONT_SIZES, 'small, medium, large, xlarge 중 하나', '채팅 글자 크기')),
+  new ToolDefinition('set_portfolio_chat_font_size', enumInputDefinition('size', CHAT_FONT_SIZES, `${allowedValuesText(CHAT_FONT_SIZES)} 중 하나`, '채팅 글자 크기')),
   new ToolDefinition('set_portfolio_stream_animation', enumInputDefinition(
     'animation',
     CHAT_STREAM_ANIMATIONS,
-    'none, typewriter, word-fade, token-chunks, blur-focus, slide-up, skeleton, mask-wipe, scramble, letter-drop, highlight-trail 중 하나',
+    `${allowedValuesText(CHAT_STREAM_ANIMATIONS)} 중 하나`,
     '스트리밍 연출',
   )),
   new ToolDefinition('set_portfolio_season_theme', enumInputDefinition(
-    'theme', SEASON_THEME_CHOICES, 'auto(날짜에 맞춤), off(끄기), christmas, spring, summer, autumn, winter 중 하나', '시즌 테마',
+    'theme', SEASON_THEME_CHOICES,
+    `${allowedValuesText(SEASON_THEME_CHOICES, { notes: { auto: '날짜에 맞춤', off: '끄기' } })} 중 하나`, '시즌 테마',
   )),
   new ToolDefinition('set_portfolio_season_effect', seasonEffectInput),
   new ToolDefinition('set_portfolio_season_effect_amount', enumInputDefinition(
-    'amount', SEASON_EFFECT_AMOUNTS, 'light(적게), normal(보통), heavy(많이) 중 하나', '계절 효과 양',
+    'amount', SEASON_EFFECT_AMOUNTS,
+    `${allowedValuesText(SEASON_EFFECT_AMOUNTS, { notes: SEASON_EFFECT_AMOUNT_NOTES })} 중 하나`, '계절 효과 양',
   )),
   new ToolDefinition('set_portfolio_season_effect_layer', enumInputDefinition(
-    'layer', SEASON_EFFECT_LAYERS, 'front(카드 앞) 또는 behind(카드 뒤에 숨기기)', '계절 효과 위치',
+    'layer', SEASON_EFFECT_LAYERS,
+    allowedValuesText(SEASON_EFFECT_LAYERS, { separator: ' 또는 ', notes: { front: '카드 앞', behind: '카드 뒤에 숨기기' } }),
+    '계절 효과 위치',
   )),
   new ToolDefinition('reset_portfolio_settings', emptyInputDefinition('설정 초기화')),
 ] as const;
@@ -153,6 +171,6 @@ export const PORTFOLIO_SETTINGS_TOOL_DEFINITIONS = [
 export const PORTFOLIO_CHOICE_TOOL_DEFINITIONS = [
   new ToolDefinition('choose_portfolio_setting', enumInputDefinition(
     'setting', CHOICE_SETTINGS,
-    'theme, accent, chat_layout, chat_font, chat_font_size, stream_animation, season_theme, season_effect_amount 중 하나', '설정 선택지',
+    `${allowedValuesText(CHOICE_SETTINGS)} 중 하나`, '설정 선택지',
   )),
 ] as const;
