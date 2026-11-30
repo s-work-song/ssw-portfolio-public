@@ -20,7 +20,7 @@ import { canSendUnverifiedExplanation, chatFailureAvailability } from "../transp
 import { ChatTurnError, runChatTurn, type ChatTurnApi } from "../workflow/chatTurn.ts";
 import { runBrowserToolCalls, TOOL_OBSERVATION_MIN_DELAY_MS } from "../workflow/browserToolRunner.ts";
 import { observeToolNavigation } from "../workflow/toolNavigationObservation.ts";
-import { pathWithoutHash, CHAT_ACTION_TARGET_ARRIVED_EVENT, type ChatActionTargetArrivedDetail } from "../navigation.ts";
+import { anchorFromRoute, pathWithoutHash, CHAT_ACTION_TARGET_ARRIVED_EVENT, type ChatActionTargetArrivedDetail } from "../navigation.ts";
 import { CHOICE_SETTING_TARGETS, type PortfolioChoiceSetting } from "../../portfolio-tools/schema.ts";
 import type { PortfolioUiToolExecutor } from "../../portfolio-tools/portfolioUiToolExecutor.ts";
 import { GREETING } from "../constants.ts";
@@ -488,8 +488,7 @@ export function observeChatNavigationArrival(
   environment: NavigationArrivalEnvironment,
 ): Promise<"arrived" | "failed"> {
   const { window, document, watchers } = environment;
-  const hashIndex = route.indexOf("#");
-  const anchor = hashIndex >= 0 ? decodeURIComponent(route.slice(hashIndex + 1)) : null;
+  const anchor = anchorFromRoute(route);
   const observation = (environment.observe ?? observeToolNavigation)({
     route,
     basePath: environment.basePath,

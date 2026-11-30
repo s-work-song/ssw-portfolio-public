@@ -1,4 +1,4 @@
-import { normalizeNavigationPath, pathWithoutHash } from "../navigation.ts";
+import { anchorFromRoute, normalizeNavigationPath, pathWithoutHash } from "../navigation.ts";
 
 /** Next의 push 완료를 가정하지 않고 실제 브라우저 경로를 비교한다. */
 export function navigationPathMatches(route: string, pathname: string, basePath = ""): boolean {
@@ -28,8 +28,7 @@ export function observeToolNavigation(options: NavigationObservation): {
   completion: Promise<"arrived" | "failed">;
   cancel: () => void;
 } {
-  const hashIndex = options.route.indexOf("#");
-  const anchor = hashIndex < 0 ? null : decodeURIComponent(options.route.slice(hashIndex + 1));
+  const anchor = anchorFromRoute(options.route);
   const deadline = options.now() + options.timeoutMs;
   let anchorArrived = anchor === null;
   let settled = false;

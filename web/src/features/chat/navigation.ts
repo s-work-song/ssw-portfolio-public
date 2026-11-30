@@ -91,6 +91,15 @@ export function pathWithoutHash(route: string): string {
   );
 }
 
+/**
+ * 경로의 해시 뒤 앵커를 풀어 돌려준다. 해시가 없으면 null이다.
+ * 이동 연출·도구 도착 관측·질문 수명이 같은 규칙으로 앵커를 읽도록 여기 하나만 둔다.
+ */
+export function anchorFromRoute(route: string): string | null {
+  const hashIndex = route.indexOf("#");
+  return hashIndex >= 0 ? decodeURIComponent(route.slice(hashIndex + 1)) : null;
+}
+
 /** About 영역의 뿌리 경로다. 소개(Overview) 탭이 이 경로 하나만 쓴다. */
 const ABOUT_ROOT_PATH = "/about-me";
 

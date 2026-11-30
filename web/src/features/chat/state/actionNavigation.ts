@@ -19,6 +19,7 @@ import {
   CHAT_ACTION_TARGET_PREPARE_EVENT,
   aboutTabPathFromPath,
   normalizeNavigationPath,
+  anchorFromRoute,
   pathWithoutHash,
   type ChatActionInPageTabDetail,
   type ChatActionNavigateDetail,
@@ -166,6 +167,15 @@ export function createActionNavigation({ refs, env }: ActionNavigationDeps) {
   } = refs;
   const { window, document } = env;
   const timing = env.timing ?? DEFAULT_TIMING;
+
+  /** 요소의 scroll-margin-top(px)이다. 앵커 정렬과 탭 막대 판정이 같은 값을 읽는다. */
+  const scrollMarginTopOf = (element: Element) =>
+    Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0;
+
+  /** 앵커를 맞출 때 화면 위에 남길 거리다. 대상의 scroll-margin-top과 루트의 scroll-padding-top을 더한다. */
+  const anchorScrollOffset = (target: Element) =>
+    scrollMarginTopOf(target) +
+    (Number.parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
 
   /**
    * 도구가 화면을 옮긴 뒤 채팅 입력창으로 포커스를 되돌린다.
@@ -367,11 +377,7 @@ export function createActionNavigation({ refs, env }: ActionNavigationDeps) {
           (scroller?.scrollHeight ?? document.documentElement.scrollHeight) -
             window.innerHeight,
         );
-        const targetStyle = window.getComputedStyle(target);
-        const rootStyle = window.getComputedStyle(document.documentElement);
-        const expectedTop =
-          (Number.parseFloat(targetStyle.scrollMarginTop) || 0) +
-          (Number.parseFloat(rootStyle.scrollPaddingTop) || 0);
+        const expectedTop = anchorScrollOffset(target);
         if (
           options?.isTargetReady?.() === false ||
           resolvePortfolioNavigationTarget(anchor) !== target ||
@@ -453,17 +459,10 @@ export function createActionNavigation({ refs, env }: ActionNavigationDeps) {
         actionScrollTimerRef.current = null;
         const scroller = document.scrollingElement;
         const scrollTop = scroller?.scrollTop ?? window.scrollY;
-        const targetStyle = window.getComputedStyle(target);
-        const rootStyle = window.getComputedStyle(document.documentElement);
-        const scrollMarginTop =
-          Number.parseFloat(targetStyle.scrollMarginTop) || 0;
-        const scrollPaddingTop =
-          Number.parseFloat(rootStyle.scrollPaddingTop) || 0;
         const targetTop =
           scrollTop +
           target.getBoundingClientRect().top -
-          scrollMarginTop -
-          scrollPaddingTop;
+          anchorScrollOffset(target);
         animateDocumentScroll(
           targetTop,
           (frame) => {
@@ -549,11 +548,7 @@ export function createActionNavigation({ refs, env }: ActionNavigationDeps) {
           window.removeEventListener('keydown', cancelForScrollKey);
         };
 
-        const hashIndex = route.indexOf("#");
-        const actionAnchor =
-          hashIndex >= 0
-            ? decodeURIComponent(route.slice(hashIndex + 1))
-            : null;
+        const actionAnchor = anchorFromRoute(route);
         pendingActionAnchorRef.current = actionAnchor;
         const routePath = pathWithoutHash(route);
         pendingActionPathRef.current = routePath;
@@ -585,8 +580,7 @@ export function createActionNavigation({ refs, env }: ActionNavigationDeps) {
             return;
           }
           const tabBarTop = tabBar.getBoundingClientRect().top;
-          const tabBarMargin =
-            Number.parseFloat(window.getComputedStyle(tabBar).scrollMarginTop) || 0;
+          const tabBarMargin = scrollMarginTopOf(tabBar);
           // 탭 막대가 이미 화면 위쪽 절반에 보이면 올라갈 필요가 없다.
           if (tabBarTop >= tabBarMargin - 1 && tabBarTop <= window.innerHeight / 2) {
             scrollToPendingActionAnchor();
