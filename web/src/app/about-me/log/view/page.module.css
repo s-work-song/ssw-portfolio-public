@@ -48,7 +48,6 @@
   color: var(--text);
   font-size: clamp(1.65rem, 6vw, 2.5rem);
   font-weight: 700;
-  line-height: 1.2;
 }
 
 .headerActions {
@@ -238,7 +237,7 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
 .bodyParagraph {
   margin: 0 0 1.35em;
   color: var(--text-dim);
-  line-height: 1.9 !important;
+  line-height: 1.9;
 }
 
 .markdownBody strong {
@@ -254,7 +253,7 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
 
 .bodyListItem {
   margin-bottom: 9px;
-  line-height: 1.8 !important;
+  line-height: 1.8;
 }
 
 .bodyBlockquote {

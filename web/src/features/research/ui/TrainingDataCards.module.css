@@ -38,7 +38,6 @@
 .lead {
   margin: 0;
   font-size: 0.95rem;
-  line-height: 1.6;
 }
 
 .card h4 {
@@ -91,7 +90,6 @@
 .formatUsed p {
   margin: 0;
   font-size: 0.875rem;
-  line-height: 1.6;
 }
 
 /* 이 챗봇이 쓴 형식은 포인트 색 테두리로 구분한다. */
@@ -192,7 +190,6 @@
   padding-top: 12px;
   border-top: 1px solid var(--border);
   font-size: 0.875rem;
-  line-height: 1.6;
 }
 
 /* 넓은 화면에서는 두 예시를 나란히 두도록 열 수를 고정한다. */

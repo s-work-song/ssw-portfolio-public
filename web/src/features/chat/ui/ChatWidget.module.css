@@ -288,7 +288,6 @@
   margin: 2px 0 0;
   color: var(--chat-text);
   font-size: 18px;
-  line-height: 1.25;
 }
 
 .eyebrow {
@@ -701,7 +700,6 @@
   margin: 0;
   white-space: pre-wrap;
   font-size: var(--chat-body-font-size, 14px);
-  line-height: 1.6;
 }
 
 .markdownMessage {
@@ -1431,7 +1429,6 @@
   background: var(--chat-bg);
   color: var(--chat-dim);
   font-size: 10px;
-  line-height: 1.45;
   text-align: center;
 }
 

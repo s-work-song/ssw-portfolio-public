@@ -3,7 +3,7 @@
 .humanNode { background: var(--bg-elev); }
 .actor { color: var(--text-mute); font-size: .7rem; font-weight: 700; }
 .flow strong { font-size: .94rem; line-height: 1.6; }
-.flow p { margin: 0; color: var(--text-dim); font-size: .82rem; line-height: 1.7; overflow-wrap: anywhere; }
+.flow p { margin: 0; color: var(--text-dim); font-size: .82rem; overflow-wrap: anywhere; }
 .down { justify-self: center; color: var(--text-mute); line-height: 1; }
 .sequenceNote { padding-bottom: 4px; }
 .desktopFlow { display: contents; }
@@ -31,7 +31,7 @@
 .feedback { color: var(--text-mute); font-size: .78rem; line-height: 1.7; }
 .review { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); }
 .review h4 { margin: 0; font-size: 1.1rem; }
-.summary { margin: 12px 0 18px; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; }
+.summary { margin: 12px 0 18px; color: var(--text-dim); font-size: var(--font-size-description); }
 .checkpoints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .checkpoints > div { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev-2); }
 .checkpoints dt { font-weight: 700; font-size: .94rem; line-height: 1.7; }
@@ -43,7 +43,7 @@
   .mobileTimeline { display: grid; min-width: 0; margin-inline: -8px; padding: 16px 12px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); }
   .timelineHeader { display: grid; gap: 6px; padding: 0 4px 14px; border-bottom: 1px solid var(--border); }
   .timelineHeader .actor { color: var(--accent); }
-  .timelineHeader h4 { margin: 0; font-size: 1.05rem; line-height: 1.6; }
+  .timelineHeader h4 { margin: 0; font-size: 1.05rem; }
   .timelineCycle { --timeline-gutter: 40px; --timeline-gap: 40px; --timeline-clearance: 12px; --timeline-rail-inset: 16px; min-width: 0; padding: 28px 12px 0 calc(var(--timeline-gutter) + var(--timeline-rail-inset)); }
   .timeline { display: grid; gap: var(--timeline-gap); margin: 0; padding: 0; list-style: none; }
   .timelineStep { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 7px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); }

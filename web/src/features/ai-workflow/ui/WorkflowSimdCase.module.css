@@ -1,10 +1,10 @@
 .section { composes: panel pad-md from '../../../components/surface/Surface.module.css'; scroll-margin-top: 112px; color: var(--text); }
 .eyebrow { margin: 0 0 12px; color: var(--decor-accent); font-size: .75rem; font-weight: 750; letter-spacing: .15em; }
-.section h3 { margin: 0; font-size: clamp(1.2rem, 2.5vw, 1.55rem); line-height: 1.45; letter-spacing: -.025em; }
-.intro { margin: 14px 0 0; max-width: 820px; color: var(--text-dim); font-size: .97rem; line-height: 1.8; }
-.origin { margin: 10px 0 0; max-width: 820px; color: var(--text-dim); font-size: .97rem; line-height: 1.8; }
+.section h3 { margin: 0; font-size: clamp(1.2rem, 2.5vw, 1.55rem); letter-spacing: -.025em; }
+.intro { margin: 14px 0 0; max-width: 820px; color: var(--text-dim); font-size: .97rem; }
+.origin { margin: 10px 0 0; max-width: 820px; color: var(--text-dim); font-size: .97rem; }
 .origin a { color: var(--accent-text); font-weight: 650; }
-.problem { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 14px 0 0; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.7; }
+.problem { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 14px 0 0; color: var(--text-dim); font-size: var(--font-size-description); }
 .problem span { color: var(--decor-accent); font-size: var(--font-size-caption); font-weight: 750; }
 
 .chart { composes: inset from '../../../components/surface/Surface.module.css'; margin: 24px 0 0; padding: 18px 20px; }
@@ -25,9 +25,9 @@
 .step { composes: callout callout-elev from '../../../components/surface/Surface.module.css'; display: flex; flex-direction: column; min-width: 0; padding: 20px; }
 .stageLink { align-self: flex-start; color: var(--decor-accent); font-size: var(--font-size-caption); font-weight: 750; text-decoration: none; }
 .stageLink:hover { text-decoration: underline; }
-.step h4 { margin: 8px 0 0; font-size: 1rem; line-height: 1.6; }
-.actor { margin: 4px 0 0; color: var(--text-mute); font-size: var(--font-size-caption); line-height: 1.6; }
-.description { margin: 10px 0 0; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; overflow-wrap: anywhere; }
+.step h4 { margin: 8px 0 0; font-size: 1rem; }
+.actor { margin: 4px 0 0; color: var(--text-mute); font-size: var(--font-size-caption); }
+.description { margin: 10px 0 0; color: var(--text-dim); font-size: var(--font-size-description); overflow-wrap: anywhere; }
 .results { display: grid; gap: 6px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); list-style: none; }
 .results li { display: flex; justify-content: space-between; gap: 10px; font-size: var(--font-size-description); }
 .results span { color: var(--text-dim); }
@@ -35,12 +35,12 @@
 .step .codeLink { margin-top: auto; padding-top: 14px; }
 .explainer { composes: callout callout-soft barOnly from '../../../components/surface/Surface.module.css'; margin: 14px 0 0; padding: 12px 14px; }
 .explainer summary { cursor: pointer; color: var(--decor-accent-text); font-size: var(--font-size-description); font-weight: 700; }
-.explainer p { margin: 10px 0 0; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; overflow-wrap: anywhere; }
+.explainer p { margin: 10px 0 0; color: var(--text-dim); font-size: var(--font-size-description); overflow-wrap: anywhere; }
 
 .codeLink { align-self: flex-start; color: var(--accent-text); font-size: var(--font-size-description); font-weight: 650; text-decoration: none; }
 .codeLink:hover { text-decoration: underline; }
 
-.collaborationTitle { margin: 30px 0 0; font-size: 1.05rem; line-height: 1.6; }
+.collaborationTitle { margin: 30px 0 0; font-size: 1.05rem; }
 .collaboration { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: collab; }
 .collaborationItem { composes: card card-muted from '../../../components/surface/Surface.module.css'; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px; counter-increment: collab; }
 .collaborationItem::before { content: counter(collab, decimal-leading-zero); color: var(--decor-accent); font-family: monospace; font-size: .84rem; }
@@ -48,7 +48,7 @@
 .collaboration span { color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.75; }
 
 .note { composes: inset dashed from '../../../components/surface/Surface.module.css'; margin: 20px 0 0; max-width: 860px; padding: 14px 16px; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.75; }
-.environment { margin: 12px 0 0; color: var(--text-mute); font-size: var(--font-size-caption); line-height: 1.6; }
+.environment { margin: 12px 0 0; color: var(--text-mute); font-size: var(--font-size-caption); }
 .links { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 16px; }
 
 @media (max-width: 1000px) {

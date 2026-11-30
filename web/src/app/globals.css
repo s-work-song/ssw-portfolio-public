@@ -750,9 +750,10 @@ input, select, textarea, button {
 }
 
 /* 문서 본문 타이포그래피와 코드 블록 */
-h1, h2, h3, h4, h5, h6 {
-  letter-spacing: -0.025em !important;
-  line-height: 1.35 !important;
+/* 제목·문단 기본값은 특이도 0(:where)이라 모듈의 지역 값이 따로 !important 없이 덮는다. */
+:where(h1, h2, h3, h4, h5, h6) {
+  letter-spacing: -0.025em;
+  line-height: 1.35;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
@@ -761,8 +762,8 @@ p, li, span, div, a {
   letter-spacing: -0.0125em;
 }
 
-p, li {
-  line-height: 1.75 !important;
+:where(p, li) {
+  line-height: 1.75;
 }
 
 pre, code, kbd, samp, .mono {

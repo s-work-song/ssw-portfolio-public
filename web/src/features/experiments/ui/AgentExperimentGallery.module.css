@@ -12,12 +12,12 @@
 :global(:root[data-theme='dark']) .introPanel { border-left-color: var(--border-strong); }
 :global(:root[data-theme='dark']) .capture { background: var(--bg-elev-2); }
 .eyebrow { margin: 0 0 8px; font-size: .78rem; font-weight: 700; letter-spacing: .12em; color: var(--decor-accent); }
-.heading h3 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.4; }
+.heading h3 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.75rem); }
 .introPanel { composes: callout callout-elev from '../../../components/surface/Surface.module.css'; margin-top: 20px; padding: clamp(16px, 2.5vw, 24px); }
-.intro { margin: 0; color: var(--text-dim); line-height: 1.8; overflow-wrap: break-word; }
+.intro { margin: 0; color: var(--text-dim); overflow-wrap: break-word; }
 .intro + .intro { margin-top: 16px; }
 .introNote { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-strong); }
-.introNote p { min-width: 0; margin: 0; color: var(--text-dim); font-size: .875rem; line-height: 1.7; overflow-wrap: break-word; }
+.introNote p { min-width: 0; margin: 0; color: var(--text-dim); font-size: .875rem; overflow-wrap: break-word; }
 .introNoteLink { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-elev-2); color: var(--text); font-size: .875rem; font-weight: 600; line-height: 1.5; text-decoration: none; }
 .introNoteLink:focus-visible { outline: 2px solid var(--accent, #6366f1); outline-offset: 3px; }
 /* 대표 실험: 소개와 분류 탭 사이에 한 장으로 둔다. 넓은 화면은 그림 왼쪽·글 오른쪽, 좁으면 위아래. */
@@ -29,7 +29,7 @@
 /* 크리스마스 테마: 광장 들어가기 버튼에 포인트색 위 사탕 지팡이 줄무늬와 금빛 테두리. */
 :global([data-season="christmas"]) .showcaseLink:not(:global([data-season="christmas"] [data-season]:not([data-season="christmas"]) *)) { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 7px, transparent 7px 14px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--season-gold) 70%, transparent); }
 .showcaseEyebrow { margin: 0 0 4px; color: var(--decor-accent-text); font-size: .75rem; font-weight: 700; letter-spacing: .12em; }
-.showcaseHeader h4 { margin: 0; color: var(--text); font-size: clamp(1.15rem, 2.4vw, 1.4rem); line-height: 1.4; }
+.showcaseHeader h4 { margin: 0; color: var(--text); font-size: clamp(1.15rem, 2.4vw, 1.4rem); }
 .showcaseLink { display: inline-flex; align-self: flex-end; margin-top: auto; gap: 10px; align-items: center; min-height: 44px; padding: 9px 16px; border-radius: 9px; background: var(--accent, #6366f1); color: var(--accent-contrast, #fff); font-size: .9rem; font-weight: 700; text-decoration: none; }
 .showcaseLink:focus-visible { outline: 2px solid var(--accent, #6366f1); outline-offset: 3px; }
 .showcaseMedia { min-width: 0; }
@@ -90,7 +90,7 @@
 .experimentHeading:global([data-chat-action-target]) {
   border-radius: calc(var(--experiment-stage-radius) - var(--experiment-stage-border-width)) calc(var(--experiment-stage-radius) - var(--experiment-stage-border-width)) 0 0;
 }
-.experimentHeading h4 { margin: 0; font-size: clamp(1.05rem, 2.3vw, 1.35rem); line-height: 1.5; overflow-wrap: anywhere; }
+.experimentHeading h4 { margin: 0; font-size: clamp(1.05rem, 2.3vw, 1.35rem); overflow-wrap: anywhere; }
 .animationGroups { display: grid; gap: 20px; padding: 20px; background: var(--bg-elev-2); }
 .animationGroupTitle { margin: 0 0 10px; color: var(--decor-accent); font-size: .88rem; font-weight: 700; }
 .animationCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -103,7 +103,7 @@
 .mediaStack, .videoStack { display: flex; flex-direction: column; gap: 20px; padding: 20px 14px; background: var(--bg-elev-2); }
 .mediaBlock { min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); }
 .mediaHeader { padding: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
-.mediaHeader h4 { margin: 0; color: var(--text); font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+.mediaHeader h4 { margin: 0; color: var(--text); font-size: 1rem; overflow-wrap: anywhere; }
 .mediaHeader > p { margin: 6px 0 0; color: var(--text-mute); font-size: var(--font-size-description); line-height: 1.6; overflow-wrap: anywhere; }
 .mediaHeader > .mediaEyebrow { margin: 0 0 4px; font-size: .75rem; }
 .mediaCredits { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 12px 0 0; }
@@ -160,7 +160,7 @@
 .caption:has(.details:empty) { grid-template-columns: minmax(0, 1fr); }
 .details:empty { display: none; }
 .description h4 { margin: 0 0 10px; font-size: 1.35rem; }
-.description > p:not(.eyebrow) { color: var(--text-dim); line-height: 1.7; margin: 0; }
+.description > p:not(.eyebrow) { color: var(--text-dim); margin: 0; }
 .prompt { composes: callout from '../../../components/surface/Surface.module.css'; margin: 16px 0 0; padding: 14px 16px; background: var(--bg-elev-2); }
 .promptLabel { display: block; color: var(--decor-accent); font-size: .75rem; font-weight: 700; }
 .prompt p { margin: 7px 0 0; color: var(--text); font-size: .9rem; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }

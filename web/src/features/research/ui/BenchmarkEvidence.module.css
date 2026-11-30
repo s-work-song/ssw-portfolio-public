@@ -46,7 +46,6 @@
 .catalogTitle {
   margin: 0;
   color: var(--text);
-  line-height: 1.3;
 }
 
 .title {
@@ -70,7 +69,6 @@
 .catalogCard p,
 .statusNote {
   color: var(--text-dim);
-  line-height: 1.6;
 }
 
 .summary,
@@ -178,7 +176,6 @@
   margin: 0;
   color: var(--text);
   font-size: 0.95rem;
-  line-height: 1.4;
 }
 
 .catalogCardLinks {
