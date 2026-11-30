@@ -26,6 +26,7 @@ import {
   bgmVersionsFor,
   type BgmVersion,
 } from '../bgmPlaylist';
+import { RadioGroup, RadioItem } from '@/components/ui/RadioGroup';
 import styles from './BgmControl.module.css';
 
 /** 판마다 만든 방식 한 문장이다. 목록에 있는 판만 출처 문구에 붙인다. */
@@ -145,12 +146,14 @@ export default function BgmControl() {
             />
           </label>
 
-          {/* 판 선택: 곡은 그대로 두고 악기·오르골만 바꾼다. 재생 중이면 같은 자리에서 이어진다. */}
+          {/* 판 선택: 곡은 그대로 두고 악기·오르골만 바꾼다. 재생 중이면 같은 자리에서 이어진다.
+              방향키로 판을 옮겨 고르고, Tab은 고른 판 하나로만 들어온다(공용 RadioGroup). */}
           {showVersions && (
-            <div role="radiogroup" aria-label="판 선택" className={styles.filters}>
+            <RadioGroup value={bgm.version} aria-label="판 선택" className={styles.filters}>
               {versions.map((version) => (
-                <button
+                <RadioItem
                   key={version}
+                  value={version}
                   type="button"
                   role="radio"
                   aria-checked={bgm.version === version}
@@ -160,9 +163,9 @@ export default function BgmControl() {
                   onClick={() => setVersion(version)}
                 >
                   {BGM_VERSION_SHORT_LABELS[version]}
-                </button>
+                </RadioItem>
               ))}
-            </div>
+            </RadioGroup>
           )}
 
           <ol className={styles.tracks}>

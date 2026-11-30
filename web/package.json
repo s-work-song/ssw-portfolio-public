@@ -31,7 +31,7 @@
     "test:log-api": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/features/logs/api/logApi.test.mjs",
     "test:log-reading": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/features/logs/detail/logReadingPosition.test.mjs tests/features/logs/navigation/logListReturn.test.mjs",
     "test:log-map": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/features/logs/map/logGraph.test.mjs tests/features/logs/map/logGraphRouting.test.mjs tests/features/logs/map/logMapState.test.mjs",
-    "test:radix-controls": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/features/research/model/researchTabSelectionPolicy.test.mjs tests/features/settings/ui/radixSettings.test.mjs",
+    "test:radix-controls": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/features/research/model/researchTabSelectionPolicy.test.mjs tests/features/settings/ui/radixSettings.test.mjs tests/components/ui/radioGroup.test.mjs tests/components/ui/radioGroupUsers.test.mjs",
     "test:theme": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/scripts/theme.test.mjs",
     "pretest": "node scripts/vendor-mermaid.mjs",
     "test": "node scripts/run-tests.mjs",

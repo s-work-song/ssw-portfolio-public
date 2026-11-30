@@ -11,6 +11,7 @@
 import { setSeasonSnow, setSeasonThemePreference } from '@/features/seasonal/SeasonController';
 import { SEASON_NONE, SEASON_THEMES, type SeasonThemePreference } from '@/features/seasonal/seasonPolicy';
 import { useSeasonSnow, useSeasonThemePreference } from '@/features/seasonal/useSeasonSettings';
+import { RadioGroup, RadioItem } from '@/components/ui/RadioGroup';
 import styles from './StyleGuide.module.css';
 
 /** 상단 단추 목록이다. 설정 화면과 같은 순서(자동·끔 뒤에 등록표 순서)다. */
@@ -30,10 +31,12 @@ export default function SiteSeasonControls() {
         <span className={styles.siteControlsLabel}>사이트 테마</span>
         <span className={styles.siteControlsNote}>설정에 저장되며 사이트 전체에 적용됩니다.</span>
       </div>
-      <div role="radiogroup" aria-label="사이트 시즌 테마" className={styles.siteChips}>
+      {/* 방향키로 테마를 옮겨 고르고, Tab은 고른 단추 하나로만 들어온다(공용 RadioGroup). */}
+      <RadioGroup value={preference} aria-label="사이트 시즌 테마" className={styles.siteChips}>
         {OPTIONS.map((option) => (
-          <button
+          <RadioItem
             key={option.value}
+            value={option.value}
             type="button"
             role="radio"
             aria-checked={preference === option.value}
@@ -41,9 +44,9 @@ export default function SiteSeasonControls() {
             onClick={() => setSeasonThemePreference(option.value)}
           >
             {option.label}
-          </button>
+          </RadioItem>
         ))}
-      </div>
+      </RadioGroup>
       <div className={`${styles.siteChips} ${styles.siteSnowActions}`}>
         <button
           type="button"

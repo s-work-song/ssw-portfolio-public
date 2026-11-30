@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { loadTsxModule } from '../../../support/tsxModule.mjs';
-import { nextStubs, recordingRuntime, renderRecorded } from '../../../support/recordedRender.mjs';
+import { nextStubs, radixRadioElements, recordingRuntime, renderRecorded } from '../../../support/recordedRender.mjs';
 
 const React = createRequire(import.meta.url)('react');
 
@@ -27,6 +27,7 @@ function load(entry, { expanded = false } = {}) {
       ...nextStubs,
       ...(expanded ? { react: expandedReact } : {}),
       'react/jsx-runtime': recordingRuntime,
+      '@radix-ui/react-radio-group': radixRadioElements,
       '@/features/chat': chatStub,
       'components/diagrams/MermaidDiagram': { __esModule: true, default: MermaidDiagram },
     } }).default);

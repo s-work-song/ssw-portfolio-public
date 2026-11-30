@@ -63,7 +63,14 @@ export const swiperStubs = {
 
 // Radix 부품도 같은 까닭으로 받은 값을 남기고 자식만 그리는 틀로 둔다(asChild 부품은 자식이 곧 DOM이다).
 const passThrough = (name) => Object.defineProperty(({ children }) => children ?? null, 'name', { value: name });
+/** 라디오 그룹(경력 연표·배경음악 등이 쓰는 공용 RadioGroup)은 받은 값을 남기고 자기 태그로만 그린다. */
+const withoutChildren = (props) => Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'asChild' && name !== 'children'));
+export const radixRadioElements = {
+  Root: (props) => React.createElement('div', withoutChildren(props), props.children),
+  Item: (props) => React.createElement('button', withoutChildren(props), props.children),
+};
 const radixStubs = {
+  '@radix-ui/react-radio-group': radixRadioElements,
   '@radix-ui/react-tabs': { Root: passThrough('TabsRoot'), List: passThrough('TabsList'), Trigger: passThrough('TabsTrigger'), Content: passThrough('TabsContent') },
   '@radix-ui/react-dialog': Object.fromEntries(['Root', 'Portal', 'Overlay', 'Content', 'Title', 'Description', 'Close']
     .map((part) => [part, passThrough(`Dialog${part}`)])),
