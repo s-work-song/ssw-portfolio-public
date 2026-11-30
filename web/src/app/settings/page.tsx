@@ -17,13 +17,20 @@ import {
   CHAT_DOCK_DEFAULT_WIDTH,
   CHAT_DOCK_MAX_WIDTH,
   CHAT_DOCK_MIN_WIDTH,
-  ChatFont,
-  ChatFontSize,
-  ChatLayout,
-  FabAnim,
   FabMode,
-  PageTransition,
 } from "../../features/settings/state/ThemeContext";
+import {
+  CHAT_FONT_OPTIONS,
+  CHAT_FONT_SIZE_OPTIONS,
+  CHAT_LAYOUT_OPTIONS,
+  FAB_ANIMATION_OPTIONS,
+  PAGE_TRANSITION_OPTIONS,
+  SEASON_EFFECT_LAYER_OPTIONS,
+  THEME_MODE_OPTIONS,
+  chatFontPreviewFamily,
+  chatFontSizePixels,
+  settingOptionLabels,
+} from "../../features/settings/state/settingOptions";
 import {
   CHAT_ANIMATION_OPTIONS,
   CHAT_STREAM_ANIMATION_OPTIONS,
@@ -113,119 +120,11 @@ const STREAM_PREVIEW_SPEED_OPTIONS = [
   { value: 2, label: "2×", description: "매우 빠르게" },
 ] as const;
 
-const CHAT_FONT_OPTIONS: ReadonlyArray<{
-  value: ChatFont;
-  label: string;
-  description: string;
-  previewFamily: string;
-}> = [
-  {
-    value: "pretendard",
-    label: "Pretendard",
-    description: "현재 사이트와 같은 기본 글꼴",
-    previewFamily: "var(--font-sans)",
-  },
-  {
-    value: "noto-sans-kr",
-    label: "Noto Sans KR",
-    description: "Google 글꼴을 빌드에 포함해 사용",
-    previewFamily:
-      "var(--font-noto-sans-kr), 'Noto Sans KR', system-ui, sans-serif",
-  },
-  {
-    value: "system",
-    label: "시스템 글꼴",
-    description: "운영체제 기본 UI 글꼴 사용",
-    previewFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
-  },
-];
+/** 화면 모드 버튼의 이름이다. 버튼마다 아이콘이 달라 표를 돌지 않고 값별로 꺼내 쓴다. */
+const THEME_MODE_LABELS = settingOptionLabels(THEME_MODE_OPTIONS);
 
-const CHAT_FONT_SIZE_OPTIONS: ReadonlyArray<{
-  value: ChatFontSize;
-  label: string;
-  pixels: number;
-}> = [
-  { value: "small", label: "작게", pixels: 13 },
-  { value: "medium", label: "기본", pixels: 14 },
-  { value: "large", label: "크게", pixels: 16 },
-  { value: "xlarge", label: "매우 크게", pixels: 18 },
-];
-
-const FAB_ANIMATION_OPTIONS: ReadonlyArray<{
-  value: FabAnim;
-  label: string;
-  description: string;
-}> = [
-  {
-    value: "none",
-    label: "없음",
-    description: "효과 없이 즉시 열고 닫기",
-  },
-  {
-    value: "rise",
-    label: "솟아오르기",
-    description: "아래에서 위로 차례대로 등장",
-  },
-  {
-    value: "slide",
-    label: "슬라이드",
-    description: "오른쪽에서 미끄러져 등장",
-  },
-  {
-    value: "pop",
-    label: "팝",
-    description: "작게 톡 튀어나오며 등장",
-  },
-  {
-    value: "blur",
-    label: "블러 포커스",
-    description: "흐릿한 상태에서 또렷하게 등장",
-  },
-];
-
-const CHAT_LAYOUT_OPTIONS: ReadonlyArray<{
-  value: ChatLayout;
-  label: string;
-  description: string;
-}> = [
-  {
-    value: "floating",
-    label: "플로팅 창",
-    description: "현재처럼 콘텐츠 위에 작은 채팅창을 띄웁니다. (기본)",
-  },
-  {
-    value: "dock",
-    label: "오른쪽 고정 패널",
-    description: "채팅이 열리면 오른쪽 전체 높이를 배정하고 본문을 밀어냅니다.",
-  },
-];
-
-const PAGE_TRANSITION_OPTIONS: ReadonlyArray<{
-  value: PageTransition;
-  label: string;
-  description: string;
-}> = [
-  {
-    value: "none",
-    label: "없음",
-    description: "페이지를 즉시 전환",
-  },
-  {
-    value: "slide",
-    label: "슬라이드",
-    description: "탭 순서에 따라 좌우로 이동",
-  },
-  {
-    value: "fade",
-    label: "페이드",
-    description: "부드럽게 나타나며 전환",
-  },
-  {
-    value: "lift",
-    label: "위로 전환",
-    description: "아래에서 가볍게 올라오며 전환",
-  },
-];
+/** 계절 효과 위치는 "카드 뒤에 숨기기" 스위치 하나로 보여 준다. 켬이 behind다. */
+const SEASON_BEHIND_CARDS_OPTION = SEASON_EFFECT_LAYER_OPTIONS[1];
 
 type StreamPreviewSpeed =
   (typeof STREAM_PREVIEW_SPEED_OPTIONS)[number]["value"];
@@ -442,7 +341,7 @@ export default function SettingsPage() {
                   <rect x="3" y="4" width="18" height="13" rx="2" />
                   <path d="M8 21h8M12 17v4" />
                 </svg>
-                시스템
+                {THEME_MODE_LABELS.system}
               </SettingsRadioItem>
               <SettingsRadioItem value="light"
                 onClick={() => setMode("light")}
@@ -457,7 +356,7 @@ export default function SettingsPage() {
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" />
                 </svg>
-                라이트
+                {THEME_MODE_LABELS.light}
               </SettingsRadioItem>
               <SettingsRadioItem value="dark"
                 onClick={() => setMode("dark")}
@@ -471,7 +370,7 @@ export default function SettingsPage() {
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z" />
                 </svg>
-                다크
+                {THEME_MODE_LABELS.dark}
               </SettingsRadioItem>
             </SettingsRadioGroup>
           </section>
@@ -1137,7 +1036,7 @@ export default function SettingsPage() {
                       borderRadius: "13px",
                       color: "var(--text)",
                       cursor: "pointer",
-                      fontFamily: option.previewFamily,
+                      fontFamily: chatFontPreviewFamily(option.value),
                       textAlign: "left",
                     }}
                   >
@@ -1159,13 +1058,14 @@ export default function SettingsPage() {
             >
               {CHAT_FONT_SIZE_OPTIONS.map((option) => {
                 const active = chatFontSize === option.value;
+                const pixels = chatFontSizePixels(option.value);
                 return (
                   <SettingsRadioItem value={option.value}
                     key={option.value}
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    aria-label={`${option.label} ${option.pixels}px`}
+                    aria-label={`${option.label} ${pixels}px`}
                     onClick={() => setChatFontSize(option.value)}
                     className={optionClass(styles.optCard, styles.optAccentText)}
                     data-option="chat-font-size"
@@ -1178,13 +1078,13 @@ export default function SettingsPage() {
                       borderRadius: "11px",
                       cursor: "pointer",
                       fontFamily: "var(--chat-font-family)",
-                      fontSize: `${option.pixels}px`,
+                      fontSize: `${pixels}px`,
                       fontWeight: 700,
                     }}
                   >
                     <span>{option.label}</span>
                     <span style={{ fontSize: "10px" }}>
-                      {option.pixels}px
+                      {pixels}px
                     </span>
                   </SettingsRadioItem>
                 );
@@ -1689,8 +1589,8 @@ function SeasonThemeSettings() {
           {SEASON_WEATHER_IDS.map((effect) => <SeasonWeatherToggle key={effect} effect={effect} />)}
         </div>
         <h4 className={styles.seasonSharedHeading}>공통 설정</h4>
-        <SeasonEffectSwitch option="season-snow-behind-cards" label="카드 뒤에 숨기기" enabled={snowBehindCards}
-          description="효과가 카드와 글 뒤로 지나갑니다. 가려지는 만큼 선택한 양의 두 배를 그립니다."
+        <SeasonEffectSwitch option="season-snow-behind-cards" label={SEASON_BEHIND_CARDS_OPTION.label} enabled={snowBehindCards}
+          description={SEASON_BEHIND_CARDS_OPTION.description}
           toggle={() => setSeasonSnowBehindCards(!snowBehindCards)} />
         <div className={`${styles.seasonEffectTile} ${styles.seasonEffectAmount}`}>
         <div>

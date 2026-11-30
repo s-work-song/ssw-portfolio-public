@@ -25,6 +25,14 @@ import {
   SEASON_THEMES,
 } from "../seasonal/seasonPolicy.ts";
 import { DEFAULT_SEASON_WEATHER_ENABLED, SEASON_WEATHER_EFFECTS } from "../seasonal/seasonWeatherPolicy.ts";
+import {
+  CHAT_FONT_OPTIONS,
+  CHAT_FONT_SIZE_OPTIONS,
+  CHAT_LAYOUT_OPTIONS,
+  SEASON_EFFECT_LAYER_OPTIONS,
+  THEME_MODE_OPTIONS,
+  settingOptionLabels,
+} from "../settings/state/settingOptions.ts";
 import { AGENT_EXPERIMENT_CATEGORY_ANCHORS, AGENT_EXPERIMENT_INTRO_ANCHOR, AGENT_EXPERIMENT_SHOWCASE } from "../experiments/data/agentExperimentNavigation.ts";
 import type {
   ActionId,
@@ -184,33 +192,11 @@ export const CHAT_STREAM_ANIMATION_OPTIONS: ReadonlyArray<{
   },
 ];
 
-/** 화면 모드 값에 붙는 표시 이름이다. */
-const THEME_LABELS: Readonly<Record<string, string>> = {
-  light: "라이트",
-  dark: "다크",
-  system: "시스템",
-};
-
-/** 채팅 패널 배치 값에 붙는 표시 이름이다(설정 화면과 같은 문구). */
-const CHAT_LAYOUT_LABELS: Readonly<Record<string, string>> = {
-  floating: "플로팅 창",
-  dock: "오른쪽 고정 패널",
-};
-
-/** 채팅 글꼴 값에 붙는 표시 이름이다(설정 화면과 같은 문구). */
-const CHAT_FONT_LABELS: Readonly<Record<string, string>> = {
-  pretendard: "Pretendard",
-  "noto-sans-kr": "Noto Sans KR",
-  system: "시스템 글꼴",
-};
-
-/** 채팅 글자 크기 값에 붙는 표시 이름이다(설정 화면과 같은 문구). */
-const CHAT_FONT_SIZE_LABELS: Readonly<Record<string, string>> = {
-  small: "작게",
-  medium: "기본",
-  large: "크게",
-  xlarge: "매우 크게",
-};
+/** 화면 모드·채팅 배치·글꼴·글자 크기의 표시 이름이다. 설정 화면과 같은 선택지 표(`settingOptions`)에서 온다. */
+const THEME_LABELS = settingOptionLabels(THEME_MODE_OPTIONS);
+const CHAT_LAYOUT_LABELS = settingOptionLabels(CHAT_LAYOUT_OPTIONS);
+const CHAT_FONT_LABELS = settingOptionLabels(CHAT_FONT_OPTIONS);
+const CHAT_FONT_SIZE_LABELS = settingOptionLabels(CHAT_FONT_SIZE_OPTIONS);
 
 /** 시즌 테마 선택에 붙는 표시 이름이다(설정 화면과 같은 문구). */
 const SEASON_THEME_LABELS: Readonly<Record<string, string>> = {
@@ -229,10 +215,7 @@ const SEASON_EFFECT_AMOUNT_LABELS: Readonly<Record<string, string>> = Object.fro
   SEASON_SNOW_AMOUNTS.map((amount) => [amount.value, amount.label]),
 );
 
-const SEASON_EFFECT_LAYER_LABELS: Readonly<Record<string, string>> = {
-  front: "카드 앞",
-  behind: "카드 뒤에 숨기기",
-};
+const SEASON_EFFECT_LAYER_LABELS = settingOptionLabels(SEASON_EFFECT_LAYER_OPTIONS);
 
 const SWITCH_STATE_LABELS: Readonly<Record<string, string>> = { on: "켬", off: "끔" };
 
