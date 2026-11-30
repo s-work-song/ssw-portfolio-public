@@ -12,11 +12,13 @@ interface ChatFabTriggerProps {
   /** 지금 누르면 채팅 대신 빠른 메뉴를 여닫는지다(접근성 이름과 aria-controls). */
   controlsQuickMenu: boolean;
   onClick: () => void;
+  /** 누르기 직전의 신호(가리키기·포커스·터치 시작)다. 대화창 코드를 미리 받는 데 쓴다. */
+  onIntent?: () => void;
 }
 
 /** 화면 구석의 플로팅 버튼이다. 채팅 모드면 패널을, 빠른 메뉴 모드면 메뉴를 여닫는다. */
 export function ChatFabTrigger({
-  triggerRef, isOpen, quickMenuEnabled, quickMenuExpanded, controlsQuickMenu, onClick,
+  triggerRef, isOpen, quickMenuEnabled, quickMenuExpanded, controlsQuickMenu, onClick, onIntent,
 }: Readonly<ChatFabTriggerProps>) {
   return (
     <button
@@ -26,6 +28,9 @@ export function ChatFabTrigger({
       }`}
       type="button"
       onClick={onClick}
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
+      onTouchStart={onIntent}
       aria-expanded={
         controlsQuickMenu ? quickMenuExpanded : isOpen
       }

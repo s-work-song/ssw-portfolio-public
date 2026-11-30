@@ -5,7 +5,7 @@ import type { MotionSetting } from "../../settings/state/motionPreference";
 import { shouldReduceMotion } from "../../settings/state/motionPreference";
 import type { ChatActionNavigationOptions } from "../navigation";
 import type { ChatAnimation, ChatAvailability } from "../types";
-import { loadMarkdownRenderer } from "../ui/MessageItem";
+import { preloadChatPanelAndMarkdown } from "../ui/chatPanelLoader";
 import {
   createChatPanelLifecycle,
   type ChatPanelOpenOptions,
@@ -58,7 +58,8 @@ export function useChatPanelLifecycle({
       pendingActionRouteRef: shared.pendingActionRouteRef,
     },
     state: { setIsOpen, setIsClosing, setCloseAnimationEpoch, setPanelGeneration, setFocusInputOnOpen },
-    env: { window, loadMarkdownRenderer, shouldReduceMotion },
+    // 여는 순간 대화창 코드와 마크다운 렌더러를 함께 받는다. 첫 답변이 완성될 때 서식이 바로 붙는다.
+    env: { window, loadMarkdownRenderer: preloadChatPanelAndMarkdown, shouldReduceMotion },
   }), [shared]);
 
   // 언마운트 때 예약된 다시 열기와 닫힘 타이머를 걷고 닫힘 세대를 올려, 남은 콜백이 아무 일도

@@ -61,6 +61,9 @@ import { useJellyPanel } from "./useJellyPanel";
 import type { GuidedTourControls } from "./useGuidedTourControls";
 import styles from "./ChatWidget.module.css";
 
+// 패널 수명이 여는 순간 이 모듈과 함께 마크다운 렌더러를 미리 부르도록 다시 내보낸다(chatPanelLoader).
+export { loadMarkdownRenderer } from "./MessageItem";
+
 /** 이 시간 동안 새 텍스트가 오지 않으면 "오래 걸리는 중" 안내로 바꾼다. */
 const SLOW_RESPONSE_NOTICE_MS = 20_000;
 /** 젤리 엔진이 콘텐츠 래퍼를 찾을 때 쓰는 전역 클래스명(엔진 계약)이다. */

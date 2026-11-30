@@ -47,7 +47,7 @@ const stubs = {
   'features/chat/transport/api': chatApi,
   'features/chat/transport/useChatAvailability': { useChatAvailability: () => AVAILABILITY },
   'features/chat/ui/ChatWidget': { ChatWidget: () => null },
-  'features/chat/ui/MessageItem': { loadMarkdownRenderer: () => Promise.resolve() },
+  'features/chat/ui/chatPanelLoader': { preloadChatPanelAndMarkdown: () => Promise.resolve() },
 };
 const chatContext = loadTsxModule('features/chat/state/ChatContext.tsx');
 const { ChatProvider } = loadTsxModule('features/chat/state/ChatProvider.tsx', {

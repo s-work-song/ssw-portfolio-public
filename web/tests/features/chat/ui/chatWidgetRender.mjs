@@ -25,7 +25,7 @@ const CHAT = {
 };
 
 let context = { chat: CHAT, theme: THEME };
-const { ChatWidget } = loadTsxModule('features/chat/ui/ChatWidget.tsx', { stubs: {
+const stubs = {
   'react/jsx-runtime': recordingRuntime,
   'next/navigation': { usePathname: () => '/about-me' },
   'features/settings/state/ThemeContext': {
@@ -37,6 +37,13 @@ const { ChatWidget } = loadTsxModule('features/chat/ui/ChatWidget.tsx', { stubs:
     ['useChatActions', 'useChatConversation', 'useChatRequestStatus', 'useChatSettings', 'useChatPanel'].map((hook) => [hook,
       () => new Proxy(context.chat, { get: (target, key) => (key in target ? target[key] : () => undefined) })]),
   ),
+};
+// 위젯 셸은 대화창을 지연 로딩한다(next/dynamic). 서버 렌더 한 번으로 대화창까지 보도록 같은 틀로
+// 불러 둔 실제 ChatPanelDialog를 그 자리에 바로 넘긴다.
+const { ChatPanelDialog } = loadTsxModule('features/chat/ui/ChatPanelDialog.tsx', { stubs });
+const { ChatWidget } = loadTsxModule('features/chat/ui/ChatWidget.tsx', { stubs: {
+  ...stubs,
+  'next/dynamic': { __esModule: true, default: () => ChatPanelDialog },
 } });
 
 /**

@@ -4,12 +4,17 @@
  * 채팅 위젯의 셸이다. 플로팅 버튼·빠른 메뉴·둘러보기 초대와 패널 밖 둘러보기 카드, 모바일
  * 뷰포트 대응과 본문 레이아웃 신호(data 속성)를 맡고, 실제 대화창은 ChatPanelDialog가 그린다.
  *
+ * 대화창 코드는 첫 페이지 번들에 싣지 않는다(chatPanelLoader). 페이지가 다 뜬 뒤 유휴 시간이나
+ * 플로팅 버튼·빠른 메뉴를 가리키는 순간 미리 받아 마운트해 두고, 그 전에 열리면 여는 순간 받는다.
+ * 한 번 마운트한 대화창은 내리지 않는다.
+ *
  * 대화 상태는 모두 ChatProvider가 쥐고, 이 셸은 그 상태를 화면 배치와 브라우저 환경에 맞춰
  * 옮긴다. 셸은 말풍선 목록을 읽지 않아 답변이 스트리밍되는 동안 다시 그려지지 않는다.
  *
  * 렌더 자체에 부작용은 없고, 문서 루트의 data 속성(레이아웃 신호)만 effect로 다룬 뒤 정리한다.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useTheme, type Mode } from "../../settings/state/ThemeContext";
 import {
@@ -19,7 +24,7 @@ import {
 } from "../state/ChatContext";
 import { GuidedTourCard, GuidedTourInvite } from "../onboarding/GuidedTourCard";
 import { ChatFabTrigger } from "./ChatFabTrigger";
-import { ChatPanelDialog } from "./ChatPanelDialog";
+import { loadChatPanelModule } from "./chatPanelLoader";
 import { QuickMenu } from "./QuickMenu";
 import { observeExternalGuideHeight } from "./chatPanelDom";
 import { useChatDockViewport } from "./useChatDockViewport";
@@ -31,6 +36,39 @@ import styles from "./ChatWidget.module.css";
 
 /** 둘러보기 카드가 화면에 나타나기까지의 지연이다. */
 const MOBILE_TOUR_REVEAL_DELAY_MS = 500;
+/** 페이지가 다 뜬 뒤 대화창 코드를 미리 받기까지 기다릴 수 있는 최대 유휴 대기다. */
+const PANEL_PRELOAD_IDLE_TIMEOUT_MS = 4_000;
+/** requestIdleCallback이 없는 브라우저(사파리 등)에서 load 뒤에 미리 받기까지의 지연이다. */
+const PANEL_PRELOAD_FALLBACK_DELAY_MS = 2_000;
+
+/** 지연 로딩하는 대화창이다. 서버 렌더에서는 그리지 않는다(처음에는 늘 닫혀 있다). */
+const ChatPanelDialog = dynamic(
+  () => loadChatPanelModule().then((module) => module.ChatPanelDialog),
+  { ssr: false },
+);
+
+/**
+ * 페이지 load 뒤 유휴 시간에 한 번 콜백을 부른다. 정리 함수를 돌려준다.
+ * 첫 화면의 다른 자원과 메인 스레드를 다투지 않도록 load를 기다린 뒤 유휴 콜백에 맡긴다.
+ */
+function scheduleAfterLoadIdle(callback: () => void): () => void {
+  let idleHandle: number | null = null;
+  let timer: number | null = null;
+  const scheduleIdle = () => {
+    if (typeof window.requestIdleCallback === "function") {
+      idleHandle = window.requestIdleCallback(callback, { timeout: PANEL_PRELOAD_IDLE_TIMEOUT_MS });
+    } else {
+      timer = window.setTimeout(callback, PANEL_PRELOAD_FALLBACK_DELAY_MS);
+    }
+  };
+  if (document.readyState === "complete") scheduleIdle();
+  else window.addEventListener("load", scheduleIdle, { once: true });
+  return () => {
+    window.removeEventListener("load", scheduleIdle);
+    if (idleHandle !== null) window.cancelIdleCallback(idleHandle);
+    if (timer !== null) window.clearTimeout(timer);
+  };
+}
 
 /**
  * 포트폴리오 챗봇의 플로팅 버튼과 대화창 자리를 그린다.
@@ -59,6 +97,12 @@ export function ChatWidget() {
     returnToGuidedTourStep,
   } = useChatActions();
   const [tourCardReady, setTourCardReady] = useState(false);
+  /** 대화창을 마운트했는지다. 한 번 켜면 끄지 않는다(닫아도 입력 중이던 글·포커스 기록이 남는다). */
+  const [panelRequested, setPanelRequested] = useState(false);
+  if (!panelRequested && (isOpen || isClosing)) setPanelRequested(true);
+  const panelMounted = panelRequested || isOpen || isClosing;
+  /** 열기 직전의 신호(유휴·가리키기·포커스·터치·빠른 메뉴)로 대화창 코드를 미리 받아 마운트한다. */
+  const requestPanel = useCallback(() => setPanelRequested(true), []);
   const isMobile = useMobileViewport();
   const isWideDesktop = useChatDockViewport();
   const isDocked = chatLayout === "dock" && isWideDesktop;
@@ -90,6 +134,13 @@ export function ChatWidget() {
     !isOpen &&
     !isClosing &&
     guidedTourExternal;
+
+  // 채팅을 열기 전이라도 페이지가 다 뜬 뒤 한가할 때 대화창을 미리 받아 둔다. 첫 열기 연출이
+  // 코드 내려받기를 기다리지 않게 하기 위함이다.
+  useEffect(() => {
+    if (panelRequested) return;
+    return scheduleAfterLoadIdle(requestPanel);
+  }, [panelRequested, requestPanel]);
 
   // 둘러보기 카드는 잠깐 뜸을 들였다가 나타난다. 페이지 전환과 동시에
   // 나타나면 이동 자체가 카드에 가려 보이지 않는다.
@@ -188,6 +239,7 @@ export function ChatWidget() {
       if (quickMenu.expanded) {
         quickMenu.close();
       } else {
+        requestPanel();
         quickMenu.open();
       }
       return;
@@ -204,7 +256,7 @@ export function ChatWidget() {
 
   return (
     <div ref={rootRef} className={rootClassName} style={visualViewportStyle}>
-      <ChatPanelDialog
+      {panelMounted && <ChatPanelDialog
         isMobile={isMobile}
         isDocked={isDocked}
         guidedTourInternal={guidedTourInternal}
@@ -214,7 +266,7 @@ export function ChatWidget() {
         tourControls={tourControls}
         activeQuickDestination={activeQuickDestination}
         setActiveQuickDestination={setActiveQuickDestination}
-      />
+      />}
 
       {!isOpen &&
         !isClosing &&
@@ -268,6 +320,7 @@ export function ChatWidget() {
           quickMenuExpanded={quickMenu.expanded}
           controlsQuickMenu={quickMenu.controlsTrigger}
           onClick={handleTriggerClick}
+          onIntent={requestPanel}
         />
       )}
     </div>
