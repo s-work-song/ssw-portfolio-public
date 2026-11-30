@@ -4,6 +4,14 @@ import test from 'node:test';
 import { mediaSlideIndex, mediaSwiperSpeed } from '../../../src/components/media/mediaSwiperPolicy.ts';
 import { clampImageTransform, fittedImageGeometry, MAX_IMAGE_ZOOM, wheelImageZoom, zoomImageAt } from '../../../src/components/media/imageZoom.ts';
 import { ImageGestureController } from '../../../src/components/media/imageGestures.ts';
+import { syncArchiveVideoPlayback } from '../../../src/components/media/archiveVideoPlayback.ts';
+import { loadTsxModule } from '../../support/tsxModule.mjs';
+import { Swiper, SwiperSlide } from '../../support/recordedRender.mjs';
+import { fakeSwiper, renderArchive, renderCarousel } from './mediaRender.mjs';
+
+const IMAGES = [1, 2, 3].map((number) => ({ src: `/images/sample-${number}.png`, alt: `사진 ${number}` }));
+const VIDEOS = [1, 2].map((number) => ({ src: `/media/sample-${number}.mp4`, poster: `/media/sample-${number}.png`, title: `영상 ${number}` }));
+const componentNamed = (name) => ({ type }) => typeof type === 'function' && type.name === name;
 
 test('Swiper 버전은 workspace와 루트 lockfile에 고정하고 공개 MIT 고지를 배포한다', async () => {
   const manifest = JSON.parse(await readFile(new URL('../../../package.json', import.meta.url), 'utf8'));
@@ -35,18 +43,54 @@ test('realIndex는 원본 데이터 범위의 정수만 허용한다', () => {
   assert.equal(mediaSlideIndex(0, 0), null);
 });
 
-test('프로젝트 이미지는 원본 슬라이드만 렌더하고 두 Swiper의 원본 인덱스를 동기화한다', async () => {
-  const source = await readFile(new URL('../../../src/features/projects/ui/ProjectMediaCarousel.tsx', import.meta.url), 'utf8');
-  assert.match(source, /from 'swiper\/react'/);
-  assert.match(source, /loop: hasMultipleImages/);
-  assert.match(source, /mediaSlideIndex\(swiper\.realIndex, images\.length\)/);
-  assert.match(source, /other\.slideToLoop\(nextIndex, 0, false\)/);
-  assert.match(source, /if \(swiper !== authoritativeSwiper\) return/);
-  assert.match(source, /resetGesture\(\);\s*isExpandedRef\.current = false/);
-  assert.match(source, /initialSlide=\{activeIndex\}/);
-  assert.match(source, /inert=\{index !== activeIndex\}/);
-  assert.match(source, /tabIndex=\{index === activeIndex \? 0 : -1\}/);
-  assert.doesNotMatch(source, /loopedImages|trackPosition|dragOffset|translate3d|setPointerCapture/);
+test('프로젝트 이미지는 원본 슬라이드만 렌더하고 두 Swiper의 원본 인덱스를 동기화한다', (t) => {
+  const changes = [];
+  const props = { gallery: { images: IMAGES }, projectTitle: '작품', onActiveIndexChange: (index) => changes.push(index) };
+  // 원본 사진만 슬라이드로 그리고(복제 없음), 여러 장일 때만 순환한다.
+  const inline = renderCarousel(props);
+  const [inlineSwiper] = inline.filter(({ type }) => type === Swiper);
+  assert.equal(inlineSwiper.props.loop, true);
+  assert.equal(inline.filter(({ type }) => type === SwiperSlide).length, IMAGES.length);
+  assert.deepEqual(inline.filter(({ type }) => type === SwiperSlide).map(({ props: slide }) => slide.inert), [false, true, true]);
+  assert.deepEqual(inline.filter(({ type, props: button }) => type === 'button' && button['aria-haspopup'] === 'dialog')
+    .map(({ props: button }) => button.tabIndex), [0, -1, -1]);
+  const single = renderCarousel({ ...props, gallery: { images: IMAGES.slice(0, 1) } });
+  assert.equal(single.find(({ type }) => type === Swiper).props.loop, false);
+  assert.equal(single.find(({ type }) => type === Swiper).props.allowTouchMove, false);
+
+  // 확대 보기가 열린 화면: 두 Swiper가 같은 원본 인덱스를 따른다.
+  const oldDocument = globalThis.document;
+  const oldWindow = globalThis.window;
+  t.after(() => { globalThis.document = oldDocument; globalThis.window = oldWindow; });
+  globalThis.document = { activeElement: null };
+  globalThis.window = { performance: { now: () => 0 }, cancelAnimationFrame() {}, requestAnimationFrame() {} };
+  const opened = renderCarousel(props, { opened: true });
+  const [main, lightbox] = opened.filter(({ type }) => type === Swiper);
+  assert.equal(lightbox.props.initialSlide, 0);
+  const inlineInstance = fakeSwiper();
+  const expandedInstance = fakeSwiper();
+  main.props.onSwiper(inlineInstance);
+  lightbox.props.onSwiper(expandedInstance);
+  // 처음 화면에서는 본문 Swiper가 기준이다. 넘김을 받아 다른 Swiper를 같은 원본 인덱스로 옮긴다.
+  inlineInstance.realIndex = 2;
+  main.props.onSlideChange(inlineInstance);
+  assert.deepEqual(changes, [2]);
+  assert.deepEqual(expandedInstance.calls, [['slideToLoop', 2, 0, false]]);
+  // 기준이 아닌 Swiper의 넘김(동기화 메아리)과 범위 밖 인덱스는 받지 않는다.
+  expandedInstance.realIndex = 1;
+  lightbox.props.onSlideChange(expandedInstance);
+  inlineInstance.realIndex = 7;
+  main.props.onSlideChange(inlineInstance);
+  assert.deepEqual(changes, [2]);
+  // 닫기: 잠금을 풀고 본문만 손으로 넘기게 되돌린 뒤, 다시 본문 Swiper를 기준으로 삼는다.
+  expandedInstance.allowSlideNext = false;
+  inlineInstance.allowSlidePrev = false;
+  opened.find(({ type, props: button }) => type === 'button' && button['aria-label'] === '크게 보기 닫기').props.onClick();
+  assert.deepEqual([inlineInstance.allowTouchMove, inlineInstance.allowSlidePrev, expandedInstance.allowTouchMove, expandedInstance.allowSlideNext],
+    [true, true, false, true]);
+  inlineInstance.realIndex = 0;
+  main.props.onSlideChange(inlineInstance);
+  assert.deepEqual(changes, [2, 0]);
 });
 
 test('자동 높이 단계 안의 사진은 Swiper 전역 height:auto보다 구체적인 100% 높이를 유지한다', async () => {
@@ -60,9 +104,9 @@ test('자동 높이 단계 안의 사진은 Swiper 전역 height:auto보다 구�
 });
 
 test('사진 캐러셀은 소수점 폭에서 이웃 사진이 비치지 않도록 간격·정수화·잘림을 함께 적용한다', async () => {
-  const source = await readFile(new URL('../../../src/features/projects/ui/ProjectMediaCarousel.tsx', import.meta.url), 'utf8');
-  assert.match(source, /spaceBetween: 2/);
-  assert.match(source, /roundLengths: true/);
+  const [swiper] = renderCarousel({ gallery: { images: IMAGES }, projectTitle: '작품' }).filter(({ type }) => type === Swiper);
+  assert.equal(swiper.props.spaceBetween, 2);
+  assert.equal(swiper.props.roundLengths, true);
   const css = await readFile(new URL('../../../src/features/projects/ui/ProjectMediaCarousel.module.css', import.meta.url), 'utf8');
   for (const selector of ['swiper', 'swiperSlide', 'lightboxSlide']) {
     assert.match(css, new RegExp(`\\.${selector} \\{[^}]*overflow: hidden;`));
@@ -73,35 +117,88 @@ test('사진 캐러셀은 소수점 폭에서 이웃 사진이 비치지 않도�
   assert.doesNotMatch(css, /swiperSlide[^}]*visibility: hidden/s, '전환 중 이전·다음 사진은 함께 이동해야 한다');
 });
 
-test('아카이브는 비순환 경계·기본 영상 컨트롤·hidden 재오픈·pause 계약을 유지한다', async () => {
-  const source = await readFile(new URL('../../../src/components/media/ArchiveVideoGallery.tsx', import.meta.url), 'utf8');
-  assert.match(source, /loop=\{false\}/);
-  assert.match(source, /rewind=\{false\}/);
-  assert.match(source, /disabled=\{activeIndex === 0\}/);
-  assert.match(source, /disabled=\{activeIndex === mediaItems\.length - 1\}/);
-  assert.match(source, /hidden=\{!isOpen\}/);
-  assert.match(source, /const requestedIndex = activeIndexRef\.current;\s*swiper\.update\(\);\s*swiper\.slideTo\(requestedIndex, 0\)/);
-  assert.match(source, /preload="auto"/);
-  assert.match(source, /video\.play\(\)/);
-  assert.match(source, /video\.pause\(\)/);
-  assert.match(source, /noSwipingSelector="button, \[data-swiper-native-controls\], \[data-image-zoom-root\]"/);
-  assert.doesNotMatch(source, /dragOffset|dragStartX|dragViewportWidth|translate3d|setPointerCapture/);
+test('아카이브는 비순환 경계·기본 영상 컨트롤·hidden 재오픈·pause 계약을 유지한다', () => {
+  const props = { videos: VIDEOS, images: [], projectTitle: '작품' };
+  // 한 번도 열지 않았으면 보기를 그리지 않는다. 연 뒤에는 hidden으로 숨겼다 다시 연다.
+  assert.equal(renderArchive(props).filter(({ type }) => type === Swiper).length, 0);
+  const opened = renderArchive(props, { opened: true });
+  const swiper = opened.find(({ type }) => type === Swiper);
+  assert.equal(swiper.props.loop, false);
+  assert.equal(swiper.props.rewind, false);
+  assert.equal(swiper.props.noSwipingSelector, 'button, [data-swiper-native-controls], [data-image-zoom-root]');
+  assert.equal(opened.find(({ props: overlay }) => overlay.role === 'presentation').props.hidden, false);
+  const previous = opened.find(({ type, props: button }) => type === 'button' && /이전/u.test(button['aria-label'] ?? ''));
+  const next = opened.find(({ type, props: button }) => type === 'button' && /다음/u.test(button['aria-label'] ?? ''));
+  assert.equal(previous.props.disabled, true);
+  assert.equal(next.props.disabled, false);
+  // 영상은 기본 컨트롤로 미리 받아 두고, 보이는 영상만 재생한다.
+  const players = opened.filter(({ type }) => type === 'video');
+  assert.equal(players.length, VIDEOS.length);
+  for (const player of players) {
+    assert.equal(player.props.controls, true);
+    assert.equal(player.props.preload, 'auto');
+  }
+  const log = [];
+  const video = (name) => ({ play: () => { log.push(['play', name]); return Promise.resolve(); }, pause: () => log.push(['pause', name]) });
+  const items = [{ kind: 'video', src: 'a' }, { kind: 'image', src: 'b' }, { kind: 'video', src: 'c' }, { kind: 'video', src: 'missing' }];
+  const videos = new Map([['a', video('a')], ['c', video('c')]]);
+  syncArchiveVideoPlayback(items, videos, { isOpen: true, activeIndex: 2 });
+  assert.deepEqual(log, [['pause', 'a'], ['play', 'c']]);
+  log.length = 0;
+  syncArchiveVideoPlayback(items, videos, { isOpen: false, activeIndex: 2 });
+  assert.deepEqual(log, [['pause', 'a'], ['pause', 'c']]);
+  // 자동 재생 거절은 조용히 넘긴다.
+  assert.doesNotThrow(() => syncArchiveVideoPlayback([{ kind: 'video', src: 'x' }],
+    new Map([['x', { play: () => Promise.reject(new Error('NotAllowedError')), pause() {} }]]), { isOpen: true, activeIndex: 0 }));
 });
 
-test('핀치 보호는 공개 이동 잠금만 사용하고 CSS·OS 구독은 공유 진입점에 둔다', async () => {
-  for (const file of ['features/projects/ui/ProjectMediaCarousel.tsx', 'components/media/ArchiveVideoGallery.tsx']) {
-    const source = await readFile(new URL('../../../src/' + file, import.meta.url), 'utf8');
-    assert.match(source, /swiper\.allowSlideNext = false/);
-    assert.match(source, /swiper\.allowSlidePrev = false/);
-    assert.match(source, /onPointerDownCapture=/);
-    assert.doesNotMatch(source, /swiper\.touchEventsData|swiper\.touches|swiper\.swipeDirection/);
+test('핀치 보호는 공개 이동 잠금만 사용하고 CSS·OS 구독은 공유 진입점에 둔다', (t) => {
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const oldElement = globalThis.Element;
+  t.after(() => { globalThis.window = oldWindow; globalThis.document = oldDocument; globalThis.Element = oldElement; });
+  globalThis.Element = class {};
+  const frames = [];
+  globalThis.window = { performance: { now: () => 0 }, cancelAnimationFrame() {}, requestAnimationFrame: (callback) => frames.push(callback), setTimeout: () => 0, clearTimeout() {} };
+  globalThis.document = { activeElement: null };
+  const touch = (pointerId) => ({ pointerType: 'touch', pointerId, clientX: 0, clientY: 0, target: {} });
+  // 두 손가락이 닿으면 Swiper의 공개 잠금(allowSlideNext·allowSlidePrev·allowTouchMove)만 건다.
+  const carousel = renderCarousel({ gallery: { images: IMAGES }, projectTitle: '작품' });
+  const instance = fakeSwiper();
+  carousel.find(({ type }) => type === Swiper).props.onSwiper(instance);
+  const frame = carousel.find(({ props: element }) => typeof element.onPointerDownCapture === 'function');
+  frame.props.onPointerDownCapture(touch(1));
+  assert.equal(instance.allowSlideNext, true);
+  frame.props.onPointerDownCapture(touch(2));
+  assert.deepEqual([instance.allowSlideNext, instance.allowSlidePrev, instance.allowTouchMove], [false, false, false]);
+  // 손을 모두 떼면 다음 프레임에 풀고 지금 사진으로 되돌린다.
+  frame.props.onPointerUpCapture(touch(1));
+  frame.props.onPointerUpCapture(touch(2));
+  frames.splice(0).forEach((callback) => callback());
+  assert.deepEqual([instance.allowSlideNext, instance.allowSlidePrev, instance.allowTouchMove], [true, true, true]);
+  assert.deepEqual(instance.calls, [['slideToLoop', 0, 0, false]]);
+
+  const archive = renderArchive({ videos: VIDEOS, images: [], projectTitle: '작품' }, { opened: true });
+  const archiveInstance = fakeSwiper();
+  archive.find(({ type }) => type === Swiper).props.onSwiper(archiveInstance);
+  const capture = archive.filter(({ props: element }) => typeof element.onPointerDownCapture === 'function').at(-1);
+  capture.props.onPointerDownCapture(touch(1));
+  capture.props.onPointerDownCapture(touch(2));
+  assert.deepEqual([archiveInstance.allowSlideNext, archiveInstance.allowSlidePrev, archiveInstance.allowTouchMove], [false, false, false]);
+
+  // 넘김 속도는 사이트 모션 설정을 따른다(공유 훅).
+  for (const motion of ['on', 'off']) {
+    const [swiper] = renderCarousel({ gallery: { images: IMAGES }, projectTitle: '작품' }, { motion }).filter(({ type }) => type === Swiper);
+    assert.equal(swiper.props.speed, mediaSwiperSpeed(motion, false), motion);
   }
-  const hook = await readFile(new URL('../../../src/components/media/useMediaSwiperMotion.ts', import.meta.url), 'utf8');
-  assert.match(hook, /useSyncExternalStore/);
-  assert.match(hook, /subscribeSystemReducedMotion/);
-  assert.match(hook, /import 'swiper\/css'/);
-  assert.match(hook, /import 'swiper\/css\/a11y'/);
-  assert.doesNotMatch(hook, /swiper\/css\/bundle/);
+  // Swiper CSS는 공유 진입점(훅 모듈)이 기본·접근성 묶음만 불러온다.
+  const styles = [];
+  const stubs = {};
+  for (const name of ['swiper/css', 'swiper/css/a11y', 'swiper/css/bundle']) {
+    Object.defineProperty(stubs, name, { enumerable: true, get: () => { styles.push(name); return {}; } });
+  }
+  loadTsxModule('components/media/useMediaSwiperMotion.ts', { stubs });
+  assert.deepEqual(styles.sort(), ['swiper/css', 'swiper/css/a11y']);
 });
 
 test('긴 캡처와 가로 사진 모두 처음에는 전체가 보이는 비율로 맞춘다', () => {
@@ -143,12 +240,17 @@ test('확대창은 휠·버튼·키보드·드래그를 제공하고 슬라이�
   assert.match(zoom, /setPointerCapture\(event\.pointerId\)/);
   assert.match(zoom, /ResizeObserver\(measure\)/);
   assert.match(zoom, /data-image-zoom=\{transform\.scale\}/);
-  const carousel = await readFile(new URL('../../../src/features/projects/ui/ProjectMediaCarousel.tsx', import.meta.url), 'utf8');
-  assert.match(carousel, /index === activeIndex \? \(\s*<ZoomableImage key=\{image\.src\}/);
-  assert.match(carousel, /onNavigate=\{hasMultipleImages \? move : undefined\}/);
-  assert.match(carousel, /initialSlide=\{activeIndex\} allowTouchMove=\{false\}/);
-  assert.match(carousel, /noSwipingSelector="\[data-image-zoom-root\]"/);
-  assert.doesNotMatch(carousel, /expandedImageSize|lightboxPortraitFrame/);
+  // 확대 보기에서는 지금 사진만 확대 부품으로 그리고, 손 넘김 대신 확대 부품의 넘김 요청으로 옮긴다.
+  for (const images of [IMAGES, IMAGES.slice(0, 1)]) {
+    const opened = renderCarousel({ gallery: { images }, projectTitle: '작품' }, { opened: true });
+    const zoomable = opened.filter(componentNamed('ZoomableImage'));
+    assert.deepEqual(zoomable.map(({ key }) => key), [images[0].src]);
+    assert.equal(typeof zoomable[0].props.onNavigate, images.length > 1 ? 'function' : 'undefined');
+    const lightbox = opened.filter(({ type }) => type === Swiper).at(-1);
+    assert.equal(lightbox.props.initialSlide, 0);
+    assert.equal(lightbox.props.allowTouchMove, false);
+    assert.equal(lightbox.props.noSwipingSelector, '[data-image-zoom-root]');
+  }
   const css = await readFile(new URL('../../../src/components/media/ZoomableImage.module.css', import.meta.url), 'utf8');
   assert.match(css, /grid-template-rows: auto minmax\(0, 1fr\) auto/);
   assert.match(css, /\.viewport \{[^}]*grid-row: 2/);
@@ -158,15 +260,23 @@ test('확대창은 휠·버튼·키보드·드래그를 제공하고 슬라이�
 });
 
 test('캠프파이어 혼합 갤러리는 사진 확대만 공유하고 영상 컨트롤·일시정지·경계를 유지한다', async () => {
-  const archive = await readFile(new URL('../../../src/components/media/ArchiveVideoGallery.tsx', import.meta.url), 'utf8');
-  assert.match(archive, /import ZoomableImage from '\.\/ZoomableImage'/);
-  assert.match(archive, /isOpen && index === activeIndex \? \(\s*<ZoomableImage key=\{media\.src\}/);
-  assert.match(archive, /onNavigate=\{mediaItems\.length > 1 \? moveViewer : undefined\} onDragEnd=\{suppressOverlayCloseBriefly\}/);
-  assert.match(archive, /allowTouchMove=\{isOpen && mediaItems\.length > 1 && activeMedia\.kind === 'video'\}/);
-  assert.match(archive, /media\.kind === 'video' \? \(\s*<video/);
-  assert.match(archive, /video\.pause\(\)/);
-  assert.match(archive, /noSwipingSelector="button, \[data-swiper-native-controls\], \[data-image-zoom-root\]"/);
-  assert.match(archive, /loop=\{false\}/);
+  // 사진이 보이면 확대 부품을 쓰고 손 넘김은 막는다. 영상이 보이면(사진 없이 영상만) 손 넘김을 허용한다.
+  const pictures = renderArchive({ videos: [], images: IMAGES, projectTitle: '작품' }, { opened: true });
+  const zoomable = pictures.filter(componentNamed('ZoomableImage'));
+  assert.deepEqual(zoomable.map(({ key }) => key), [IMAGES[0].src]);
+  assert.equal(typeof zoomable[0].props.onNavigate, 'function');
+  assert.equal(typeof zoomable[0].props.onDragEnd, 'function');
+  assert.equal(pictures.find(({ type }) => type === Swiper).props.allowTouchMove, false);
+  // 사진이 먼저 오고 영상이 뒤에 오며, 사진이 보이는 동안에는 섞여 있어도 손 넘김을 막는다.
+  const mixed = renderArchive({ videos: VIDEOS, images: IMAGES, projectTitle: '작품' }, { opened: true });
+  const mixedSwiper = mixed.find(({ type }) => type === Swiper);
+  assert.equal(mixedSwiper.props.allowTouchMove, false);
+  assert.equal(mixedSwiper.props.loop, false);
+  assert.equal(mixed.filter(componentNamed('ZoomableImage')).length, 1);
+  assert.equal(mixed.filter(({ type }) => type === 'video').length, VIDEOS.length);
+  const videosOnly = renderArchive({ videos: VIDEOS, images: [], projectTitle: '작품' }, { opened: true });
+  assert.equal(videosOnly.find(({ type }) => type === Swiper).props.allowTouchMove, true);
+  assert.equal(videosOnly.filter(componentNamed('ZoomableImage')).length, 0);
   const css = await readFile(new URL('../../../src/components/media/ArchiveVideoGallery.module.css', import.meta.url), 'utf8');
   assert.match(css, /\.mediaViewport\.imageViewport/);
 });

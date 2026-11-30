@@ -65,27 +65,37 @@ export const swiperStubs = {
 const passThrough = (name) => Object.defineProperty(({ children }) => children ?? null, 'name', { value: name });
 const radixStubs = {
   '@radix-ui/react-tabs': { Root: passThrough('TabsRoot'), List: passThrough('TabsList'), Trigger: passThrough('TabsTrigger'), Content: passThrough('TabsContent') },
+  '@radix-ui/react-dialog': Object.fromEntries(['Root', 'Portal', 'Overlay', 'Content', 'Title', 'Description', 'Close']
+    .map((part) => [part, passThrough(`Dialog${part}`)])),
 };
 
 /**
- * 사이트 페이지(src 기준 경로, 예: 'app/about-me/page.tsx')를 서버 렌더한다. 채팅·테마·경로는 빈 값으로,
- * next 모듈·Swiper·Radix는 위 틀로, 기록 목록 조회는 빈 목록으로 대신한다. 페이지가 보여 주는 글과 구조만
- * 볼 때 쓴다. 서버 컴포넌트(async 페이지)도 그리므로 늘 Promise를 돌려준다.
+ * 사이트 모듈(src 기준 경로)을 화면 검사용 틀과 함께 불러온다. 채팅·테마·경로는 빈 값으로, next 모듈·Swiper·Radix는
+ * 위 틀로, 기록 목록 조회는 빈 목록으로 대신한다. react를 주면 그 모듈들이 그 React(상태 초깃값을 바꾼 것 등)를 쓴다.
  */
-export async function renderSitePage(entry, { pathname = '/', props = {} } = {}) {
+export function loadSiteModule(entry, { pathname = '/', motion = 'off', react } = {}) {
   const inert = () => new Proxy({}, { get: () => () => undefined });
   const themeModule = loadTsxModule('features/settings/state/ThemeContext.tsx');
-  const page = loadTsxModule(entry, { stubs: {
+  return loadTsxModule(entry, { stubs: {
     ...nextStubs,
     ...swiperStubs,
     ...radixStubs,
+    ...(react ? { react } : {}),
     'react/jsx-runtime': recordingRuntime,
     'next/navigation': { usePathname: () => pathname, useRouter: inert, useSearchParams: () => new URLSearchParams() },
     '@/features/chat': { AskAiButton: () => null, useChat: inert },
     'features/logs/api/logStatic': { loadStaticLogList: async () => null, loadStaticLogDetail: async () => null },
     'features/settings/state/ThemeContext': { ...themeModule,
-      useTheme: () => new Proxy({ motion: 'off', mode: 'light', pageTransition: 'none' }, { get: (target, key) => (key in target ? target[key] : () => undefined) }) },
-  } }).default;
+      useTheme: () => new Proxy({ motion, mode: 'light', pageTransition: 'none' }, { get: (target, key) => (key in target ? target[key] : () => undefined) }) },
+  } });
+}
+
+/**
+ * 사이트 페이지(src 기준 경로, 예: 'app/about-me/page.tsx')를 loadSiteModule의 틀로 서버 렌더한다.
+ * 페이지가 보여 주는 글과 구조만 볼 때 쓴다. 서버 컴포넌트(async 페이지)도 그리므로 늘 Promise를 돌려준다.
+ */
+export async function renderSitePage(entry, { pathname = '/', props = {} } = {}) {
+  const page = loadSiteModule(entry, { pathname }).default;
   recorded = [];
   try {
     // 서버 컴포넌트는 먼저 불러 요소 트리를 받고, 그 트리를 그린다.

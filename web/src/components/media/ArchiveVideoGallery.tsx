@@ -21,6 +21,7 @@ import type {
 import { useMediaSwiperSpeed } from './useMediaSwiperMotion';
 import ZoomableImage from './ZoomableImage';
 import { FILL_IMAGE_FRAME_STYLE } from './fillImageFrame';
+import { syncArchiveVideoPlayback } from './archiveVideoPlayback';
 import styles from './ArchiveVideoGallery.module.css';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -233,18 +234,7 @@ export default function ArchiveVideoGallery({
   }, []);
 
   useEffect(() => {
-    mediaItems.forEach((media, index) => {
-      if (media.kind !== 'video') return;
-
-      const video = videoElements.current.get(media.src);
-      if (!video) return;
-
-      if (isOpen && activeIndex === index) {
-        void video.play().catch(() => undefined);
-      } else {
-        video.pause();
-      }
-    });
+    syncArchiveVideoPlayback(mediaItems, videoElements.current, { isOpen, activeIndex });
   }, [activeIndex, isOpen, mediaItems]);
 
   useEffect(() => {
