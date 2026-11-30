@@ -350,7 +350,9 @@ export default function ArchiveVideoGallery({
                         className={styles.video}
                         controls
                         playsInline
-                        preload="auto"
+                        // 지금 보는 항목과 바로 옆 항목의 영상만 미리 받는다. 손 넘김·이전·다음은 한 칸씩이라
+                        // 영상에 닿기 전에 이미 옆 항목으로 받아 두고, 멀리 있는 영상은 받지 않는다.
+                        preload={Math.abs(index - activeIndex) <= 1 ? 'auto' : 'none'}
                         poster={`${basePath}${media.poster}`}
                         aria-label={media.title}
                         onClickCapture={(event) => {

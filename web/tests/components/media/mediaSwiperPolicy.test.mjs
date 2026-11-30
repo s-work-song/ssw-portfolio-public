@@ -151,13 +151,16 @@ test('아카이브는 공통 미디어 대화창·비순환 경계·기본 영�
   const next = opened.find(({ type, props: button }) => type === 'button' && /다음/u.test(button['aria-label'] ?? ''));
   assert.equal(previous.props.disabled, true);
   assert.equal(next.props.disabled, false);
-  // 영상은 기본 컨트롤로 미리 받아 두고, 보이는 영상만 재생한다.
+  // 영상은 기본 컨트롤로 두고, 보이는 영상만 재생한다.
   const players = opened.filter(({ type }) => type === 'video');
   assert.equal(players.length, VIDEOS.length);
-  for (const player of players) {
-    assert.equal(player.props.controls, true);
-    assert.equal(player.props.preload, 'auto');
-  }
+  for (const player of players) assert.equal(player.props.controls, true);
+  // 미리 받기는 지금 항목과 바로 옆 항목의 영상만 한다(사진 셋 뒤 영상 둘이면 첫 사진을 열 때 영상은 받지 않는다).
+  const preloadOf = (view) => view.filter(({ type }) => type === 'video').map(({ props: player }) => player.preload);
+  assert.deepEqual(preloadOf(opened), ['auto', 'auto']);
+  const mixed = renderArchive({ videos: VIDEOS, images: IMAGES, projectTitle: '작품' }, { opened: true });
+  assert.deepEqual(preloadOf(mixed), ['none', 'none']);
+  assert.ok(mixed.filter(({ type }) => type === 'source').length === VIDEOS.length, '영상 주소는 그대로 두고 미리 받기만 미룬다');
   const log = [];
   const video = (name) => ({ play: () => { log.push(['play', name]); return Promise.resolve(); }, pause: () => log.push(['pause', name]) });
   const items = [{ kind: 'video', src: 'a' }, { kind: 'image', src: 'b' }, { kind: 'video', src: 'c' }, { kind: 'video', src: 'missing' }];
