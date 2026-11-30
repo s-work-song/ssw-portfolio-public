@@ -1,0 +1,75 @@
+/*
+ * 설정 화면 섹션 카드와 머리말·설명·보충 문장의 모양이다.
+ * 선택 표시(--on)는 다루지 않는다. 그건 app/settings/page.module.css의 몫이다.
+ */
+.section {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(20px, 3vw, 28px);
+}
+
+/* 제목과 현재 값 캡션을 한 줄에 둔다. */
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.title.sub {
+  font-size: 14.5px;
+}
+
+/* 캡션이 없을 때는 제목만 한 줄을 차지한다. */
+.titleAlone {
+  margin-bottom: 4px;
+}
+
+.caption {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.caption.sub {
+  font-size: 12px;
+}
+
+.description {
+  font-size: 13.5px;
+  color: var(--text-mute);
+  margin-bottom: 18px;
+}
+
+.relaxed {
+  line-height: 1.6;
+}
+
+.flush {
+  margin-bottom: 0;
+}
+
+.description.sub {
+  font-size: 12.5px;
+  margin-bottom: 14px;
+  line-height: 1.55;
+}
+
+.note {
+  margin-top: 11px;
+  font-size: 12.5px;
+  color: var(--text-mute);
+  line-height: 1.55;
+}

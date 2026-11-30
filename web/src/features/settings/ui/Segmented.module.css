@@ -1,0 +1,46 @@
+/*
+ * 한 줄 세그먼트 선택(화면 모드·모션·채팅창 애니메이션·효과 양)의 모양이다.
+ * 선택된 칸의 색은 쓰는 쪽이 넘기는 선택 표시 클래스(.optSeg)가 칠한다.
+ */
+.group {
+  display: flex;
+}
+
+.group.md {
+  gap: 8px;
+  padding: 5px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  max-width: 480px;
+}
+
+/* sm: 다른 상자 안에 들어가는 작은 세그먼트(계절 효과 양). */
+.group.sm {
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  min-width: 190px;
+}
+
+.segment {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: background .2s, color .2s;
+}
+
+.segment.sm {
+  padding: 8px 10px;
+  font-size: 13px;
+}

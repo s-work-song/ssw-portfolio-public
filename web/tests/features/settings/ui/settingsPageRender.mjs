@@ -9,10 +9,15 @@ const React = createRequire(import.meta.url)('react');
  * 실제 Radix의 키보드 이동은 Radix가 맡고, 여기서는 설정 화면이 Radix에 넘기는 값과 연결만 본다.
  */
 const withoutAsChild = (props) => Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'asChild' && name !== 'children'));
+/** 라디오 항목이 어느 그룹(Root) 안에 그려졌는지다. 항목을 부품으로 감싸도 실제 트리 기준으로 짝을 짓는다. */
+export const radioMembers = [];
+const RadioRootContext = React.createContext(null);
 export function RadixRadioRoot(props) {
-  return React.createElement('div', withoutAsChild(props), props.children);
+  return React.createElement(RadioRootContext.Provider, { value: props },
+    React.createElement('div', withoutAsChild(props), props.children));
 }
 export function RadixRadioItem(props) {
+  radioMembers.push({ root: React.useContext(RadioRootContext), item: props });
   return React.createElement('button', withoutAsChild(props), props.children);
 }
 export const radixRadioStub = { Root: RadixRadioRoot, Item: RadixRadioItem };
@@ -61,5 +66,6 @@ const page = loadTsxModule('app/settings/page.tsx', { stubs: {
 /** 실제 설정 화면을 기본 설정값으로 서버 렌더한다. */
 export function renderSettingsPage() {
   settingCalls.length = 0;
+  radioMembers.length = 0;
   return renderRecorded(page);
 }

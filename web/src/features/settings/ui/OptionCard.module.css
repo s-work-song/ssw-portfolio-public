@@ -1,0 +1,84 @@
+/*
+ * 설명이 붙은 선택 카드(라디오)의 모양이다. 바탕·테두리 색과 체크 배지의 보이기는
+ * 쓰는 쪽이 넘기는 선택 표시 클래스(.optCard·.optCheck)가 칠한다.
+ */
+.card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* sm: 여러 칸 격자에 촘촘히 놓는 카드(페이지 이동·빠른 메뉴 애니메이션·시즌 테마). */
+.sm {
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 13px;
+  border-radius: 12px;
+}
+
+.sm.roomy {
+  padding: 13px 14px;
+}
+
+/* md: 한두 줄로 놓는 카드(플로팅 버튼·응답 텍스트 애니메이션). */
+.md {
+  gap: 7px;
+  padding: 14px 15px;
+  border-radius: 13px;
+  transition: background .2s, border-color .2s;
+}
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.sm .labelRow {
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.md .labelRow {
+  gap: 8px;
+}
+
+.md .label {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.check {
+  border-radius: 50%;
+  background: var(--accent, #6366f1);
+  color: var(--accent-contrast, #fff);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.sm .check {
+  width: 17px;
+  height: 17px;
+}
+
+.md .check {
+  width: 18px;
+  height: 18px;
+}
+
+.description {
+  color: var(--text-mute);
+  line-height: 1.45;
+}
+
+.sm .description {
+  font-size: 11.5px;
+}
+
+.md .description {
+  font-size: 12px;
+}

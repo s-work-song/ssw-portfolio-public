@@ -4,13 +4,16 @@ import test from 'node:test';
 import { SettingsRadioKeyboardSelection } from '../../../../src/features/settings/ui/settingsRadioKeyboardPolicy.ts';
 
 import {
-  CHAT_STATE, RadixRadioItem, RadixRadioRoot, SettingsRadioGroup, THEME_STATE, renderSettingsPage, settingCalls,
+  CHAT_STATE, RadixRadioItem, RadixRadioRoot, SettingsRadioGroup, THEME_STATE, radioMembers, renderSettingsPage, settingCalls,
 } from './settingsPageRender.mjs';
 import { renderRecorded } from '../../../support/recordedRender.mjs';
 
 const view = renderSettingsPage();
 const groups = view.filter(({ type }) => type === SettingsRadioGroup);
 const radios = view.filter(({ type }) => type === RadixRadioItem);
+const members = [...radioMembers];
+/** 그룹(Radix Root에 넘어간 값)마다 그 안에 실제로 그려진 라디오 항목이다. */
+const itemsOf = (rootProps) => members.filter(({ root }) => root === rootProps).map(({ item }) => item);
 const state = { ...THEME_STATE, ...CHAT_STATE };
 const rootValues = {
   'theme-mode': 'mode', motion: 'motion', 'page-transition': 'pageTransition', accent: 'accent',
@@ -142,22 +145,22 @@ test('그룹 연결은 Radix 포커스·기존 클릭을 유지하며 전역 리
 
 test('설정의 14개 단일 선택 그룹은 기존 외부 상태를 controlled Radix 값으로 받는다', () => {
   assert.equal(groups.length, 14);
-  // 자식이 부모보다 먼저 만들어지므로, 앞 그룹 뒤부터 이 그룹까지 만들어진 라디오가 이 그룹의 항목이다.
-  let previous = -1;
-  for (const group of groups) {
-    const at = view.elements.indexOf(group);
-    const items = view.elements.slice(previous + 1, at).filter(({ type }) => type === RadixRadioItem);
-    previous = at;
-    assert.ok(items.length > 1, group.props['aria-label'] ?? group.props['aria-labelledby']);
-    assert.ok(group.props['aria-label'] || group.props['aria-labelledby']);
-    assert.ok(group.props.style);
-    assert.equal(group.props.defaultValue, undefined);
-    assert.equal(group.props.onValueChange, undefined);
+  const roots = view.filter(({ type }) => type === RadixRadioRoot);
+  assert.equal(roots.length, 14);
+  // 모든 라디오 항목은 어느 한 그룹 안에 그려진다.
+  assert.equal(members.length, radios.length);
+  for (const { props: group } of roots) {
+    const items = itemsOf(group);
+    assert.ok(items.length > 1, group['aria-label'] ?? group['aria-labelledby']);
+    assert.ok(group['aria-label'] || group['aria-labelledby']);
+    assert.ok(group.className, '그룹 배치는 모듈 CSS 클래스로 받는다');
+    assert.equal(group.defaultValue, undefined);
+    assert.equal(group.onValueChange, undefined);
     // 그룹 값은 바깥 상태이고, 그 값의 항목만 선택 표시된다.
-    assert.deepEqual(items.filter(({ props }) => props['aria-checked']).map(({ props }) => props.value), [group.props.value]);
-    const option = items[0].props['data-option'];
-    if (option && rootValues[option] in state) assert.equal(group.props.value, state[rootValues[option]], option);
-    if (!option) assert.equal(group.props['aria-label'], '미리보기 재생 속도');
+    assert.deepEqual(items.filter((props) => props['aria-checked']).map((props) => props.value), [group.value]);
+    const option = items[0]['data-option'];
+    if (option && rootValues[option] in state) assert.equal(group.value, state[rootValues[option]], option);
+    if (!option) assert.equal(group['aria-label'], '미리보기 재생 속도');
   }
 });
 
@@ -167,7 +170,7 @@ test('라디오 Item은 기존 setter·선택 상태·스타일·제어 data 표
     const { props } = radio;
     assert.equal(typeof props.onClick, 'function');
     assert.equal(typeof props['aria-checked'], 'boolean');
-    assert.ok(props.style);
+    assert.ok(props.className, '항목 모양은 모듈 CSS 클래스로 받는다');
     const option = props['data-option'];
     settingCalls.length = 0;
     props.onClick();
@@ -186,14 +189,14 @@ test('미리보기 속도는 숫자 상태를 유지하고 스위치·초기화�
   const switches = view.filter(({ props }) => props?.role === 'switch');
   assert.ok(switches.length >= 3);
   for (const element of switches) assert.equal(element.type, 'button');
-  // 맨 아래 초기화 단추 하나가 모든 설정을 처음으로 돌린다.
-  const resets = view.filter(({ type, props }) => type === 'button' && props.className === 'hover-reset-btn').map(({ props }) => {
+  // 초기화 단추 하나만 모든 설정을 처음으로 돌리고, 같은 모양의 미리보기 다시 재생 단추는 설정을 건드리지 않는다.
+  const resets = view.filter(({ type, props }) => type === 'button' && props.className?.split(' ').includes('hover-reset-btn')).map(({ props }) => {
     settingCalls.length = 0;
     props.onClick();
     return settingCalls.map(([name]) => name);
   });
-  assert.equal(resets.filter((calls) => calls.includes('resetAllSettings')).length, 1);
-  assert.deepEqual(resets.at(-1), ['resetAllSettings']);
+  assert.ok(resets.length >= 2);
+  assert.deepEqual(resets.filter((calls) => calls.length > 0), [['resetAllSettings']]);
   assert.ok(view.find(({ props }) => props.id === 'chat-dock-width'));
   const speed = groups.find(({ props }) => props['aria-label'] === '미리보기 재생 속도');
   assert.equal(speed.props.value, '1');
