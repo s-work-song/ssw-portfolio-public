@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { renderSitePage } from '../../../support/recordedRender.mjs';
+import { carouselDiagramFor, childElements, componentNamed, htmlIds, renderStatic, stubModule } from './architectureRender.mjs';
+import * as deploymentModule from '../../../../src/features/architecture/data/deployment.ts';
 import { agentExperiments } from '../../../../src/features/experiments/data/agentExperiments.ts';
 import { portfolioDiagramLayouts } from '../../../../src/features/architecture/data/portfolioDiagram.ts';
 import {
@@ -19,19 +22,28 @@ const portfolio = deploymentDiagrams.find(({ id }) => id === 'portfolio');
 const commerce = deploymentDiagrams.find(({ id }) => id === 'e-commerce');
 const edges = (source) => [...source.matchAll(/\b(\w+) -->[^\n]*?\b(\w+)\s*$/gmu)]
   .map(([, from, to]) => [from, to]);
+const renderOverview = () => renderStatic('features/architecture/ui/DeploymentOverview.tsx', {
+  stubs: { 'features/architecture/ui/DeploymentDiagramCarousel': stubModule('DeploymentDiagramCarousel') },
+});
+const renderMemory = () => renderStatic('features/architecture/ui/DeploymentMemoryHistory.tsx');
 
 test('프로젝트 카드와 상세 슬라이드는 같은 순서·이름을 쓴다', () => {
   assert.deepEqual(deploymentDiagrams.map(({ id }) => id), deploymentProjects.map(({ id }) => id));
   assert.deepEqual(deploymentDiagrams.map(({ title }) => title), deploymentProjects.map(({ label }) => label));
 });
 
-test('배포 구성은 전체 연결 그림 없이 네 프로젝트 단위로만 제공한다', async () => {
-  const data = await readFile(new URL('../../../../src/features/architecture/data/deployment.ts', import.meta.url), 'utf8');
-  const component = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentOverview.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(data, /deploymentOverview(?:Diagram|Source|CompactSource)|전체 프로젝트 연결 구조/u);
-  assert.doesNotMatch(component, /deploymentOverviewDiagram|<MermaidDiagram|전체 구조도/u);
-  assert.match(component, /deploymentProjects.map/u);
-  assert.match(component, /<DeploymentDiagramCarousel diagrams=\{deploymentDiagrams\} \/>/u);
+test('배포 구성은 전체 연결 그림 없이 네 프로젝트 단위로만 제공한다', () => {
+  assert.deepEqual(Object.keys(deploymentModule).filter((name) => /^deploymentOverview/u.test(name)), []);
+  const view = renderOverview();
+  // 프로젝트 카드는 데이터 순서대로 하나씩, 그 뒤에 프로젝트별 상세 캐러셀 하나만 둔다.
+  const cards = view.filter(({ type }) => type === 'article');
+  assert.deepEqual(cards.map((card) => childElements(card).find(({ type }) => type === 'h4').props.children),
+    deploymentProjects.map(({ label }) => label));
+  const carousels = view.filter(componentNamed('DeploymentDiagramCarousel'));
+  assert.equal(carousels.length, 1);
+  assert.deepEqual(carousels[0].props.diagrams, deploymentDiagrams);
+  assert.ok(view.elements.indexOf(cards.at(-1)) < view.elements.indexOf(carousels[0]));
+  assert.equal(view.filter(componentNamed('MermaidDiagram')).length, 0);
 });
 
 test('프로젝트 구성은 세로 흐름이며 이커머스는 분리된 시안용 연결을 사용하지 않는다', () => {
@@ -60,7 +72,7 @@ test('포트폴리오의 외부 실험 링크는 갤러리의 실제 공개 작�
   }
 });
 
-test('포트폴리오 API 기둥은 직선이고 두 외부 데모는 데스크톱·모바일 모두 같은 오른쪽으로 분기한다', async () => {
+test('포트폴리오 API 기둥은 직선이고 두 외부 데모는 데스크톱·모바일 모두 같은 오른쪽으로 분기한다', () => {
   for (const layout of Object.values(portfolioDiagramLayouts)) {
     const byId = new Map(layout.nodes.map(node => [node.id, node]));
     const center = id => byId.get(id).x + byId.get(id).width / 2;
@@ -84,8 +96,25 @@ test('포트폴리오 API 기둥은 직선이고 두 외부 데모는 데스크�
       }
     }
   }
-  const component = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentDiagramCarousel.tsx', import.meta.url), 'utf8');
-  assert.match(component, /diagram\.id === 'portfolio'[\s\S]*?<PortfolioDeploymentDiagram/u);
+});
+
+test('캐러셀은 프로젝트마다 맞는 그림을 그리고, 전용 그림이 없는 프로젝트만 Mermaid로 그린다', () => {
+  const expected = { portfolio: 'PortfolioDeploymentDiagram', 'e-commerce': 'ECommerceDeploymentDiagram',
+    'shared-infrastructure': 'SharedInfrastructureDeploymentDiagram' };
+  for (const diagram of deploymentDiagrams) {
+    const { name, props } = carouselDiagramFor(diagram);
+    assert.equal(name, expected[diagram.id] ?? 'MermaidDiagram', diagram.id);
+    assert.equal(props.title, diagram.title);
+    assert.equal(props.description, diagram.description);
+    assert.equal(typeof props.onSettled, 'function');
+    if (name === 'MermaidDiagram') {
+      assert.equal(props.diagram, diagram.source);
+      assert.equal(props.compactDiagram, diagram.compactSource);
+      // 꺾임 펴기는 챗봇 구조 실험 흐름도만 켠다.
+      assert.equal(props.straightenEdges, undefined);
+    }
+  }
+  assert.ok(deploymentDiagrams.some(({ id }) => !expected[id]), '전용 그림이 없는 프로젝트도 하나 이상 있다');
 });
 
 
@@ -127,67 +156,111 @@ test('메모리 비교의 합계·배율은 서비스별 값에서 계산한 값
 });
 
 
-test('메모리 비교 라벨은 단계·언어·실행 환경으로 나눠 표시한다', async () => {
-  const memory = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentMemoryHistory.tsx', import.meta.url), 'utf8');
-  assert.match(memory, /const \[phase, \.\.\.details\] = row.label.split\(' · '\)/u);
-  assert.match(memory, /<span>\{details.join\(' · '\)\}<\/span>/u);
-  assert.doesNotMatch(memory, /chartEnvironment|<br\s*\/?\s*>/u);
+test('메모리 비교 라벨은 단계와 나머지(언어·실행 환경)를 나눠 표시한다', () => {
+  const view = renderMemory();
+  const labels = view.find(({ type, props }) => type === 'div' && props.className === 'chartLabels');
+  const rows = childElements(labels);
+  const comparison = deploymentMemoryComparison;
+  assert.deepEqual(rows.map((row) => childElements(row).map(({ type, props }) => [type, props.children])),
+    [comparison.before, comparison.after].map(({ label }) => {
+      const [phase, ...details] = label.split(' · ');
+      return [['strong', phase], ['span', details.join(' · ')]];
+    }));
+  assert.equal(view.filter(({ type }) => type === 'br').length, 0);
 });
 
+test('메모리 기록은 정적 요약과 전후 비교 표 하나로 표시하고 이관 탭에 한 번만 둔다', async () => {
+  const migration = renderStatic('features/architecture/ui/InfrastructureMigration.tsx', {
+    stubs: { 'features/architecture/ui/DeploymentMemoryHistory': stubModule('DeploymentMemoryHistory') },
+  });
+  assert.equal(migration.filter(componentNamed('DeploymentMemoryHistory')).length, 1);
+  const reasons = migration.find(({ type, props }) => type === 'ul' && props.className === 'reasons');
+  assert.deepEqual(childElements(reasons).map(({ key }) => key), infrastructureMigrationReasons.map(({ id }) => id));
 
-test('메모리 기록은 정적 요약과 전후 비교 표 하나로 표시하고 삭제 요청을 유지한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/architecture/ui/InfrastructureMigration.tsx', import.meta.url), 'utf8');
-  assert.equal(component.split('<DeploymentMemoryHistory />').length - 1, 1);
-  const memory = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentMemoryHistory.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(memory, /['"]use client['"]|fetch\(|useState/u);
-  assert.equal(memory.split('<table ').length - 1, 1);
-  assert.doesNotMatch(memory, /서버 전체 메모리 이력|host-memory-title|deploymentHostMemoryHistory|baseline|이전 A|이전 B|\bbeforeA\b|\bbeforeB\b/u);
-  assert.match(memory, /data-memory-service=\{service.id\}/u);
-  assert.match(memory, /scope="row"/u);
-  assert.match(component, /infrastructureMigrationReasons.map/u);
-  const data = await readFile(new URL('../../../../src/features/architecture/data/deployment.ts', import.meta.url), 'utf8');
+  // renderStatic은 훅·fetch를 쓰면 실패한다: 메모리 기록은 클라이언트 상태 없는 정적 HTML이다.
+  const view = renderMemory();
+  assert.deepEqual([view.fetches.length, view.injected.length], [0, 0]);
+  assert.equal(view.filter(({ type }) => type === 'table').length, 1);
+  const rows = view.filter(({ type, props }) => type === 'tr' && props['data-memory-service']);
+  assert.deepEqual(rows.map(({ props }) => props['data-memory-service']), deploymentMemoryServices.map(({ id }) => id));
+  for (const row of [...rows, ...view.filter(({ type, props }) => type === 'tr' && props['data-memory-total'])]) {
+    const [head, ...cells] = childElements(row);
+    assert.equal(head.type, 'th');
+    assert.equal(head.props.scope, 'row');
+    // 좁은 화면 CSS가 attr(data-label)로 열 이름을 보여 주므로 값 칸마다 열 이름이 붙는다.
+    assert.equal(cells.length, 2);
+    for (const cell of cells) assert.ok(cell.props['data-label']);
+  }
+  assert.equal(htmlIds(view.html).has('host-memory-title'), false);
+  for (const removed of ['deploymentHostMemoryHistory', 'baselineA', 'baselineB']) assert.equal(removed in deploymentModule, false, removed);
+
   const css = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentMemoryHistory.module.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(data + css, /deploymentHostMemoryHistory|hostTable|baselineA|baselineB/u);
+  assert.doesNotMatch(css, /hostTable/u);
   assert.match(css, /content: attr\(data-label\)/u);
   assert.doesNotMatch(css, /overflow-x: (?:auto|scroll)|min-width: \d{3,}px/u);
 });
 
 test('메모리 요약은 눈금과 상단 여유가 있는 세로 막대에서 같은 0 기준·실제 수치 비율을 사용한다', async () => {
-  const memory = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentMemoryHistory.tsx', import.meta.url), 'utf8');
+  const view = renderMemory();
+  const plot = view.find(({ props }) => props['data-memory-chart'] === 'columns');
+  const axisMax = plot.props['data-memory-axis-max'];
+  const values = [deploymentMemoryComparison.before.memoryMiB, deploymentMemoryComparison.after.memoryMiB];
+  const step = 1000;
+  // 축 최댓값은 가장 큰 값보다 크거나 같은 다음 눈금이고, 눈금은 0부터 같은 간격이다.
+  assert.equal(axisMax % step, 0);
+  assert.ok(axisMax >= Math.max(...values) && axisMax - Math.max(...values) < step);
+  const ticks = view.filter(({ props }) => props['data-memory-tick'] !== undefined);
+  assert.deepEqual(ticks.map(({ props }) => props['data-memory-tick']),
+    Array.from({ length: axisMax / step + 1 }, (_, index) => index * step));
+  for (const { props } of ticks) assert.equal(props.style.bottom, `${(props['data-memory-tick'] / axisMax) * 100}%`);
+
+  const bars = view.filter(({ props }) => props['data-memory-bar']);
+  assert.deepEqual(bars.map(({ props }) => [props['data-memory-bar'], props['data-memory-mib']]), [['before', values[0]], ['after', values[1]]]);
+  for (const [index, bar] of bars.entries()) {
+    const row = index ? deploymentMemoryComparison.after : deploymentMemoryComparison.before;
+    assert.equal(bar.props.role, 'group');
+    assert.ok(bar.props['aria-label'].includes(row.label) && bar.props['aria-label'].includes(row.value));
+    const [fill] = childElements(bar);
+    // 막대 높이는 같은 0 기준에서 실제 수치에 비례하고, 폭으로 그리지 않는다.
+    assert.equal(fill.props.style.height, `${(row.memoryMiB / axisMax) * 100}%`);
+    assert.equal(fill.props.style.width, undefined);
+    assert.equal(fill.props['aria-hidden'], 'true');
+  }
+
+  const figure = view.find(({ type }) => type === 'figure');
+  const ids = htmlIds(view.html);
+  assert.ok(ids.has(figure.props['aria-labelledby']) && ids.has(figure.props['aria-describedby']));
+  assert.equal(view.find(({ props }) => props.className === 'flowArrow').props['aria-hidden'], 'true');
+
   const css = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentMemoryHistory.module.css', import.meta.url), 'utf8');
-  assert.match(memory, /className=\{styles.flowArrow\} aria-hidden="true"/u);
-  assert.match(memory, /Math.max\(\.\.\.chartRows.map\(row => row.memoryMiB\)\)/u);
-  assert.match(memory, /Math.ceil\(maximumMiB \/ tickStepMiB\) \* tickStepMiB/u);
-  assert.match(memory, /const tickStepMiB = 1000/u);
-  assert.match(memory, /data-memory-chart="columns" data-memory-axis-max=\{axisMaximumMiB\}/u);
-  assert.match(memory, /data-memory-tick=\{tick\}/u);
-  assert.match(memory, /height: `\$\{\(row.memoryMiB \/ axisMaximumMiB\) \* 100\}%`/u);
-  assert.match(memory, /data-memory-bar=\{row.id\} data-memory-mib=\{row.memoryMiB\}/u);
-  assert.match(memory, /aria-labelledby="memory-chart-title" aria-describedby="migration-memory-scope"/u);
-  assert.match(memory, /role="group" aria-label=\{`\$\{row.label\}: \$\{row.value\}`\}/u);
-  assert.doesNotMatch(memory + css, /barTrack|chartAxis\s*\{|width: `\$\{\(row.memoryMiB/u);
+  assert.doesNotMatch(css, /barTrack|chartAxis\s*\{/u);
   const markStyle = css.match(/\.barFill\s*\{([^}]+)\}/u)?.[1];
   assert.ok(markStyle);
   assert.doesNotMatch(markStyle, /min-height|scale|gradient|border:/u);
 });
 
-test('메모리 기록 화면은 자료 날짜·정리 문구를 렌더링하지 않는다', async () => {
-  const memory = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentMemoryHistory.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(memory, /deploymentMemorySource|preparedOn|comparison.conditions|자료:|정리본|20\d{2}년/u);
+test('메모리 기록 화면은 자료 날짜·정리 문구를 렌더링하지 않는다', () => {
+  const { html } = renderMemory();
+  for (const value of Object.values(deploymentMemorySource)) assert.equal(html.includes(value), false, value);
+  assert.doesNotMatch(html, /\d{4}-\d{2}-\d{2}|20\d{2}년/u);
 });
 
 test('구성 상세는 독립 탭으로 옮기고 소개에는 짧은 안내를 한 번만 남긴다', async () => {
-  const component = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentOverview.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(component, /['"]use client['"]|useEffect|useState/u);
-  assert.match(component, /id="deployment-overview"/u);
-  assert.match(component, /<DeploymentDiagramCarousel diagrams=\{deploymentDiagrams\} \/>/u);
-  const page = await readFile(new URL('../../../../src/app/about-me/page.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(page, /DeploymentOverview|DevelopmentEnvironmentOverview/u);
-  assert.equal(page.split('<ArchitecturePreview />').length - 1, 1);
-  const order = ['id="featured-projects"', '<ArchitecturePreview />', '<AiWorkflowPreview />'].map((anchor) => page.indexOf(anchor));
-  assert.ok(order.every((position, index) => position >= 0 && (!index || position > order[index - 1])));
-  const architecture = await readFile(new URL('../../../../src/app/about-me/architecture/page.tsx', import.meta.url), 'utf8');
-  for (const tag of ['<DeploymentOverview />', '<DevelopmentEnvironmentOverview />']) assert.equal(architecture.split(tag).length - 1, 1);
+  // 배포 구성 본문은 정적 HTML이다(훅·fetch를 쓰면 renderStatic이 실패한다).
+  const overview = renderOverview();
+  assert.equal(overview.find(({ type }) => type === 'section').props.id, 'deployment-overview');
+  assert.deepEqual([overview.fetches.length, overview.injected.length], [0, 0]);
+
+  const page = await renderSitePage('app/about-me/page.tsx', { pathname: '/about-me' });
+  for (const name of ['DeploymentOverview', 'DevelopmentEnvironmentOverview']) assert.equal(page.filter(componentNamed(name)).length, 0, name);
+  const previews = page.filter(componentNamed('ArchitecturePreview'));
+  assert.equal(previews.length, 1);
+  const order = [page.find(({ props }) => props.id === 'featured-projects'), previews[0], page.find(componentNamed('AiWorkflowPreview'))]
+    .map((element) => page.elements.indexOf(element));
+  assert.ok(order.every((position, index) => position >= 0 && (!index || position > order[index - 1])), String(order));
+
+  const architecture = await renderSitePage('app/about-me/architecture/page.tsx');
+  for (const name of ['DeploymentOverview', 'DevelopmentEnvironmentOverview']) assert.equal(architecture.filter(componentNamed(name)).length, 1, name);
 });
 
 test('공개 데이터에 내부 주소·키·파일 경로나 미검증 현재 온라인 주장을 싣지 않는다', () => {

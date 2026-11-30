@@ -1,12 +1,21 @@
+import { act, browserDocument, browserWindow, mountClient, waitInAct } from '../../../support/clientRender.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import test from 'node:test';
+import { loadSiteModule, renderRecorded, renderSitePage } from '../../../support/recordedRender.mjs';
+import { childElements, componentNamed, renderStatic, stubModule } from '../data/architectureRender.mjs';
+import { infrastructureMigrationReasons, infrastructureTransition } from '../../../../src/features/architecture/data/deployment.ts';
+import { ABOUT_SECTIONS } from '../../../../src/features/chat/navigation.ts';
 import { aboutTabPathFromPath } from '../../../../src/features/chat/navigation.ts';
 import { architectureTabFromHash, architectureTabHash } from '../../../../src/features/architecture/navigation/architectureTabNavigation.ts';
 import { readPortfolioViewState, resolvePortfolioViewTarget, runPortfolioViewAction } from '../../../../src/features/webmcp/portfolioView.ts';
 import { ACTION_LABELS, ACTION_ROUTES } from '../../../../src/features/chat/constants.ts';
 import { parseTurnEvent } from '../../../../src/features/chat/transport/sse.ts';
 import { portfolioViewControlInput } from '../../../../src/features/portfolio-tools/view.ts';
+
+const React = createRequire(import.meta.url)('react');
+const ARCHITECTURE_PATH = ABOUT_SECTIONS.find(({ page }) => page === 'architecture').path;
 
 /** 서버 SSE가 이 이동을 브라우저 도구 호출로 넘길 때 그대로 통과하는지 확인한다. */
 const toolRequestArguments = args => parseTurnEvent({ event: 'tool_request', data: JSON.stringify({ turnId: 'architecture-test',
@@ -64,31 +73,96 @@ test('개발·배포 화면 조회는 낡은 해시 대신 실제 마운트된 �
 });
 
 test('개발·배포 환경 페이지는 정적 본문을 좌우 탭의 슬롯으로 제공한다', async () => {
-  const page = await readFile(new URL('../../../../src/app/about-me/architecture/page.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(page, /['"]use client['"]|fetch\(|searchParams/u);
-  assert.doesNotMatch(page, /quickNav|href="#|↓/u);
-  for (const tag of ['<DeploymentOverview />', '<DevelopmentEnvironmentOverview />', '<InfrastructureMigration />']) assert.equal(page.split(tag).length - 1, 1);
-  assert.match(page, /<ArchitectureTabs[\s\S]*development=\{<DevelopmentEnvironmentOverview \/>\}[\s\S]*deployment=\{<DeploymentOverview \/>\}/u);
-  assert.ok(page.indexOf('<DevelopmentEnvironmentOverview />') < page.indexOf('<DeploymentOverview />'));
-  assert.match(page, /migration=\{<InfrastructureMigration \/>\}/u);
-  assert.ok(page.indexOf('<DeploymentOverview />') < page.indexOf('<InfrastructureMigration />'));
+  const page = await renderSitePage('app/about-me/architecture/page.tsx');
+  const tabs = page.filter(componentNamed('ArchitectureTabs'));
+  assert.equal(tabs.length, 1);
+  // 탭 슬롯마다 서버 렌더 본문 하나를 넘긴다.
+  const slots = { development: 'DevelopmentEnvironmentOverview', deployment: 'DeploymentOverview', migration: 'InfrastructureMigration' };
+  for (const [slot, name] of Object.entries(slots)) {
+    assert.equal(tabs[0].props[slot].type.name, name, slot);
+    assert.equal(page.filter(componentNamed(name)).length, 1, name);
+  }
+  // 페이지 안 빠른 이동 링크(#앵커)는 두지 않는다.
+  assert.doesNotMatch(page.html, /href="#/u);
 });
 
-test('세 환경 탭은 접근성·키보드 처리를 제공하고 비활성 본문을 마운트하지 않는다', async () => {
-  const tabs = await readFile(new URL('../../../../src/features/architecture/ui/ArchitectureTabs.tsx', import.meta.url), 'utf8');
-  assert.match(tabs, /@radix-ui\/react-tabs/u);
-  assert.match(tabs, /useSyncExternalStore\(subscribeToLocation, currentHash, serverHash\)/u);
-  assert.match(tabs, /activeHash === architectureTabHash\(activeTab\)/u);
-  assert.match(tabs, /document.getElementById\(activeHash.slice\(1\)\)/u);
-  assert.equal((tabs.match(/<Tabs.Trigger /gu) ?? []).length, 3);
-  assert.equal((tabs.match(/<Tabs.Content /gu) ?? []).length, 3);
-  assert.match(tabs, /<Tabs.Trigger value="migration"/u);
-  assert.doesNotMatch(tabs, /forceMount|fetch\(/u);
-  assert.match(tabs, /history.pushState/u);
-  assert.match(tabs, /addEventListener\('popstate'/u);
+test('세 환경 탭은 접근성·키보드 처리를 제공하고 비활성 본문을 강제로 마운트하지 않는다', async () => {
+  const Tabs = loadSiteModule('features/architecture/ui/ArchitectureTabs.tsx').default;
+  const slots = { development: 'D', deployment: 'P', migration: 'M' };
+  const view = renderRecorded(Tabs, slots);
+  const root = view.find(componentNamed('TabsRoot'));
+  // 서버 렌더는 해시를 모르므로 기본 탭(개발 환경)으로 그린다.
+  assert.equal(root.props.value, 'development');
+  assert.equal(root.props.activationMode, 'automatic');
+  assert.ok(view.find(componentNamed('TabsList')).props['aria-label']);
+  const order = ['development', 'deployment', 'migration'];
+  assert.deepEqual(view.filter(componentNamed('TabsTrigger')).map(({ props }) => props.value), order);
+  const contents = view.filter(componentNamed('TabsContent'));
+  assert.deepEqual(contents.map(({ props }) => [props.value, props.children]), order.map((value) => [value, slots[value]]));
+  for (const { props } of contents) assert.equal(props.forceMount, undefined);
   const css = await readFile(new URL('../../../../src/features/architecture/ui/ArchitectureTabs.module.css', import.meta.url), 'utf8');
   assert.match(css, /:focus-visible/u);
 });
+
+test('탭은 주소 해시를 따르고, 고르면 해시를 남기며, 상세 앵커는 탭이 열린 뒤 그 위치로 옮긴다', async (t) => {
+  const roots = [];
+  const parts = {
+    Root: (props) => { roots.push(props); return React.createElement('div', null, props.children); },
+    List: ({ children }) => children,
+    Trigger: () => null,
+    Content: ({ children }) => children,
+  };
+  const Tabs = loadSiteModule('features/architecture/ui/ArchitectureTabs.tsx', { stubs: { '@radix-ui/react-tabs': parts } }).default;
+  const { location, history } = browserWindow;
+  const { getElementById } = browserDocument;
+  const pushed = [];
+  const scrolled = [];
+  const hashchanges = [];
+  const onHashChange = () => hashchanges.push(browserWindow.location.hash);
+  t.after(() => {
+    Object.assign(browserWindow, { location, history });
+    browserDocument.getElementById = getElementById;
+    browserWindow.removeEventListener('hashchange', onHashChange);
+  });
+  browserWindow.location = { ...location, hash: '#migration-memory-history' };
+  browserWindow.history = { ...history, pushState: (state, title, url) => { pushed.push(url); browserWindow.location.hash = url; } };
+  browserDocument.getElementById = (id) => ({ scrollIntoView: (options) => scrolled.push([id, options]) });
+  browserWindow.addEventListener('hashchange', onHashChange);
+
+  const { unmount } = await mountClient(React.createElement(Tabs, { development: 'D', deployment: 'P', migration: 'M' }));
+  const current = () => roots.at(-1);
+  // 메모리 상세 링크로 들어오면 이관 탭을 열고, 두 프레임 뒤 그 앵커로 스크롤한다.
+  assert.equal(current().value, 'migration');
+  await waitInAct(60);
+  assert.deepEqual(scrolled, [['migration-memory-history', { block: 'start' }]]);
+
+  // 같은 탭이나 모르는 값은 무시하고, 다른 탭은 그 탭 해시를 남긴 뒤 hashchange로 알린다.
+  await act(() => { current().onValueChange('migration'); current().onValueChange('elsewhere'); });
+  assert.deepEqual(pushed, []);
+  await act(() => current().onValueChange('deployment'));
+  assert.deepEqual(pushed, [architectureTabHash('deployment')]);
+  assert.deepEqual(hashchanges, [architectureTabHash('deployment')]);
+  assert.equal(current().value, 'deployment');
+  // 탭 기본 해시로 바뀐 것은 스크롤하지 않는다.
+  await waitInAct(60);
+  assert.equal(scrolled.length, 1);
+
+  // 뒤로 가기(popstate)로 해시가 바뀌어도 탭을 다시 고른다.
+  await act(() => {
+    browserWindow.location.hash = architectureTabHash('development');
+    browserWindow.dispatchEvent(new Event('popstate'));
+  });
+  assert.equal(current().value, 'development');
+  await unmount();
+  // 마운트가 풀리면 해시 구독도 풀린다.
+  const renders = roots.length;
+  await act(() => {
+    browserWindow.location.hash = architectureTabHash('migration');
+    browserWindow.dispatchEvent(new Event('popstate'));
+  });
+  assert.equal(roots.length, renders);
+});
+
 
 test('기존 개발·배포·메모리 상세 링크는 알맞은 탭을 선택한다', () => {
   for (const hash of ['', '#development-environment', '#development-topology-title']) assert.equal(architectureTabFromHash(hash), 'development');
@@ -102,37 +176,61 @@ test('기존 개발·배포·메모리 상세 링크는 알맞은 탭을 선택�
   assert.equal(architectureTabFromHash('#infrastructure-migrationExtra'), 'development');
 });
 
-test('이관 배경·전환 단계·메모리 비교는 새 탭에 한 번만 표시하고 배포 구성에는 남기지 않는다', async () => {
-  const migration = await readFile(new URL('../../../../src/features/architecture/ui/InfrastructureMigration.tsx', import.meta.url), 'utf8');
-  const deployment = await readFile(new URL('../../../../src/features/architecture/ui/DeploymentOverview.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(migration, /['"]use client['"]|fetch\(|MermaidDiagram|DeploymentDiagramCarousel/u);
-  assert.match(migration, /id="infrastructure-migration"/u);
-  assert.match(migration, /aria-labelledby="infrastructure-migration-title"/u);
-  for (const text of ['infrastructureMigrationReasons.map', 'infrastructureTransition.map', '<DeploymentMemoryHistory />']) {
-    assert.equal(migration.split(text).length - 1, 1);
-    assert.equal(deployment.includes(text), false);
+test('이관 배경·전환 단계·메모리 비교는 새 탭에 한 번만 표시하고 배포 구성에는 남기지 않는다', () => {
+  const migration = renderStatic('features/architecture/ui/InfrastructureMigration.tsx', {
+    stubs: { 'features/architecture/ui/DeploymentMemoryHistory': stubModule('DeploymentMemoryHistory') },
+  });
+  assert.deepEqual([migration.fetches.length, migration.injected.length], [0, 0]);
+  const section = migration.find(({ type }) => type === 'section');
+  assert.equal(section.props.id, 'infrastructure-migration');
+  assert.equal(migration.find(({ type }) => type === 'h3').props.id, section.props['aria-labelledby']);
+  const reasons = migration.find(({ type }) => type === 'ul');
+  const steps = migration.find(({ type }) => type === 'ol');
+  assert.deepEqual(childElements(reasons).map(({ key }) => key), infrastructureMigrationReasons.map(({ id }) => id));
+  assert.deepEqual(childElements(steps).map(({ key }) => key), infrastructureTransition.map(({ id }) => id));
+  assert.equal(migration.filter(componentNamed('DeploymentMemoryHistory')).length, 1);
+  for (const name of ['MermaidDiagram', 'DeploymentDiagramCarousel']) assert.equal(migration.filter(componentNamed(name)).length, 0, name);
+
+  const deployment = renderStatic('features/architecture/ui/DeploymentOverview.tsx', {
+    stubs: { 'features/architecture/ui/DeploymentDiagramCarousel': stubModule('DeploymentDiagramCarousel') },
+  });
+  assert.equal(deployment.filter(componentNamed('DeploymentMemoryHistory')).length, 0);
+  for (const { title } of [...infrastructureMigrationReasons, ...infrastructureTransition]) {
+    assert.equal(deployment.html.includes(title), false, title);
   }
 });
 
-test('소개에는 렌더링 엔진 없이 짧은 진입 카드만 남기고 상세 탭으로 연결한다', async () => {
-  const overview = await readFile(new URL('../../../../src/app/about-me/page.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(overview, /DeploymentOverview|DevelopmentEnvironmentOverview/u);
-  assert.equal(overview.split('<ArchitecturePreview />').length - 1, 1);
-  const preview = await readFile(new URL('../../../../src/features/architecture/ui/ArchitecturePreview.tsx', import.meta.url), 'utf8');
-  assert.match(preview, /href="\/about-me\/architecture\/"/u);
-  assert.doesNotMatch(preview, /Mermaid|deploymentDiagrams|deploymentMemoryComparison/u);
+test('소개에는 렌더링 엔진 없이 짧은 진입 카드만 남기고 상세 탭으로 연결한다', () => {
+  const preview = renderStatic('features/architecture/ui/ArchitecturePreview.tsx');
+  const links = preview.filter(({ props }) => props.href !== undefined);
+  assert.equal(links.length, 1);
+  assert.equal(aboutTabPathFromPath(links[0].props.href), ARCHITECTURE_PATH);
+  for (const name of ['MermaidDiagram', 'DeploymentDiagramCarousel', 'DeploymentMemoryHistory']) {
+    assert.equal(preview.filter(componentNamed(name)).length, 0, name);
+  }
+  assert.equal(preview.filter(({ type }) => type === 'svg' || type === 'table').length, 0);
 });
 
 test('개발·배포 환경은 소개 탭 목록 밖에서 설정 옆 버튼으로 제공한다', async () => {
-  const layout = await readFile(new URL('../../../../src/app/about-me/layout.tsx', import.meta.url), 'utf8');
-  // 탭 막대는 이름을 건 탭만 그린다. 개발·배포 환경은 이름 표에 없고, 경로만 같은 About 표에서 가져온다.
-  const tabs = layout.match(/const ABOUT_TAB_LABELS[^=]*= \{([\s\S]*?)\n\};/u)?.[1];
-  assert.ok(tabs);
-  assert.doesNotMatch(tabs, /architecture/u);
-  assert.match(layout, /const ARCHITECTURE_PATH = ABOUT_SECTIONS\.find\(\(\{ page \}\) => page === 'architecture'\)/u);
-  assert.match(layout, /className="about-header-actions"[\s\S]*href=\{ARCHITECTURE_PATH\}[\s\S]*href="\/settings"/u);
-  assert.match(layout, /aria-current=\{architectureActive \? 'page' : undefined\}/u);
-  assert.match(layout, /data-about-tab-path=\{ARCHITECTURE_PATH\}/u);
+  const headerLinks = async (pathname) => {
+    const layout = await renderSitePage('app/about-me/layout.tsx', { pathname, props: { children: null } });
+    const hrefs = (element) => childElements(element).filter(({ props }) => props.href !== undefined);
+    return {
+      tabs: hrefs(layout.find(({ type }) => type === 'nav')),
+      actions: hrefs(layout.find(({ props }) => props.className === 'about-header-actions')),
+    };
+  };
+  // 탭 막대에는 개발·배포 환경을 걸지 않고, 머리 동작 영역에서 설정 링크 앞에 둔다.
+  const active = await headerLinks('/about-me/architecture/');
+  assert.ok(active.tabs.length > 0);
+  assert.equal(active.tabs.some(({ props }) => props.href === ARCHITECTURE_PATH), false);
+  assert.deepEqual(active.actions.map(({ props }) => props.href), [ARCHITECTURE_PATH, '/settings']);
+  const [architecture] = active.actions;
+  assert.equal(architecture.props['data-about-tab-path'], ARCHITECTURE_PATH);
+  assert.equal(architecture.props['aria-current'], 'page');
+  const elsewhere = await headerLinks('/about-me/resume');
+  assert.equal(elsewhere.actions[0].props['aria-current'], undefined);
+
   assert.equal(aboutTabPathFromPath('/about-me/architecture/'), '/about-me/architecture');
   assert.equal(aboutTabPathFromPath('/about-me/architecture-extra'), null);
   assert.equal(aboutTabPathFromPath('/about-me/architecture/details/'), '/about-me/architecture');

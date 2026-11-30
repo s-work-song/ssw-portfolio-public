@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { renderSitePage } from '../../../support/recordedRender.mjs';
+import { childElements, componentNamed, htmlIds, renderStatic } from './architectureRender.mjs';
 import { developmentAccessDescription, developmentAccessRoutes, developmentAccessTargets, groupDevelopmentAccessChannels, groupDevelopmentAccessRoutes } from '../../../../src/features/architecture/data/developmentAccess.ts';
 import { developmentMachines } from '../../../../src/features/architecture/data/developmentTopology.ts';
 
@@ -64,27 +66,43 @@ test('공개 접속 도식은 주소·키나 확인하지 않은 접속 수단�
   assert.doesNotMatch(content, /공인 IP|Tailscale SSH|무료|무인증/u);
 });
 
-test('접속 그림은 기기와 접속 수단을 각각 공유하는 정적 HTML로 보여 준다', async () => {
-  const component = await readFile(new URL('../../../../src/features/architecture/ui/DevelopmentAccessOverview.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(component, /['"]use client['"]|fetch\(|MermaidDiagram|dangerouslySetInnerHTML/u);
-  assert.match(component, /data-access-route=\{route.id\}/u);
-  assert.match(component, /data-access-client=\{id\}/u);
-  assert.match(component, /data-access-target=\{route.target\}/u);
-  assert.match(component, /data-access-group=\{group.id\}/u);
-  assert.match(component, /data-access-channel=\{channel.label\}/u);
-  assert.match(component, /group.clients.map/u);
-  assert.match(component, /groupDevelopmentAccessChannels\(group.routes\)/u);
-  assert.match(component, /channel.routes.map/u);
-  assert.doesNotMatch(component, /route.clients.map/u);
-  assert.match(component, /filter\(route => !route.historical\)/u);
-  assert.match(component, /filter\(route => route.historical\)/u);
-  assert.match(component, /aria-labelledby="development-access-title" aria-describedby="development-access-description"/u);
+test('접속 그림은 기기와 접속 수단을 각각 공유하는 정적 HTML로 보여 준다', () => {
+  const view = renderStatic('features/architecture/ui/DevelopmentAccessOverview.tsx');
+  assert.deepEqual([view.fetches.length, view.injected.length], [0, 0]);
+  assert.equal(view.filter(componentNamed('MermaidDiagram')).length, 0);
+  const current = developmentAccessRoutes.filter(route => !route.historical);
+  const past = developmentAccessRoutes.filter(route => route.historical);
+  const groups = [...groupDevelopmentAccessRoutes(current), ...groupDevelopmentAccessRoutes(past)];
+  const channels = groups.flatMap(group => groupDevelopmentAccessChannels(group.routes));
+  const valuesOf = (name) => view.filter(({ props }) => props[name] !== undefined).map(({ props }) => props[name]);
+  assert.deepEqual(valuesOf('data-access-group'), groups.map(group => group.id));
+  // 기기는 경로마다가 아니라 묶음마다 한 번만 그린다.
+  assert.deepEqual(valuesOf('data-access-client'), groups.flatMap(group => group.clients));
+  assert.ok(current.flatMap(route => route.clients).length > groupDevelopmentAccessRoutes(current).flatMap(group => group.clients).length);
+  // 접속 수단은 칩마다 한 번, 대상 경로는 그 칩 아래로 갈라진다.
+  assert.deepEqual(valuesOf('data-access-channel'), channels.map(channel => channel.label));
+  const routes = channels.flatMap(channel => channel.routes);
+  assert.deepEqual(valuesOf('data-access-route'), routes.map(route => route.id));
+  assert.deepEqual(valuesOf('data-access-target'), routes.map(route => route.target));
+  assert.deepEqual(valuesOf('data-access-history'), routes.map(route => (route.historical ? 'historical' : 'current')));
+
+  // 과거 환경은 별도 구역 안의 목록으로만 그린다.
+  const lists = view.filter(componentNamed('AccessRoutes'));
+  assert.deepEqual(lists.map(({ props }) => props.routes), [current, past]);
+  const history = view.find(({ type }) => type === 'section');
+  assert.equal(childElements(history).find(componentNamed('AccessRoutes'))?.props.routes, lists[1].props.routes);
+
+  const figure = view.find(({ type }) => type === 'figure');
+  const ids = htmlIds(view.html);
+  assert.ok(ids.has(figure.props['aria-labelledby']));
+  const description = view.find(({ props }) => props.id === figure.props['aria-describedby']);
+  assert.equal(description.props.children, developmentAccessDescription);
 });
 
 test('개발 환경은 기기 정체성을 공유하는 통합 연결 그림 하나만 표시한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/architecture/ui/DevelopmentEnvironmentOverview.tsx', import.meta.url), 'utf8');
-  assert.equal(component.split('<DevelopmentEnvironmentDiagram />').length - 1, 1);
-  assert.doesNotMatch(component, /DevelopmentAccessOverview|DevelopmentTopology/u);
+  const view = await renderSitePage('features/architecture/ui/DevelopmentEnvironmentOverview.tsx');
+  assert.equal(view.filter(componentNamed('DevelopmentEnvironmentDiagram')).length, 1);
+  for (const name of ['DevelopmentAccessOverview', 'DevelopmentTopology']) assert.equal(view.filter(componentNamed(name)).length, 0, name);
 });
 
 test('접속 그림은 가로 넘침을 만들지 않는다', async () => {

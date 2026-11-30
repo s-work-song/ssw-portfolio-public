@@ -2,24 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { loadTsxModule } from '../../../support/tsxModule.mjs';
 
-const require = createRequire(new URL('../../../../src/features/chat/ui/MessageItem.tsx', import.meta.url));
+const require = createRequire(import.meta.url);
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const ts = require('typescript');
-const source = readFileSync(new URL('../../../../src/features/chat/ui/MessageItem.tsx', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source, { compilerOptions: {
-  module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
-} }).outputText;
-const loaded = { exports: {} };
-new Function('require', 'module', 'exports', compiled)(name => {
-  if (name === './ChatWidget.module.css') return { __esModule: true,
-    default: new Proxy({}, { get: (_, key) => String(key) }) };
-  if (name === '../constants') return { CHAT_QUICK_START_OPTION_BY_ACTION_ID: new Map() };
-  if (name === '../streaming/StreamingText') return { StreamingText: ({ text }) => text };
-  // 표시 정책은 실제 view-model(../view-model/messageViewModel.ts)을 그대로 쓴다. Provider·transport는 올리지 않는다.
-  return require(name);
-}, loaded, loaded.exports);
+// 표시 정책은 실제 view-model(../view-model/messageViewModel.ts)을 그대로 쓴다. Provider·transport는 올리지 않는다.
+const { MessageItem } = loadTsxModule('features/chat/ui/MessageItem.tsx', { stubs: {
+  'features/chat/streaming/StreamingText': { StreamingText: ({ text }) => text },
+} });
 
 const baseProps = {
   activeQuickDestination: null, streamAnimation: 'none', includeComplement: false,
@@ -31,7 +22,7 @@ const chip = { callId: 'theme', tool: 'set_portfolio_theme', label: '다크', st
 const message = (extra = {}) => ({ id: 'answer', role: 'assistant', kind: 'message',
   content: '', generationState: 'streaming', ...extra });
 const render = (extra = {}, props = {}) => renderToStaticMarkup(React.createElement(
-  loaded.exports.MessageItem, { ...baseProps, ...props, message: message(extra) }));
+  MessageItem, { ...baseProps, ...props, message: message(extra) }));
 
 // Read the rendered parent/child structure, not TSX source ordering or visual classes alone.
 function elements(html) {

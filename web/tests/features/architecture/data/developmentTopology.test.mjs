@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { childElements, componentNamed, htmlIds, renderStatic } from './architectureRender.mjs';
 import { developmentConnections, developmentDrawingRoutes, developmentMachines, developmentNetworkDescription, developmentNetworkNotes, orthogonalPath, phoneRemoteGroup, tailnetMachines, topologySize } from '../../../../src/features/architecture/data/developmentTopology.ts';
 import { environmentDiagramNotes, environmentGrokGroup, environmentGroups, environmentLayouts, environmentNodes, environmentPhoneApps, environmentRelations, environmentServiceGroup, environmentTailnet } from '../../../../src/features/architecture/data/developmentEnvironmentDiagram.ts';
 
@@ -99,23 +100,47 @@ test('SVG 접근성 설명은 화면의 설명 항목과 같은 정보를 쓴다
 });
 
 test('그룹·접근성 설명과 모바일 연결 카드는 정적 렌더링으로 제공한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/architecture/ui/DevelopmentTopology.tsx', import.meta.url), 'utf8');
+  const view = renderStatic('features/architecture/ui/DevelopmentTopology.tsx');
+  assert.deepEqual([view.fetches.length, view.injected.length], [0, 0]);
+  assert.equal(view.filter(componentNamed('MermaidDiagram')).length, 0);
+  const ids = htmlIds(view.html);
+  assert.deepEqual(view.filter(({ props }) => props['data-group']).map(({ props }) => props['data-group']), ['work-pcs', 'connected-devices']);
+
+  // SVG는 자기 title·desc를 이름·설명으로 쓰고, desc는 화면 설명 목록과 같은 내용이다.
+  const svg = view.find(({ type }) => type === 'svg');
+  assert.equal(svg.props.role, 'img');
+  const [titleId, descId] = svg.props['aria-labelledby'].split(' ');
+  assert.equal(view.find(({ type }) => type === 'title').props.id, titleId);
+  const desc = view.find(({ type }) => type === 'desc');
+  assert.equal(desc.props.id, descId);
+  assert.equal(desc.props.children, developmentNetworkDescription);
+
+  // 선은 그리기용 경로(공통선 한 번 + 분기)로 그린다.
+  const paths = view.filter(({ type, props }) => type === 'path' && props['data-connection-id']);
+  assert.deepEqual(paths.map(({ props }) => [props['data-connection-id'], props.d]),
+    developmentDrawingRoutes.map(route => [route.id, orthogonalPath(route.route)]));
+  assert.equal(view.filter(({ type }) => type === 'circle').length, 1);
+  const phoneLabels = view.filter(({ type, props }) => type.name === 'PathLabel' && props.lines.includes(phoneRemoteGroup.label));
+  assert.equal(phoneLabels.length, 1);
+  assert.deepEqual({ x: phoneLabels[0].props.x, y: phoneLabels[0].props.y, width: phoneLabels[0].props.width },
+    { x: phoneRemoteGroup.labelPosition.x, y: phoneRemoteGroup.labelPosition.y, width: phoneRemoteGroup.labelPosition.width });
+
+  // 모바일 카드: 스마트폰 원격은 한 줄(기기 → 두 대상)로 묶고, 나머지 연결은 연결마다 한 줄이다.
+  assert.deepEqual(view.filter(componentNamed('ConnectionRow')).map(({ props }) => props.connection.id),
+    developmentConnections.filter(connection => !phoneRemoteGroup.connectionIds.includes(connection.id)).map(({ id }) => id));
+  assert.equal(view.filter(componentNamed('PhoneRemoteRow')).length, 1);
+  const phoneRow = view.find(({ props }) => props['data-connection-group'] === phoneRemoteGroup.id);
+  assert.equal(childElements(phoneRow)[0].props.id, phoneRemoteGroup.source);
+  assert.deepEqual(view.filter(({ props }) => props['data-remote-target']).map(({ props }) => props['data-remote-target']), [...phoneRemoteGroup.targets]);
+
+  const figure = view.find(({ type }) => type === 'figure');
+  assert.ok(ids.has(figure.props['aria-labelledby']));
+  const notes = view.find(({ props }) => props.id === figure.props['aria-describedby']);
+  assert.equal(notes.type, 'ul');
+  assert.deepEqual(childElements(notes).map(({ props }) => props.children), [...developmentNetworkNotes]);
+  assert.equal(view.filter(({ props }) => props['data-region'] === 'cloud').length, 0);
+
   const css = await readFile(new URL('../../../../src/features/architecture/ui/DevelopmentTopology.module.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(component, /['"]use client['"]|MermaidDiagram|fetch\(|dangerouslySetInnerHTML/u);
-  for (const group of ['work-pcs', 'connected-devices']) assert.ok(component.includes(`data-group="${group}"`));
-  assert.match(component, /role="img" aria-labelledby=/u);
-  assert.match(component, /<title id="development-topology-svg-title"/u);
-  assert.match(component, /<desc id="development-topology-svg-description"/u);
-  assert.match(component, /developmentDrawingRoutes\.map/u);
-  assert.match(component, /developmentConnections\.filter/u);
-  assert.match(component, /\.map\(connection => <ConnectionRow/u);
-  assert.equal((component.match(/<PathLabel \{\.\.\.phoneRemoteGroup\.labelPosition\}/gu) ?? []).length, 1);
-  assert.equal((component.match(/<PhoneRemoteRow \/>/gu) ?? []).length, 1);
-  assert.match(component, /<MachineCard id=\{phoneRemoteGroup\.source\}/u);
-  assert.match(component, /phoneRemoteGroup\.targets\.map/u);
-  assert.match(component, /<ul id="development-topology-description"/u);
-  assert.match(component, /developmentNetworkNotes\.map/u);
-  assert.doesNotMatch(component, /Cloudflare Tunnel|data-region="cloud"|botJunction/u);
   assert.doesNotMatch(css, /overflow-x: (?:auto|scroll)|min-width: \d{3,}px/u);
 });
 
@@ -299,15 +324,48 @@ for (const layout of ['desktop', 'mobile']) {
 }
 
 test('통합 SVG는 외부 렌더러 없이 정적으로 생성하고 모바일도 같은 기기 데이터를 사용한다', async () => {
-  const component = await readFile(new URL('../../../../src/features/architecture/diagrams/DevelopmentEnvironmentDiagram.tsx', import.meta.url), 'utf8');
+  const view = renderStatic('features/architecture/diagrams/DevelopmentEnvironmentDiagram.tsx');
+  assert.deepEqual([view.fetches.length, view.injected.length], [0, 0]);
+  assert.equal(view.filter(componentNamed('MermaidDiagram')).length, 0);
+  const ids = htmlIds(view.html);
+  const layouts = ['desktop', 'mobile'];
+  const valuesOf = (name) => view.filter(({ props }) => props[name] !== undefined).map(({ props }) => props[name]);
+
+  // 두 배치 모두 같은 노드 목록 하나에서 그린다.
+  assert.deepEqual(view.filter(componentNamed('Node')).map(({ props }) => [props.layout, props.node.id]),
+    layouts.flatMap(layout => environmentNodes.map(node => [layout, node.id])));
+  const nodeGroups = view.filter(({ props }) => props['data-environment-node']);
+  for (const { props } of nodeGroups) {
+    const node = environmentNodes.find(({ id }) => id === props['data-environment-node']);
+    assert.equal(props['data-environment-machine'], node.kind === 'machine' ? node.id : undefined, node.id);
+  }
+  // 앱은 폰 안에, 실제 세션은 PC 안에 그린다.
+  assert.deepEqual(valuesOf('data-environment-app'), layouts.flatMap(() => environmentPhoneApps.map(({ id }) => id)));
+  const pcCount = environmentNodes.filter(({ id }) => id === 'Home' || id === 'Laptop').length;
+  assert.equal(valuesOf('data-environment-session').length, layouts.length * pcCount * environmentPhoneApps.length);
+  assert.deepEqual(new Set(valuesOf('data-environment-session')), new Set(environmentPhoneApps.map(({ session }) => session)));
+  assert.deepEqual(valuesOf('data-environment-tailnet'), ['membership', 'membership']);
+
+  // 배치마다 SVG 하나가 자기 제목·설명을 가리키고, 선은 그 배치의 경로 데이터 그대로 그린다(데스크톱 먼저).
+  const routes = view.filter(({ props }) => props['data-environment-route']);
+  assert.deepEqual(routes.map(({ props }) => [props['data-environment-route'], props['data-environment-kind'], props.d]),
+    layouts.flatMap(layout => environmentLayouts[layout].routes.map(route => [route.id, route.kind, orthogonalPath(route.points)])));
+  const markers = view.filter(({ type }) => type === 'marker').map(({ props }) => props.id);
+  let offset = 0;
+  for (const [index, layout] of layouts.entries()) {
+    const svg = view.find(({ type, props }) => type === 'svg' && props['data-environment-layout'] === layout);
+    assert.equal(svg.props.role, 'img');
+    for (const id of svg.props['aria-labelledby'].split(' ')) assert.ok(ids.has(id), `${layout}: ${id}`);
+    // 화살표는 같은 SVG 안의 표식만 가리킨다(배치마다 표식 묶음이 따로 있다).
+    const own = new Set(markers.slice(index * markers.length / 2, (index + 1) * markers.length / 2));
+    for (const route of environmentLayouts[layout].routes) {
+      const { props } = routes[offset++];
+      if (route.arrow) assert.ok(own.has(props.markerEnd.slice('url(#'.length, -1)), `${layout}: ${route.id}`);
+      else assert.equal(props.markerEnd, undefined, `${layout}: ${route.id}`);
+      if (route.both) assert.equal(props.markerStart, props.markerEnd, `${layout}: ${route.id}`);
+    }
+  }
   const css = await readFile(new URL('../../../../src/features/architecture/diagrams/DevelopmentEnvironmentDiagram.module.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(component, /['"]use client['"]|fetch\(|MermaidDiagram|dangerouslySetInnerHTML/u);
-  assert.equal((component.match(/environmentNodes.map\(node => <Node/gu) ?? []).length, 1);
-  assert.match(component, /data-environment-machine=\{node.kind === 'machine' \? node.id : undefined\}/u);
-  assert.match(component, /data-environment-app=\{app.id\}/u);
-  assert.match(component, /data-environment-session=\{app.session\}/u);
-  assert.match(component, /data-environment-tailnet="membership"/u);
-  assert.match(component, /aria-labelledby=\{`\$\{prefix\}-title \$\{prefix\}-description`\}/u);
   assert.match(css, /@media \(max-width: 760px\)/u);
   assert.match(css, /\.desktop \{ display: none; \}/u);
   assert.match(css, /\.mobile \{ display: block; \}/u);

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { compact, lastEncodedPoint, rerouteLoop, segmentsOf, straightenEdge } from '../../../src/components/diagrams/straightenEdges.ts';
+import { chatbotArchitectureDiagram, chatbotArchitectureStages } from '../../../src/features/research/data/chatbotArchitecture.ts';
+import { loadSiteModule, renderRecorded } from '../../support/recordedRender.mjs';
+
+const React = createRequire(import.meta.url)('react');
 
 const box = (left, top, right, bottom, inset) => ({ left, top, right, bottom, ...(inset === undefined ? {} : { inset }) });
 const bends = (points) => compact(points).length - 2;
@@ -96,13 +100,18 @@ test('다른 선과 엉킨 순환 화살표는 노드의 빈 변으로 옮기고
   assert.equal(lonely, undefined);
 });
 
-test('챗봇 구조 실험 카드의 흐름도만 꺾임 정리를 켠다', async () => {
-  const details = await readFile(new URL('../../../src/features/research/ui/ChatbotArchitectureDetails.tsx', import.meta.url), 'utf8');
-  const component = await readFile(new URL('../../../src/components/diagrams/MermaidDiagram.tsx', import.meta.url), 'utf8');
-  assert.equal(details.match(/\bstraightenEdges\b/gu)?.length, 2);
-  assert.match(component, /straightenEdges = false/u);
-  // 접힌 상태에서 다시 그려 크기를 잴 수 없으면 보이게 될 때 편다.
-  assert.match(component, /new ResizeObserver/u);
+test('챗봇 구조 실험 카드는 펼친 뒤 모든 흐름도(개요·단계별)에 꺾임 정리를 켠다', () => {
+  // 펼친 상태(처음 펼친 뒤 마운트 유지)로 그린다. 꺾임 정리 기본값(끔)과 ResizeObserver 재시도는
+  // MermaidDiagram 테스트가, 배포 구성도가 켜지 않는다는 것은 배포 캐러셀·이커머스 테스트가 본다.
+  const expanded = { ...React, useState: () => [true, () => {}] };
+  const details = loadSiteModule('features/research/ui/ChatbotArchitectureDetails.tsx', {
+    react: expanded,
+    stubs: { 'components/diagrams/MermaidDiagram': { __esModule: true, default: Object.defineProperty(() => null, 'name', { value: 'MermaidDiagram' }) } },
+  }).default;
+  const diagrams = renderRecorded(details).filter(({ type }) => type.name === 'MermaidDiagram');
+  assert.deepEqual(diagrams.map(({ props }) => props.diagram),
+    [chatbotArchitectureDiagram.source, ...chatbotArchitectureStages.map(({ flow }) => flow)]);
+  for (const { props } of diagrams) assert.equal(props.straightenEdges, true);
 });
 
 test('Mermaid가 남긴 점 목록은 마지막 점만 읽고, 깨졌거나 비었거나 좌표가 숫자가 아니면 펴기를 건너뛴다', () => {

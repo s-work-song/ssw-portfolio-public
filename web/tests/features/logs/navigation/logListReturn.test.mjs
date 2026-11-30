@@ -1,8 +1,15 @@
+import { act, browserDocument, browserWindow, mountClient, waitInAct } from '../../../support/clientRender.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import test from 'node:test';
+import { loadTsxModule } from '../../../support/tsxModule.mjs';
+import * as listReturnModule from '../../../../src/features/logs/navigation/logListReturn.ts';
 import { rememberLogListReturn, readLogListReturn, captureLogDetailReturn, logListReturnHref,
   requestLogListReturn, takeLogListReturn, findLogListReturnTarget, restoreLogListTarget } from '../../../../src/features/logs/navigation/logListReturn.ts';
+import { detailFor, fail, findNodes, historyBacks, links, mountDetail, resetDetail, respond, scrolls, setLocation }
+  from '../detail/logDetailClientHarness.mjs';
+
+const React = createRequire(import.meta.url)('react');
 
 function browser(url = 'https://example.test/ssw-portfolio-public/about-me/log/?q=AI&tag=설계&view=recommended') {
   const location = new URL(url);
@@ -108,17 +115,57 @@ test('잘못되거나 외부로 향하는 복귀 주소는 기본 목록으로 �
   }
 });
 
+/** 목록에서 글을 열고(읽기 링크가 남기는 값) 그 글의 상세 주소로 옮긴다. */
+function openDetailFromList(slug) {
+  resetDetail();
+  setLocation('/about-me/log/?q=AI&view=recommended');
+  rememberLogListReturn(browserWindow, slug);
+  const entry = readLogListReturn(browserWindow);
+  setLocation(`/about-me/log/${slug}/`);
+  return entry;
+}
+
+/** 목록 링크를 눌러 목록에 도착했을 때 원래 목록과 선택 기록을 넘겨받는지 확인한다. */
+function assertReturnsTo(link, entry) {
+  assert.equal(typeof link.onNavigate, 'function');
+  assert.equal(link.onClick, undefined, '클릭을 가로채지 않고 일반 링크 이동에 맡긴다');
+  link.onNavigate();
+  const detailPath = browserWindow.location.pathname;
+  setLocation(link.href);
+  assert.deepEqual(takeLogListReturn(browserWindow), entry);
+  setLocation(detailPath);
+}
+
 test('오류 화면과 상하단 목록 링크 모두 같은 복귀 처리를 사용한다', async () => {
-  const detail = await readFile(new URL('../../../../src/features/logs/detail/LogDetailClient.tsx', import.meta.url), 'utf8');
-  const link = await readFile(new URL('../../../../src/features/logs/navigation/LogListLink.tsx', import.meta.url), 'utf8');
-  const hook = await readFile(new URL('../../../../src/features/logs/navigation/useLogListReturn.ts', import.meta.url), 'utf8');
-  assert.equal((detail.match(/<LogListLink returnTo=\{returnTo\}/g) ?? []).length, 4);
-  assert.doesNotMatch(detail, /href=["']\/about-me\/log["']/);
-  assert.match(detail, /captureLogDetailReturn\(window, slug\)/);
-  assert.match(link, /href=\{logListReturnHref\(returnTo\)\}/);
-  assert.match(link, /onNavigate=\{\(\) => requestLogListReturn\(window, returnTo\)\}/);
-  assert.match(hook, /pending\.current = takeLogListReturn\(window\)/);
-  assert.doesNotMatch(link, /history\.back|router\.back|onClick=/);
+  // 본문 화면: 머리말·관련 글·맨 아래의 목록 링크가 모두 출발 목록으로 돌아간다.
+  const entry = openDetailFromList('current');
+  const detail = await mountDetail('current');
+  try {
+    await respond('current', detailFor('current', ['related-one']));
+    const listLinks = links.filter(({ href }) => !href.startsWith('/about-me/log/related-one'));
+    assert.equal(listLinks.length, 3);
+    for (const link of listLinks) {
+      assert.equal(link.href, logListReturnHref(entry), '고정된 목록 주소 대신 출발 목록으로 돌아간다');
+      assertReturnsTo(link, entry);
+    }
+  } finally {
+    await detail.unmount();
+  }
+
+  // 오류 화면도 같은 복귀 대상을 쓴다.
+  const failedEntry = openDetailFromList('broken');
+  const failed = await mountDetail('broken');
+  try {
+    await fail('broken');
+    assert.equal(findNodes(failed.container, (node) => node.getAttribute?.('role') === 'alert').length, 1);
+    assert.equal(links.length, 1);
+    assert.equal(links[0].href, logListReturnHref(failedEntry));
+    assertReturnsTo(links[0], failedEntry);
+  } finally {
+    await failed.unmount();
+  }
+  // 이전 페이지로 한 칸 돌아가는 방식은 쓰지 않는다.
+  assert.deepEqual(historyBacks, []);
 });
 
 test('출발한 방문 기록에 slug를 저장하고 Next 상태·검색·태그·추천 순서 URL을 보존한다', () => {
@@ -242,15 +289,168 @@ test('복귀 애니메이션은 취소·화면 이탈 시 멈추고 페이지 �
   assert.equal(positions.length, 2);
 });
 
-// 목록이 조건 복원·조회·카드 배치를 마친 뒤에만 복원하는지는 tests/features/logs/list/logEntries.test.mjs가 실제 렌더로 확인한다.
-test('사용자 조작과 화면 이탈은 복원 대기를 취소한다', async () => {
-  const hook = await readFile(new URL('../../../../src/features/logs/navigation/useLogListReturn.ts', import.meta.url), 'utf8');
-  for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-    assert.ok(hook.includes(`addEventListener('${event}'`));
-    assert.ok(hook.includes(`removeEventListener('${event}'`));
+// 목록이 조건 복원·조회·카드 배치를 마친 뒤에 ready를 넘기는지는 tests/features/logs/list/logEntries.test.mjs가 실제 렌더로 확인한다.
+// 아래는 useLogListReturn 훅을 실제 클라이언트 렌더로 돌려, 넘겨받은 복귀 대상을 언제 복원하고 언제 포기하는지 본다.
+const { useLogListReturn } = loadTsxModule('features/logs/navigation/useLogListReturn.ts', { stubs: {
+  'features/logs/navigation/logListReturn': listReturnModule,
+} });
+
+/** 훅이 만든 MutationObserver를 남긴다(가짜 DOM에는 변경 감시가 없다). */
+const observers = [];
+globalThis.MutationObserver = class {
+  constructor(callback) { this.callback = callback; this.connected = false; observers.push(this); }
+  observe() { this.connected = true; }
+  disconnect() { this.connected = false; }
+};
+
+/** 창에 붙고 떼는 이벤트 처리기를 남긴다. */
+const listenerLog = [];
+for (const method of ['addEventListener', 'removeEventListener']) {
+  const original = browserWindow[method].bind(browserWindow);
+  browserWindow[method] = (type, listener, options) => {
+    listenerLog.push({ method, type, listener });
+    return original(type, listener, options);
+  };
+}
+
+const findNothing = browserDocument.getElementById;
+/** 목록 영역(#log-entries)과 카드 하나가 있는 가짜 목록 화면이다. 카드는 화면 위에서 500px 아래에 있다. */
+function listPage(t, { animations = [] } = {}) {
+  const target = { isConnected: true, parentElement: null, focused: [],
+    getBoundingClientRect: () => ({ top: 500, height: 120 }), getAnimations: () => animations,
+    focus(options) { this.focused.push(options); } };
+  const root = { ownerDocument: { getElementById: (id) => (id === 'log-card-chosen' ? target : null) },
+    querySelectorAll: () => [], contains: (node) => node === target };
+  browserDocument.getElementById = (id) => (id === 'log-entries' ? root : null);
+  // 사이트 모션 설정이 '끔'이면 한 번에 이동하므로 도착 위치만 본다.
+  browserDocument.documentElement.dataset.motion = 'off';
+  browserDocument.documentElement.scrollHeight = 4000;
+  browserWindow.scrollY = 0;
+  t.after(() => {
+    browserDocument.getElementById = findNothing;
+    delete browserDocument.documentElement.dataset.motion;
+  });
+  return { root, target };
+}
+
+/** 상세의 목록 링크를 눌러 출발 목록 주소에 도착한 상태다. */
+function arriveFromDetail() {
+  resetDetail();
+  observers.length = 0;
+  listenerLog.length = 0;
+  setLocation('/about-me/log/?q=AI');
+  const entry = { url: '/about-me/log/?q=AI', slug: 'chosen' };
+  requestLogListReturn(browserWindow, entry);
+  return entry;
+}
+
+const SLUGS = ['chosen', 'other'];
+/** ready 값을 바꿀 수 있게 훅을 마운트한다. */
+async function mountListReturn(ready) {
+  const control = {};
+  function Probe() {
+    const [isReady, setReady] = React.useState(ready);
+    control.setReady = setReady;
+    useLogListReturn(isReady, 'list', SLUGS);
+    return null;
   }
-  assert.match(hook, /await Promise\.allSettled/);
-  assert.match(hook, /observer\.disconnect\(\)/);
-  assert.match(hook, /return stop/);
-  assert.doesNotMatch(hook, /scrollRestoration|history\.back|location\.hash\s*=/);
+  const mounted = await mountClient(React.createElement(Probe));
+  return { ...mounted, setReady: (value) => act(() => control.setReady(value)) };
+}
+/** 상태 커밋 뒤 두 프레임을 기다리는 복원 예약까지 흘려보낸다. */
+async function settleFrames() {
+  await waitInAct(20);
+  await waitInAct(60);
+}
+const CARD_TOP = { top: 476, left: 0, behavior: 'instant' };
+const userEvent = (type, extra = {}) => Object.assign(new Event(type), extra);
+
+test('목록 버튼으로 돌아오면 넘겨받은 대상을 방문 기록에 남기고, 준비가 끝난 뒤 그 카드로 한 번만 복원한다', async (t) => {
+  const entry = arriveFromDetail();
+  const { target } = listPage(t);
+  const hook = await mountListReturn(false);
+  try {
+    await settleFrames();
+    // 마운트하며 전달값을 받아 방문 기록에 설치한다(새로고침·뒤로가기에도 같은 대상).
+    assert.deepEqual(readLogListReturn(browserWindow), entry);
+    assert.deepEqual(scrolls, [], '목록이 준비되기 전에는 복원하지 않는다');
+
+    await hook.setReady(true);
+    await settleFrames();
+    assert.deepEqual(scrolls, [CARD_TOP]);
+    assert.deepEqual(target.focused, [{ preventScroll: true }]);
+    assert.equal(observers.at(-1).connected, false, '복원이 끝나면 목록 변경 감시를 멈춘다');
+
+    // 복원 뒤의 목록 변경은 다시 끌어오지 않는다.
+    observers.at(-1).callback();
+    await settleFrames();
+    assert.equal(scrolls.length, 1);
+  } finally {
+    await hook.unmount();
+  }
+  assert.deepEqual(historyBacks, []);
+  assert.equal(browserWindow.location.hash, '');
+  assert.equal(browserWindow.history.scrollRestoration, undefined);
+});
+
+test('사용자 조작과 화면 이탈은 복원 대기를 취소한다', async (t) => {
+  for (const input of [userEvent('wheel'), userEvent('touchstart'), userEvent('pointerdown'), userEvent('keydown', { key: 'ArrowDown' })]) {
+    arriveFromDetail();
+    listPage(t);
+    const hook = await mountListReturn(false);
+    browserWindow.dispatchEvent(input);
+    await hook.setReady(true);
+    await settleFrames();
+    assert.deepEqual(scrolls, [], `${input.type} 뒤에는 복원하지 않는다`);
+    await hook.unmount();
+    // 붙인 처리기는 화면을 떠나며 모두 뗀다.
+    const added = listenerLog.filter(({ method }) => method === 'addEventListener');
+    assert.deepEqual(added.map(({ type }) => type).sort(), ['keydown', 'pointerdown', 'touchstart', 'wheel']);
+    for (const { type, listener } of added) {
+      assert.ok(listenerLog.some((call) => call.method === 'removeEventListener' && call.type === type && call.listener === listener), type);
+    }
+  }
+
+  // 스크롤과 관계없는 키는 복원을 막지 않는다.
+  arriveFromDetail();
+  listPage(t);
+  const typing = await mountListReturn(false);
+  browserWindow.dispatchEvent(userEvent('keydown', { key: 'a' }));
+  await typing.setReady(true);
+  await settleFrames();
+  assert.deepEqual(scrolls, [CARD_TOP]);
+  await typing.unmount();
+
+  // 복원 예약 중에 화면을 떠나면 예약과 목록 감시를 함께 멈춘다.
+  arriveFromDetail();
+  listPage(t);
+  const leaving = await mountListReturn(true);
+  await leaving.unmount();
+  await settleFrames();
+  assert.deepEqual(scrolls, []);
+  assert.ok(observers.length > 0 && observers.every(({ connected }) => !connected));
+  assert.deepEqual(historyBacks, []);
+});
+
+test('진입 연출이 좌표를 바꾸는 동안 기다렸다가, 끝난 뒤에도 사용자가 조작하지 않았을 때만 복원한다', async (t) => {
+  for (const interrupted of [false, true]) {
+    arriveFromDetail();
+    let finish;
+    const running = { playState: 'running', effect: { getTiming: () => ({ iterations: 1 }) },
+      finished: new Promise((resolve) => { finish = resolve; }) };
+    // 끝없이 반복하는 장식 연출은 기다리지 않는다.
+    const looping = { playState: 'running', effect: { getTiming: () => ({ iterations: Infinity }) }, finished: new Promise(() => {}) };
+    listPage(t, { animations: [running, looping] });
+    const hook = await mountListReturn(true);
+    try {
+      await settleFrames();
+      assert.deepEqual(scrolls, []);
+      if (interrupted) browserWindow.dispatchEvent(userEvent('wheel'));
+      await act(() => finish());
+      await settleFrames();
+      assert.deepEqual(scrolls, interrupted ? [] : [CARD_TOP]);
+    } finally {
+      await hook.unmount();
+    }
+  }
 });
