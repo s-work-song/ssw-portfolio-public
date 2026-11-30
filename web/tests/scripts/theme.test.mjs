@@ -4,6 +4,7 @@ import test from 'node:test';
 import { ACCENTS, DEFAULT_ACCENT } from '../../src/features/settings/state/accentPalette.ts';
 import { ACCENTS as ACCENT_KEYS } from '../../src/features/portfolio-tools/settings.ts';
 import { renderSitePage } from '../support/recordedRender.mjs';
+import { renderSettingsPage } from '../features/settings/ui/settingsPageRender.mjs';
 
 const css = await readFile(new URL('../../src/app/globals.css', import.meta.url), 'utf8');
 function tokens(selector) {
@@ -53,11 +54,14 @@ test('양쪽 테마의 설명·네트워크 글자는 공통 패널 위에서 �
   }
 });
 
-test('설정의 색 이름과 옵션 안내에 실제 팔레트의 대문자 HEX 코드를 표시한다', async () => {
-  const source = await readFile(new URL('../../src/app/settings/page.tsx', import.meta.url), 'utf8');
-  assert.ok(source.includes('label: `${ACCENTS[key].label} (${ACCENTS[key].color.toUpperCase()})`'));
-  assert.ok(source.includes('aria-label={`${meta.label} (${meta.color.toUpperCase()})`}'));
-  assert.ok(source.includes('title={`${meta.label} (${meta.color.toUpperCase()})`}'));
+test('설정의 색 이름과 옵션 안내에 실제 팔레트의 대문자 HEX 코드를 표시한다', () => {
+  const view = renderSettingsPage();
+  const expected = Object.entries(ACCENTS).map(([key, meta]) => [key, `${meta.label} (${meta.color.toUpperCase()})`]);
+  const radios = view.filter(({ props }) => props?.['data-option'] === 'accent' && props.role === 'radio');
+  assert.deepEqual(radios.map(({ props }) => [props.value, props['aria-label']]), expected);
+  assert.deepEqual(radios.map(({ props }) => [props.value, props.title]), expected);
+  const caption = view.find(({ type, props }) => type?.name === 'ValueCaption' && props.option === 'accent');
+  assert.deepEqual(caption.props.options.map(({ value, label }) => [value, label]), expected);
 });
 
 test('다크 본문·보조 글자와 블루 버튼 글자는 4.5 이상 대비를 확보한다', () => {
