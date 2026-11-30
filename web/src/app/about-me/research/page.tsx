@@ -1,10 +1,11 @@
 /**
  * 연구 페이지의 소개 셸과 인터랙티브 ResearchViewer를 결합한다.
- * 서버 컴포넌트는 메타데이터·도입부만 소유하고, 탭 상태와 세부 패널 선택은
- * 클라이언트 조정자에 위임해 서버/클라이언트 경계를 작게 유지한다.
+ * 서버 컴포넌트는 메타데이터·도입부와 탭별 본문(ResearchPanels)을 그리고, 탭 상태와
+ * 보일 패널 선택은 클라이언트 조정자에 위임해 서버/클라이언트 경계를 작게 유지한다.
  */
 import React from 'react';
 import ResearchViewer from '@/features/research/ui/ResearchViewer';
+import { researchPanelElements } from '@/features/research/ui/ResearchPanels';
 import { PageHero, PageHeroLead, PageHeroTitle } from '@/components/page/PageHero';
 
 export const metadata = {
@@ -27,7 +28,7 @@ export default function ResearchExperiencePage() {
       </PageHero>
 
       {/* Interactive Research Content */}
-      <ResearchViewer />
+      <ResearchViewer panels={researchPanelElements()} />
 
     </div>
   );

@@ -87,7 +87,7 @@ test('반전 이동 버튼은 강조색 글자 규칙에서 제외하고 라이�
     ['app/about-me/resume/page.tsx', '/about-me/resume'],
     ['app/about-me/cover-letter/page.tsx', '/about-me/cover-letter'],
     ['app/about-me/log/page.tsx', '/about-me/log'],
-    ['features/research/ui/ResearchViewer.tsx', '/about-me/research'],
+    ['app/about-me/research/page.tsx', '/about-me/research'],
   ]) {
     const page = await renderSitePage(entry, { pathname });
     const inverse = page.filter(({ props }) => typeof props?.className === 'string' && props.className.split(' ').includes('hover-btn-inverse'));

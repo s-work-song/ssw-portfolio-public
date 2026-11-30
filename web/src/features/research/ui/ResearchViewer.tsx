@@ -2,11 +2,11 @@
 
 /**
  * 연구 화면의 상태·탭·본문·후속 CTA를 조합하는 얇은 조정자 컴포넌트다.
- * 상태는 useResearchTabs, 탐색은 ResearchTabs, 본문은 ResearchPanels에 위임해
- * 변경 이유를 분리한다(SRP). 선택된 탭 ID를 독립된 뷰 전략에 전달하는
- * 상태 기반 Strategy 패턴을 사용한다.
+ * 상태는 useResearchTabs, 탐색은 ResearchTabs에 위임하고, 본문은 서버가 탭마다 미리 그린
+ * ResearchPanels(panels)를 받아 고른 탭 것만 보인다. 그래서 본문 JSX는 이 클라이언트 묶음에
+ * 실리지 않는다. 선택된 탭 ID로 보일 본문을 고르는 상태 기반 Strategy 패턴을 사용한다.
  */
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import {
   researchOptimizationTabs,
   researchPrimaryTabFromTab,
@@ -19,7 +19,6 @@ import {
   type ChatActionInPageTabDetail,
 } from '@/features/chat/navigation';
 import { researchTabForAnchor } from '@/features/research/navigation/researchAnchors';
-import ResearchPanels from '@/features/research/ui/ResearchPanels';
 import ResearchTabs from '@/features/research/ui/ResearchTabs';
 import { useResearchTabs } from '@/features/research/hooks/useResearchTabs';
 import { useTheme } from '@/features/settings/state/ThemeContext';
@@ -34,7 +33,12 @@ function researchTabFromHash(hash: string): ResearchTabId | null {
   return researchTabForAnchor(decodeURIComponent(hash.replace(/^#/u, '')));
 }
 
-export default function ResearchViewer() {
+export default function ResearchViewer({
+  panels,
+}: {
+  /** 탭마다 서버가 미리 그린 본문(researchPanelElements)이다. */
+  panels: Readonly<Record<ResearchTabId, ReactNode>>;
+}) {
   const { activeTab, selectTab } = useResearchTabs();
   const { motion, pageTransition } = useTheme();
   const [transitionDirection, setTransitionDirection] = React.useState<
@@ -245,7 +249,7 @@ export default function ResearchViewer() {
               }
             }}
           >
-            <ResearchPanels activeTab={activeTab} />
+            {panels[activeTab]}
           </div>
         </div>
       </div>
