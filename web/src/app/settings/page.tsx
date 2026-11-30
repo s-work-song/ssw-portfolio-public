@@ -11,6 +11,7 @@ import React, { useState, useEffect } from "react";
 import { SettingsRadioGroup, SettingsRadioItem } from "../../features/settings/ui/SettingsRadioGroup";
 import Link from "next/link";
 import {
+  useChatDockWidth,
   useTheme,
   ACCENTS,
   Accent,
@@ -141,7 +142,6 @@ export default function SettingsPage() {
     chatLayout,
     chatFont,
     chatFontSize,
-    chatDockWidth,
     glow,
     setMode,
     setAccent,
@@ -152,9 +152,9 @@ export default function SettingsPage() {
     setChatLayout,
     setChatFont,
     setChatFontSize,
-    setChatDockWidth,
     setGlow,
   } = useTheme();
+  const { chatDockWidth, setChatDockWidth } = useChatDockWidth();
   const {
     streamingEnabled,
     chatAnimation,

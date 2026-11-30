@@ -29,7 +29,7 @@ const { ChatWidget } = loadTsxModule('features/chat/ui/ChatWidget.tsx', { stubs:
   'react/jsx-runtime': recordingRuntime,
   'next/navigation': { usePathname: () => '/about-me' },
   'features/settings/state/ThemeContext': {
-    useTheme: () => context.theme, CHAT_DOCK_DEFAULT_WIDTH: 420, CHAT_DOCK_MAX_WIDTH: 720, CHAT_DOCK_MIN_WIDTH: 320,
+    useTheme: () => context.theme, useChatDockWidth: () => context.theme, CHAT_DOCK_DEFAULT_WIDTH: 420, CHAT_DOCK_MAX_WIDTH: 720, CHAT_DOCK_MIN_WIDTH: 320,
   },
   // 위젯이 읽는 갈래 훅(명령·대화·요청 상태·설정·패널)은 모두 같은 채팅 값을 읽는다.
   // 테스트가 넘기지 않은 콜백은 아무 일도 하지 않는 함수로 둔다.

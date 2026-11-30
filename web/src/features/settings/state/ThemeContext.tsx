@@ -109,7 +109,6 @@ export interface ThemeContextType {
   chatLayout: ChatLayout;
   chatFont: ChatFont;
   chatFontSize: ChatFontSize;
-  chatDockWidth: number;
   glow: boolean;
   setMode: (m: Mode) => void;
   setAccent: (a: Accent) => void;
@@ -120,9 +119,18 @@ export interface ThemeContextType {
   setChatLayout: (layout: ChatLayout) => void;
   setChatFont: (font: ChatFont) => void;
   setChatFontSize: (size: ChatFontSize) => void;
-  setChatDockWidth: (width: number) => void;
   setGlow: (g: boolean) => void;
   resetTheme: () => void;
+}
+
+/**
+ * 고정 채팅 패널 너비와 그 변경 함수다. 패널 가장자리를 끄는 동안 프레임마다 바뀌므로
+ * 테마 컨텍스트와 따로 내보낸다. 같이 실으면 드래그 중에 모션·전환만 읽는 화면까지
+ * 다시 그려진다. 저장·복원·초기화는 다른 테마 설정과 함께 이 Provider가 맡는다.
+ */
+export interface ChatDockWidthContextType {
+  chatDockWidth: number;
+  setChatDockWidth: (width: number) => void;
 }
 
 /** 지금 실제로 보이는 시즌 테마다. 부트 스크립트와 SeasonController가 심는다. */
@@ -168,6 +176,7 @@ export const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const ChatDockWidthContext = createContext<ChatDockWidthContextType | undefined>(undefined);
 
 /**
  * 포트폴리오 전용 테마 옵션을 쥐고 DOM과 저장소에 반영하는 Provider다.
@@ -301,7 +310,6 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
     if (!mounted) return;
     const root = document.documentElement;
     applyCustomTheme(accent);
-    root.style.setProperty("--chat-dock-width", `${chatDockWidth}px`);
     root.style.setProperty("--chat-font-family", CHAT_FONT_FAMILIES[chatFont]);
     root.style.setProperty(
       "--chat-body-font-size",
@@ -330,7 +338,6 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
     );
   }, [
     accent,
-    chatDockWidth,
     chatFont,
     chatFontSize,
     chatLayout,
@@ -342,6 +349,13 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
     mounted,
     pageTransition,
   ]);
+
+  // 고정 패널 너비는 드래그 중 프레임마다 바뀌어 따로 맞춘다. 다른 설정의 data 속성까지
+  // 매번 다시 쓰지 않게 하려는 것이고, 복원 전에 쓰지 않는 규칙은 위와 같다.
+  useIsomorphicLayoutEffect(() => {
+    if (!mounted) return;
+    document.documentElement.style.setProperty("--chat-dock-width", `${chatDockWidth}px`);
+  }, [chatDockWidth, mounted]);
 
   // 저장소 기록이다. 화면에 보이지 않으니 페인트 뒤에 해도 된다.
   useEffect(() => {
@@ -470,7 +484,6 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
       chatLayout,
       chatFont,
       chatFontSize,
-      chatDockWidth,
       glow,
       setMode,
       setAccent,
@@ -481,13 +494,11 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
       setChatLayout,
       setChatFont,
       setChatFontSize,
-      setChatDockWidth,
       setGlow,
       resetTheme,
     }),
     [
       accent,
-      chatDockWidth,
       chatFont,
       chatFontSize,
       chatLayout,
@@ -499,7 +510,6 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
       pageTransition,
       resetTheme,
       setAccent,
-      setChatDockWidth,
       setChatFont,
       setChatFontSize,
       setChatLayout,
@@ -512,8 +522,15 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
     ],
   );
 
+  const dockWidth = useMemo<ChatDockWidthContextType>(
+    () => ({ chatDockWidth, setChatDockWidth }),
+    [chatDockWidth, setChatDockWidth],
+  );
+
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      <ChatDockWidthContext.Provider value={dockWidth}>{children}</ChatDockWidthContext.Provider>
+    </ThemeContext.Provider>
   );
 }
 
@@ -538,6 +555,18 @@ export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {
     throw new Error("useTheme must be used within a ThemeProvider");
+  }
+  return context;
+}
+
+/**
+ * 고정 채팅 패널 너비를 읽는다. 패널 크기를 조절하는 곳(채팅 위젯·설정 화면)만 쓴다.
+ * Provider 밖에서 부르면 useTheme과 같은 까닭으로 오류를 던진다.
+ */
+export function useChatDockWidth() {
+  const context = useContext(ChatDockWidthContext);
+  if (!context) {
+    throw new Error("useChatDockWidth must be used within a ThemeProvider");
   }
   return context;
 }

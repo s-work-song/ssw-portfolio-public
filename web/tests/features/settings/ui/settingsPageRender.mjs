@@ -52,7 +52,8 @@ const page = loadTsxModule('app/settings/page.tsx', { stubs: {
   ...nextStubs,
   'react/jsx-runtime': recordingRuntime,
   'features/settings/ui/SettingsRadioGroup': SettingsRadio,
-  'features/settings/state/ThemeContext': { ...themeModule, useTheme: () => recordSetters({ ...THEME_STATE }) },
+  'features/settings/state/ThemeContext': { ...themeModule, useTheme: () => recordSetters({ ...THEME_STATE }),
+    useChatDockWidth: () => recordSetters({ ...THEME_STATE }) },
   'features/seasonal/SeasonController': recordSetters({ ...seasonModule }),
   'features/chat/index': { ...chatModule, useChatSettings: () => ({ ...CHAT_STATE }), useChatActions: () => recordSetters({}) },
 } }).default;

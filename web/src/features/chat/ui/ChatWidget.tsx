@@ -30,6 +30,7 @@ import {
   CHAT_DOCK_DEFAULT_WIDTH,
   CHAT_DOCK_MAX_WIDTH,
   CHAT_DOCK_MIN_WIDTH,
+  useChatDockWidth,
   useTheme,
 } from "../../settings/state/ThemeContext";
 import { shouldReduceMotion } from "../../settings/state/motionPreference";
@@ -284,12 +285,11 @@ export function ChatWidget() {
     fabMode,
     fabAnim,
     chatLayout,
-    chatDockWidth,
     motion,
     mode,
     setMode,
-    setChatDockWidth,
   } = useTheme();
+  const { chatDockWidth, setChatDockWidth } = useChatDockWidth();
   const {
     isOpen,
     isClosing,
