@@ -267,7 +267,6 @@
   margin: 12px 0 0;
   color: var(--text-mute);
   font-size: 11.5px;
-  line-height: 1.55;
 }
 
 /* 휴대폰: 머리글 줄이 좁아 제목을 밀어내므로 머리글에서 빼서, 오른쪽 아래 챗봇 단추(52px·아래 14px)와

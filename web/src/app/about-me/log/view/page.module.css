@@ -143,7 +143,6 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
   color: var(--text);
   font-size: 0.95rem;
   font-weight: 700;
-  line-height: 1.5;
 }
 
 .variantIntro p {
@@ -367,7 +366,6 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
   color: var(--text);
   font-size: 1.05rem;
   font-weight: 700;
-  line-height: 1.48;
 }
 
 .cardTagList {
@@ -387,7 +385,6 @@ button.listButton:disabled { opacity: 0.55; cursor: wait; transform: none; }
   overflow: hidden;
   color: var(--text-dim);
   font-size: 0.875rem;
-  line-height: 1.65;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }

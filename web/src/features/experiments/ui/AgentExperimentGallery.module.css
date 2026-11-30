@@ -52,7 +52,7 @@
 .subFilters button[aria-pressed='false']:hover { background: var(--bg-elev-2); color: var(--decor-accent-text); }
 .groupNote { composes: inset dashed from '../../../components/surface/Surface.module.css'; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 12px; padding: 14px 16px; }
 .groupNoteText { display: grid; gap: 8px; min-width: 0; }
-.groupNote p { min-width: 0; margin: 0; color: var(--text-dim); font-size: .875rem; line-height: 1.7; overflow-wrap: break-word; }
+.groupNote p { min-width: 0; margin: 0; color: var(--text-dim); font-size: .875rem; overflow-wrap: break-word; }
 /* 주의 카드가 있으면 글을 넓게 쓰고 기록 글 링크는 아래 오른쪽으로 내린다. */
 .groupNoteStacked { flex-direction: column; align-items: stretch; gap: 14px; }
 .groupNoteStacked .introNoteLink { align-self: flex-end; }
@@ -104,7 +104,7 @@
 .mediaBlock { min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); }
 .mediaHeader { padding: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
 .mediaHeader h4 { margin: 0; color: var(--text); font-size: 1rem; overflow-wrap: anywhere; }
-.mediaHeader > p { margin: 6px 0 0; color: var(--text-mute); font-size: var(--font-size-description); line-height: 1.6; overflow-wrap: anywhere; }
+.mediaHeader > p { margin: 6px 0 0; color: var(--text-mute); font-size: var(--font-size-description); overflow-wrap: anywhere; }
 .mediaHeader > .mediaEyebrow { margin: 0 0 4px; font-size: .75rem; }
 .mediaCredits { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 12px 0 0; }
 .mediaCredits > div { min-width: 0; }
@@ -130,13 +130,13 @@
 .sharedCredits { padding: 16px; border-bottom: 1px solid var(--border); background: var(--bg-elev); }
 .audioPanel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 380px); gap: 20px; align-items: center; padding: 20px 26px; border-top: 1px solid var(--border); background: var(--bg-elev-2); }
 .audioInfo { min-width: 0; }
-.audioInfo h4 { margin: 0 0 6px; font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
-.audioInfo > p:not(.eyebrow) { margin: 4px 0 0; color: var(--text-dim); font-size: .82rem; line-height: 1.5; }
+.audioInfo h4 { margin: 0 0 6px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.audioInfo > p:not(.eyebrow) { margin: 4px 0 0; color: var(--text-dim); font-size: .82rem; }
 .audioInfo > p.audioCredit { color: var(--text-mute); font-size: .76rem; }
 .audioPlayer { display: block; width: 100%; min-width: 0; height: 44px; }
 .audioPreviews { min-width: 0; padding: 20px 26px; border-top: 1px solid var(--border); background: var(--bg-elev-2); }
 .audioPreviewHeader h4 { margin: 0 0 8px; font-size: 1.05rem; }
-.audioPreviewHeader > p:not(.eyebrow) { margin: 0; color: var(--text-dim); font-size: .82rem; line-height: 1.6; overflow-wrap: anywhere; }
+.audioPreviewHeader > p:not(.eyebrow) { margin: 0; color: var(--text-dim); font-size: .82rem; overflow-wrap: anywhere; }
 .audioAlbums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
 .audioAlbum { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-elev); }
 .audioAlbumWide { grid-column: span 2; }
@@ -163,7 +163,7 @@
 .description > p:not(.eyebrow) { color: var(--text-dim); margin: 0; }
 .prompt { composes: callout from '../../../components/surface/Surface.module.css'; margin: 16px 0 0; padding: 14px 16px; background: var(--bg-elev-2); }
 .promptLabel { display: block; color: var(--decor-accent); font-size: .75rem; font-weight: 700; }
-.prompt p { margin: 7px 0 0; color: var(--text); font-size: .9rem; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt p { margin: 7px 0 0; color: var(--text); font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 16px 0 0; list-style: none; }
 .tags li { padding: 4px 9px; border-radius: 5px; background: var(--bg-elev-2); color: var(--text-dim); font-size: .78rem; }
 .details { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 18px; padding-left: 26px; border-left: 1px solid var(--border); }
@@ -196,8 +196,8 @@
 .modelColumn h4 { display: flex; gap: 10px; padding: 14px; margin: 0; font-size: .95rem; }
 .modelNumber { color: var(--text-mute); font-weight: 400; font-size: .75rem; }
 .modelColumn .capture { min-height: 135px; aspect-ratio: 4 / 3; border-block: 1px solid var(--border); }
-.modelColumn > p { margin: 0; padding: 14px; color: var(--text-mute); font-size: var(--font-size-description); line-height: 1.6; }
-.conditions { margin: 16px 0 0; font-size: var(--font-size-description); color: var(--text-mute); line-height: 1.7; }
+.modelColumn > p { margin: 0; padding: 14px; color: var(--text-mute); font-size: var(--font-size-description); }
+.conditions { margin: 16px 0 0; font-size: var(--font-size-description); color: var(--text-mute); }
 .modelSwitcher { display: none; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes reveal { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
@@ -232,7 +232,7 @@
   .animationGroups { gap: 14px; padding: 10px; }
   .animationCards { gap: 6px; }
   .animationCard { padding: 6px; }
-  .animationCardTitle { min-height: 2.4em; font-size: .68rem; line-height: 1.2; }
+  .animationCardTitle { min-height: 2.4em; font-size: .68rem; }
   .animationCard .capture { min-height: 72px; }
   .animationCard .capture svg { width: 18px; height: 18px; }
   .animationCard .capture span { font-size: .65rem; }

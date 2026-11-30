@@ -410,7 +410,6 @@
   margin: 0;
   color: var(--chat-dim);
   font-size: 13px;
-  line-height: 1.65;
 }
 
 .availabilityCopy {
@@ -784,7 +783,6 @@
   padding: 0;
   color: var(--chat-accent);
   font-size: var(--chat-control-font-size, 12px);
-  line-height: 1.5;
 }
 
 .generationDots {
@@ -1242,7 +1240,6 @@
   margin: 0;
   color: var(--chat-dim);
   font-size: var(--chat-control-font-size, 12px);
-  line-height: 1.55;
 }
 
 .clarificationChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 7px; }
@@ -1289,7 +1286,7 @@
 }
 
 /* 두 줄 높이를 미리 잡아, 글자가 흘러나오는 동안 말풍선 높이가 출렁이지 않게 한다. */
-.settingChoicePreview p { min-height: 3.2em; margin: 0; color: var(--chat-text); line-height: 1.6; }
+.settingChoicePreview p { min-height: 3.2em; margin: 0; color: var(--chat-text); }
 .clarificationLabel { min-width: 0; overflow-wrap: anywhere; }
 .clarificationSwatch { width: 13px; height: 13px; flex: 0 0 13px; border: 1px solid var(--chat-border); border-radius: 50%; background: var(--clarification-swatch); }
 .clarificationCurrentBadge { margin-left: auto; color: var(--chat-text); font-size: .85em; white-space: nowrap; }

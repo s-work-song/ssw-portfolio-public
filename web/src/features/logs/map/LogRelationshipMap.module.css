@@ -80,8 +80,8 @@ button.tagContent:hover { background: color-mix(in srgb, var(--accent) 9%, trans
 .map :global(.react-flow__controls-button) { width: 36px; height: 36px; }
 .details { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 .selectedLabel { color: var(--decor-accent); font-size: 0.73rem; font-weight: 700; margin: 0 0 9px; }
-.selectedCopy h4 { margin: 0 0 12px; color: var(--text); font-size: 1.02rem; line-height: 1.5; }
-.selectedCopy > p:not(.selectedLabel) { margin: 0; color: var(--text-dim); font-size: 0.85rem; line-height: 1.7; }
+.selectedCopy h4 { margin: 0 0 12px; color: var(--text); font-size: 1.02rem; }
+.selectedCopy > p:not(.selectedLabel) { margin: 0; color: var(--text-dim); font-size: 0.85rem; }
 .selectedActions { justify-content: flex-start; flex-wrap: wrap; margin-top: 18px; gap: 8px; }
 .button, .readLink { border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); color: var(--text-dim); padding: 8px 12px; font: inherit; font-size: 0.76rem; cursor: pointer; white-space: nowrap; text-decoration: none; min-height: 36px; }
 .button:hover { border-color: var(--accent); color: var(--accent); }
@@ -106,6 +106,5 @@ button.tagContent:hover { background: color-mix(in srgb, var(--accent) 9%, trans
   .map[data-expanded="true"] .canvas { height: 780px; }
   .tagRecords { max-height: none; overflow: visible; padding-right: 0; }
   .tagRecords > button { min-height: 48px; font-size: 14px; padding: 14px 0; }
-  .heading p { line-height: 1.6; }
 }
 @media (prefers-reduced-motion: reduce) { .node, .edge { transition: none; } }

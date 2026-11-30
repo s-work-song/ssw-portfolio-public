@@ -12,7 +12,7 @@
 .controls button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .controls output { min-width: 48px; font-size: .82rem; text-align: center; font-variant-numeric: tabular-nums; }
 .controls .reset { padding: 0 9px; font-size: .82rem; }
-.hint { position: relative; grid-row: 3; justify-self: center; max-width: calc(100% - 24px); margin: 8px; padding: 5px 10px; border-radius: 7px; background: rgb(15 23 42 / 82%); color: #fff; font-size: .75rem; line-height: 1.5; text-align: center; pointer-events: none; }
+.hint { position: relative; grid-row: 3; justify-self: center; max-width: calc(100% - 24px); margin: 8px; padding: 5px 10px; border-radius: 7px; background: rgb(15 23 42 / 82%); color: #fff; font-size: .75rem; text-align: center; pointer-events: none; }
 @media (max-width: 640px) {
   .controls { justify-self: start; gap: 1px; }
   .controls button { min-width: 30px; min-height: 34px; }
