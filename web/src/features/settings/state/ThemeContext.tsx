@@ -52,6 +52,7 @@ import {
   normalizeChatDockWidth,
 } from "./accentPalette";
 import { THEME_MODE_STORAGE_KEY, themeSettingsDataset } from "./settingsDataset";
+import { chatFontNeedsNotoStylesheet, ensureNotoSansKrStylesheet } from "./chatFontStylesheet";
 import {
   THEME_STORAGE_VERSION,
   decodeStoredThemeMode,
@@ -311,6 +312,8 @@ function CustomThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     applyCustomTheme(accent);
     root.style.setProperty("--chat-font-family", CHAT_FONT_FAMILIES[chatFont]);
+    // Noto는 전역 CSS에 없다. 설정·도구로 고르는 순간 그 글꼴 CSS를 붙인다(이미 있으면 그대로).
+    if (chatFontNeedsNotoStylesheet(chatFont)) ensureNotoSansKrStylesheet();
     root.style.setProperty(
       "--chat-body-font-size",
       CHAT_FONT_SIZES[chatFontSize].body,

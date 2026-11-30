@@ -74,6 +74,7 @@ import {
 import { DEFAULT_SEASON_WEATHER_ENABLED, SEASON_WEATHER_EFFECTS, SEASON_WEATHER_IDS } from "../../seasonal/seasonWeatherPolicy.ts";
 import { seasonPresetBootSnippet } from "./seasonPresets.ts";
 import { LEGACY_FAB_ANIM_VALUES, STORED_THEME_SETTING_VERSIONS } from "./storedThemeSettings.ts";
+import { NOTO_SANS_KR_STYLESHEET_ID, notoSansKrStylesheetHref } from "./chatFontStylesheet.ts";
 
 /** next-themes가 화면 모드를 담아 두는 localStorage 키다. */
 export const THEME_MODE_STORAGE_KEY = "theme";
@@ -367,5 +368,8 @@ export const THEME_BOOT_SCRIPT = [
   `var z=${inlineJson(CHAT_FONT_SIZES)}[d.${K.chatFontSize.key}];`,
   'r.style.setProperty("--chat-body-font-size",z.body);',
   'r.style.setProperty("--chat-control-font-size",z.control);',
+  // 채팅 글꼴이 Noto면 그 글꼴 CSS를 첫 페인트 전에 붙인다(chatFontStylesheet). 전역 CSS에는 없다.
+  // 파서가 <head>를 읽는 중이라 blocking=render로 첫 페인트가 이 CSS를 기다린다. 실패해도 위 값은 남는다.
+  `try{if(d.${K.chatFont.key}==="noto-sans-kr"&&!document.getElementById(${inlineJson(NOTO_SANS_KR_STYLESHEET_ID)})){var nl=document.createElement("link");nl.id=${inlineJson(NOTO_SANS_KR_STYLESHEET_ID)};nl.rel="stylesheet";nl.href=${inlineJson(notoSansKrStylesheetHref())};nl.setAttribute("blocking","render");document.head.appendChild(nl);}}catch(e){}`,
   "}catch(e){}})();",
 ].join("\n");

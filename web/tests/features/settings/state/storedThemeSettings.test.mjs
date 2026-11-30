@@ -13,6 +13,9 @@ import {
   parseStoredThemeSettings,
 } from '../../../../src/features/settings/state/storedThemeSettings.ts';
 import { SEASON_PRESET_STORAGE_KEY } from '../../../../src/features/settings/state/seasonPresets.ts';
+import {
+  NOTO_SANS_KR_STYLESHEET_ID, chatFontNeedsNotoStylesheet, ensureNotoSansKrStylesheet, notoSansKrStylesheetHref,
+} from '../../../../src/features/settings/state/chatFontStylesheet.ts';
 import { SEASON_NONE, SEASON_THEME_STORAGE_KEY } from '../../../../src/features/seasonal/seasonPolicy.ts';
 
 /** 기본값과 다른, 허용 목록 안의 저장값이다. */
@@ -68,12 +71,18 @@ function runBoot(customRaw, modeRaw) {
     [THEME_STORAGE_KEY]: customRaw, [THEME_MODE_STORAGE_KEY]: modeRaw,
     [SEASON_THEME_STORAGE_KEY]: 'off', [SEASON_PRESET_STORAGE_KEY]: SEASON_NONE,
   };
-  const document = { documentElement: { dataset, style: { setProperty: (name, value) => { styles[name] = value; } } } };
+  const links = [];
+  const document = {
+    documentElement: { dataset, style: { setProperty: (name, value) => { styles[name] = value; } } },
+    head: { appendChild: (node) => links.push(node) },
+    getElementById: (id) => links.find((node) => node.id === id) ?? null,
+    createElement: (tag) => ({ tag, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } }),
+  };
   const localStorage = { getItem: (key) => storage[key] ?? null };
   const sessionStorage = { getItem: () => null, setItem() {} };
   new Function('document', 'localStorage', 'sessionStorage', 'location', THEME_BOOT_SCRIPT)(
     document, localStorage, sessionStorage, { search: '' });
-  return { dataset, styles };
+  return { dataset, styles, links };
 }
 
 /** ThemeContext가 같은 저장값으로 복원했을 때 `<html>`에 쓰는 값이다. 빠진 항목은 기본값이다. */
@@ -119,4 +128,36 @@ test('부트 스크립트와 ThemeContext의 해석기는 낡은·깨진·허용
       assert.equal(boot.styles['--chat-dock-width'], provider.dockWidth, `dock / ${raw}`);
     }
   }
+});
+
+test('부트 스크립트는 저장된 채팅 글꼴이 Noto일 때만 그 글꼴 CSS를 첫 페인트 전에 한 번 붙인다', () => {
+  const stored = (chatFont) => JSON.stringify({ v: THEME_STORAGE_VERSION, chatFont });
+  const noto = runBoot(stored('noto-sans-kr'), null);
+  assert.equal(noto.links.length, 1);
+  const [link] = noto.links;
+  assert.equal(link.tag, 'link');
+  assert.equal(link.rel, 'stylesheet');
+  assert.equal(link.id, NOTO_SANS_KR_STYLESHEET_ID);
+  assert.equal(link.href, notoSansKrStylesheetHref());
+  assert.equal(link.attributes.blocking, 'render', '첫 페인트가 글꼴 CSS를 기다린다');
+  assert.equal(noto.dataset.chatFont, 'noto-sans-kr', '다른 설정은 그대로 심는다');
+  for (const chatFont of ['pretendard', 'system', 'comic']) {
+    assert.deepEqual(runBoot(stored(chatFont), null).links, [], chatFont);
+  }
+  assert.deepEqual(runBoot(null, null).links, [], '저장값이 없으면 붙이지 않는다');
+});
+
+test('설정·도구로 Noto를 고르면 붙이는 스타일시트는 문서에 하나만 둔다', () => {
+  const head = [];
+  const doc = {
+    head: { appendChild: (node) => head.push(node) },
+    getElementById: (id) => head.find((node) => node.id === id) ?? null,
+    createElement: (tag) => ({ tag }),
+  };
+  ensureNotoSansKrStylesheet(doc);
+  ensureNotoSansKrStylesheet(doc);
+  assert.equal(head.length, 1);
+  assert.equal(head[0].href, notoSansKrStylesheetHref());
+  assert.equal(chatFontNeedsNotoStylesheet('noto-sans-kr'), true);
+  assert.equal(chatFontNeedsNotoStylesheet('pretendard'), false);
 });

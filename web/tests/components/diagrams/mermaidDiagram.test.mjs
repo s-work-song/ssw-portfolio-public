@@ -14,8 +14,10 @@ test('Tiny browser IIFE is self-hosted with the exact pinned version and Pages b
   assert.match(component, /\/vendor\/mermaid\/mermaid\.tiny-12\.1\.0\.js/u);
   assert.doesNotMatch(component, /https?:\/\/|import\(['"]@mermaid/u);
   assert.match(vendorScript, /copyFile\(require\.resolve\('@mermaid-js\/tiny'\)/u);
+  // dev·build 전에 다른 정적 자산 준비(글꼴 등)와 함께 차례로 돈다.
   for (const script of ['predev', 'predev:lan', 'prebuild']) {
-    assert.equal(packageJson.scripts[script], 'node scripts/vendor-mermaid.mjs');
+    const steps = packageJson.scripts[script].split('&&').map((step) => step.trim());
+    assert.equal(steps[0], 'node scripts/vendor-mermaid.mjs', script);
   }
 });
 

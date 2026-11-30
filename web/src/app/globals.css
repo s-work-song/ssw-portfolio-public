@@ -2,8 +2,11 @@
  * 전역 디자인 토큰·접근성 기본값·공용 인터랙션·About 레이아웃·채팅 패널을 정의합니다.
  * 페이지 고유 배치는 CSS Module에 두고, 여러 라우트가 공유하는 규칙만 이 파일에서 관리합니다.
  */
-@import '../assets/fonts/noto-sans-kr.css';
 @import '../assets/fonts/jetbrains-mono.css';
+/*
+ * Noto Sans KR @font-face는 채팅 글꼴로 고를 때만 따로 붙인다(features/settings/state/chatFontStylesheet).
+ * 아래 --font-noto-sans-kr 토큰은 그대로 두어, 스타일시트가 없으면 시스템 글꼴로 넘어간다.
+ */
 
 /*
  * Pretendard는 첫 화면을 그린 뒤에 받아 한 번에 바꾼다(app/layout.tsx의 로더).

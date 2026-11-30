@@ -22,6 +22,7 @@ build/
 _site/
 # Generated from the pinned npm package by predev/prebuild.
 /web/public/vendor/mermaid/
+/web/public/vendor/fonts/
 
 # env files (can opt-in for committing if needed)
 .env*
