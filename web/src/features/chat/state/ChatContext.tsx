@@ -188,20 +188,3 @@ export function useChatSettings(): ChatSettings {
 export function useChatPanel(): ChatPanelState {
   return useRequiredContext(ChatPanelContext, "useChatPanel");
 }
-
-/** 모든 갈래를 합친 옛 계약이다. 새 코드는 필요한 갈래의 훅만 쓴다. */
-export type ChatContextValue = ChatActions & ChatConversation & ChatRequestStatus & ChatSettings & ChatPanelState;
-
-/**
- * 모든 갈래를 한 객체로 합쳐 읽는 호환용 훅이다. 어느 갈래가 바뀌어도 다시 그려지므로
- * 새 코드에서는 쓰지 않는다.
- */
-export function useChat(): ChatContextValue {
-  return {
-    ...useChatActions(),
-    ...useChatConversation(),
-    ...useChatRequestStatus(),
-    ...useChatSettings(),
-    ...useChatPanel(),
-  };
-}

@@ -11,7 +11,7 @@
  * 두 경로가 같은 결과를 내기 때문이다.
  */
 import { useEffect } from 'react';
-import { useChat } from '@/features/chat';
+import { useChatActions } from '@/features/chat';
 import {
   PORTFOLIO_UI_TOOLS,
   PORTFOLIO_UI_TOOL_NAMES,
@@ -148,7 +148,7 @@ const UI_TOOL_PRESENTATION: Readonly<
  * 화면에 그리는 것은 없다.
  */
 export function PortfolioWebMcpTools() {
-  const { executePortfolioUiTool } = useChat();
+  const { executePortfolioUiTool } = useChatActions();
 
   useEffect(() => {
     const modelContext = document.modelContext;

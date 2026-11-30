@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
-import { useChat } from '@/features/chat';
+import { useChatActions } from '@/features/chat';
 
 /**
  * 연구 페이지의 특정 위치로 같은 탭에서 이동하는 링크다.
@@ -26,7 +26,7 @@ export default function ResearchLink({
   arrow?: boolean;
   children: ReactNode;
 }>) {
-  const { navigateRoute } = useChat();
+  const { navigateRoute } = useChatActions();
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (

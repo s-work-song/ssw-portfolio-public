@@ -54,7 +54,7 @@ const page = loadTsxModule('app/settings/page.tsx', { stubs: {
   'features/settings/ui/SettingsRadioGroup': SettingsRadio,
   'features/settings/state/ThemeContext': { ...themeModule, useTheme: () => recordSetters({ ...THEME_STATE }) },
   'features/seasonal/SeasonController': recordSetters({ ...seasonModule }),
-  'features/chat/index': { ...chatModule, useChat: () => recordSetters({ ...CHAT_STATE }) },
+  'features/chat/index': { ...chatModule, useChatSettings: () => ({ ...CHAT_STATE }), useChatActions: () => recordSetters({}) },
 } }).default;
 
 /** 실제 설정 화면을 기본 설정값으로 서버 렌더한다. */

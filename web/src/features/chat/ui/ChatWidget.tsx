@@ -40,7 +40,13 @@ import {
   MOBILE_QUERY,
   TONE_OPTIONS,
 } from "../constants";
-import { useChat } from "../state/ChatContext";
+import {
+  useChatActions,
+  useChatConversation,
+  useChatPanel,
+  useChatRequestStatus,
+  useChatSettings,
+} from "../state/ChatContext";
 import { GuidedTourCard, GuidedTourInvite } from "../onboarding/GuidedTourCard";
 import { ChatOnboarding } from "../onboarding/ChatOnboarding";
 import { projectChatViewModel, suggestedQuestionKey } from "../view-model/chatViewModel.ts";
@@ -289,19 +295,21 @@ export function ChatWidget() {
     isClosing,
     closeAnimationEpoch,
     panelGeneration,
-    isLoading,
-    availability,
-    retryWaitSeconds,
-    messages,
-    audience,
-    streamingEnabled,
-    effectiveChatAnimation,
-    effectiveStreamAnimation,
     guidedTour,
     guidedTourStep,
     guidedTourInviteVisible,
     guidedTourNavigating,
     focusInputOnOpen,
+  } = useChatPanel();
+  const { isLoading, availability, retryWaitSeconds } = useChatRequestStatus();
+  const { messages, audience } = useChatConversation();
+  const {
+    streamingEnabled,
+    effectiveChatAnimation,
+    effectiveStreamAnimation,
+    uiSettings,
+  } = useChatSettings();
+  const {
     open,
     close,
     completeCloseAnimation,
@@ -312,7 +320,6 @@ export function ChatWidget() {
     sendMessage,
     stopGenerating,
     chooseSetting,
-    uiSettings,
     retry,
     navigateAction,
     startGuidedTour,
@@ -322,7 +329,7 @@ export function ChatWidget() {
     stopGuidedTour,
     dismissGuidedTourInvite,
     returnToGuidedTourStep,
-  } = useChat();
+  } = useChatActions();
   const [draft, setDraft] = useState("");
   const [usedSuggestedQuestionKeys, setUsedSuggestedQuestionKeys] = useState<
     ReadonlySet<string>

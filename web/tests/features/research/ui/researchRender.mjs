@@ -8,7 +8,7 @@ const React = createRequire(import.meta.url)('react');
 export const navigatedRoutes = [];
 const chatStub = {
   AskAiButton: () => null,
-  useChat: () => ({ navigateRoute: (href) => navigatedRoutes.push(href) }),
+  useChatActions: () => ({ navigateRoute: (href) => navigatedRoutes.push(href) }),
 };
 
 /** 펼침 상태(useState(false))를 처음부터 펼친 값으로 시작하게 한 React다. 펼친 뒤의 첫 화면을 그릴 때 쓴다. */

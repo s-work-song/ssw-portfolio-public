@@ -83,7 +83,7 @@ export function loadSiteModule(entry, { pathname = '/', motion = 'off', react } 
     ...(react ? { react } : {}),
     'react/jsx-runtime': recordingRuntime,
     'next/navigation': { usePathname: () => pathname, useRouter: inert, useSearchParams: () => new URLSearchParams() },
-    '@/features/chat': { AskAiButton: () => null, useChat: inert },
+    '@/features/chat': { AskAiButton: () => null, useChatActions: inert },
     'features/logs/api/logStatic': { loadStaticLogList: async () => null, loadStaticLogDetail: async () => null },
     'features/settings/state/ThemeContext': { ...themeModule,
       useTheme: () => new Proxy({ motion, mode: 'light', pageTransition: 'none' }, { get: (target, key) => (key in target ? target[key] : () => undefined) }) },

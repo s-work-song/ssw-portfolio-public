@@ -5,7 +5,7 @@
  * 온라인 상태 확인과 대화 전송은 ChatProvider에 위임하고, 서버 컴포넌트는
  * 직렬화 가능한 질문 문자열만 전달한다.
  */
-import { useChat } from "../state/ChatContext";
+import { useChatActions, useChatRequestStatus } from "../state/ChatContext";
 import type { GuidedTourTargetId } from "../onboarding/guidedTour";
 import styles from "./AskAiButton.module.css";
 
@@ -44,15 +44,15 @@ export function AskAiButton({
   reserveSpaceWhileChecking = true,
   guidedTourTarget,
 }: AskAiButtonProps) {
+  // 질문 가능 여부만 구독한다. 페이지마다 여러 개 놓이는 버튼이라, 답변이 스트리밍되는
+  // 동안 글자가 올 때마다 다시 그려지지 않게 대화 내용은 읽지 않는다.
+  const { availability, isLoading, retryWaitSeconds } = useChatRequestStatus();
   const {
-    availability,
-    isLoading,
-    retryWaitSeconds,
     open,
     sendMessage,
     beginGuidedTourQuestion,
     completeGuidedTourQuestion,
-  } = useChat();
+  } = useChatActions();
 
   if (availability === "offline") return null;
   const ready = availability === "online";

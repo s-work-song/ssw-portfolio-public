@@ -8,7 +8,13 @@
 export { ChatProvider } from "./state/ChatProvider";
 export { AskAiButton } from "./ui/AskAiButton";
 export { StreamingText } from "./streaming/StreamingText";
-export { useChat } from "./state/ChatContext";
+export {
+  useChatActions,
+  useChatConversation,
+  useChatPanel,
+  useChatRequestStatus,
+  useChatSettings,
+} from "./state/ChatContext";
 export {
   CHAT_ANIMATION_OPTIONS,
   CHAT_STREAM_ANIMATION_OPTIONS,

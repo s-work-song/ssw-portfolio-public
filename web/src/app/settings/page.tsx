@@ -35,7 +35,8 @@ import {
   CHAT_ANIMATION_OPTIONS,
   CHAT_STREAM_ANIMATION_OPTIONS,
   StreamingText,
-  useChat,
+  useChatActions,
+  useChatSettings,
 } from "../../features/chat";
 import { ACCENTS as ACCENT_KEYS, CHAT_DOCK_MIN_VIEWPORT_WIDTH } from "../../features/portfolio-tools/schema";
 import styles from "./page.module.css";
@@ -156,14 +157,16 @@ export default function SettingsPage() {
   } = useTheme();
   const {
     streamingEnabled,
-    setStreamingEnabled,
     chatAnimation,
-    setChatAnimation,
     streamAnimation,
     effectiveStreamAnimation,
+  } = useChatSettings();
+  const {
+    setStreamingEnabled,
+    setChatAnimation,
     setStreamAnimation,
     resetAllSettings,
-  } = useChat();
+  } = useChatActions();
 
   const [streamPreviewText, setStreamPreviewText] = useState("");
   const [streamPreviewRunning, setStreamPreviewRunning] = useState(false);

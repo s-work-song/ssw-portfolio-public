@@ -31,10 +31,12 @@ const { ChatWidget } = loadTsxModule('features/chat/ui/ChatWidget.tsx', { stubs:
   'features/settings/state/ThemeContext': {
     useTheme: () => context.theme, CHAT_DOCK_DEFAULT_WIDTH: 420, CHAT_DOCK_MAX_WIDTH: 720, CHAT_DOCK_MIN_WIDTH: 320,
   },
-  'features/chat/state/ChatContext': {
-    // 테스트가 넘기지 않은 콜백은 아무 일도 하지 않는 함수로 둔다.
-    useChat: () => new Proxy(context.chat, { get: (target, key) => (key in target ? target[key] : () => undefined) }),
-  },
+  // 위젯이 읽는 갈래 훅(명령·대화·요청 상태·설정·패널)은 모두 같은 채팅 값을 읽는다.
+  // 테스트가 넘기지 않은 콜백은 아무 일도 하지 않는 함수로 둔다.
+  'features/chat/state/ChatContext': Object.fromEntries(
+    ['useChatActions', 'useChatConversation', 'useChatRequestStatus', 'useChatSettings', 'useChatPanel'].map((hook) => [hook,
+      () => new Proxy(context.chat, { get: (target, key) => (key in target ? target[key] : () => undefined) })]),
+  ),
 } });
 
 /**
