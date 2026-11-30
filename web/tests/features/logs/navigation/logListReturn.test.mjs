@@ -242,13 +242,9 @@ test('복귀 애니메이션은 취소·화면 이탈 시 멈추고 페이지 �
   assert.equal(positions.length, 2);
 });
 
-test('데이터·애니메이션 완료 후 복원하며 사용자 조작과 화면 이탈은 대기를 취소한다', async () => {
-  const entries = await readFile(new URL('../../../../src/features/logs/list/LogEntries.tsx', import.meta.url), 'utf8');
+// 목록이 조건 복원·조회·카드 배치를 마친 뒤에만 복원하는지는 tests/features/logs/list/logEntries.test.mjs가 실제 렌더로 확인한다.
+test('사용자 조작과 화면 이탈은 복원 대기를 취소한다', async () => {
   const hook = await readFile(new URL('../../../../src/features/logs/navigation/useLogListReturn.ts', import.meta.url), 'utf8');
-  assert.match(entries, /useLogListReturn\(isLocationStateReady && !isLoading && !loadError && !isViewModeFading/);
-  assert.match(entries, /displayMode === "map" \|\| listSettled/);
-  assert.match(entries, /renderedPosts\.every/);
-  assert.match(entries, /animatingSlugs\.size === 0/);
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
     assert.ok(hook.includes(`addEventListener('${event}'`));
     assert.ok(hook.includes(`removeEventListener('${event}'`));

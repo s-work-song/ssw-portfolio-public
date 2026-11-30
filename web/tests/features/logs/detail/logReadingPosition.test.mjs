@@ -110,7 +110,8 @@ test('목록·두 관계도·관련 글·미세조정 소개는 새 탭 클릭�
   assert.match(link, /requestLogReadingStart\(slug\)/);
   assert.match(link, /href=\{portfolioLogHref\(slug\)\}/);
   assert.doesNotMatch(link, /scrollTo|preventDefault|scroll=\{false\}/);
-  for (const file of ['../../../../src/features/logs/list/LogEntries.tsx', '../../../../src/features/logs/map/LogRelationshipMap.tsx', '../../../../src/features/logs/map/LogTagMap.tsx', '../../../../src/features/logs/detail/LogDetailClient.tsx', '../../../../src/features/projects/ui/ProjectCardGrid.tsx']) {
+  // 목록 카드의 읽기 링크는 tests/features/logs/list/logEntries.test.mjs가 실제 렌더로 확인한다.
+  for (const file of ['../../../../src/features/logs/map/LogRelationshipMap.tsx', '../../../../src/features/logs/map/LogTagMap.tsx', '../../../../src/features/logs/detail/LogDetailClient.tsx', '../../../../src/features/projects/ui/ProjectCardGrid.tsx']) {
     const source = await readFile(new URL(file, import.meta.url), 'utf8');
     assert.match(source, /<LogReadingLink\b/, file);
     assert.doesNotMatch(source, /href=\{portfolioLogHref/, file);

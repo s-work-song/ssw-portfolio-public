@@ -1,384 +1,63 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+/**
+ * 기록 목록 화면이다. 조건(useLogQueryFilters)·조회(useLogListFetch)·카드 전환(useLogListTransitions)은
+ * 각 훅이 맡고, 이 컴포넌트는 그 결과로 도구 막대·결과 목록·관계도를 그리기만 한다.
+ */
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import dynamic from "next/dynamic";
-import {
-  listPortfolioLogs,
-  canUseCachedLogOnError,
-  getRecentPortfolioLogList,
-  invalidatePortfolioLogCache,
-  rememberInitialLogList,
-  type LogListResponse,
-  type LogSummary,
-} from "@/features/logs/api/logApi";
+import type { LogListResponse } from "@/features/logs/api/logApi";
 import type { LogResponseSnapshot } from "@/features/logs/api/logResponseCache";
 import { AskAiButton } from "@/features/chat";
 import styles from "./LogEntries.module.css";
 import LogReadingLink from "../navigation/LogReadingLink";
 import { useLogListReturn } from "../navigation/useLogListReturn";
-import { shouldReduceMotion } from "@/features/settings/state/motionPreference";
-
-type LogViewMode = "all" | "recommended";
-type LogDisplayMode = "list" | "map";
+import { filterLogPosts, toggleLogTag } from "./logListQuery";
+import { logListItemPhase } from "./logListTransition";
+import { useLogListLocationSync, useLogQueryFilters } from "./useLogQueryFilters";
+import { useLogListFetch } from "./useLogListFetch";
+import { useLogListTransitions } from "./useLogListTransitions";
 
 const LogRelationshipMap = dynamic(() => import("../map/LogRelationshipMap"), {
   ssr: false,
   loading: () => <p role="status">관계도를 준비하고 있습니다.</p>,
 });
 
-const SEARCH_DEBOUNCE_MS = 250;
-const SEARCH_QUERY_PARAM = "q";
-const SEARCH_TAG_PARAM = "tag";
-const SEARCH_VIEW_PARAM = "view";
-const RECOMMENDED_VIEW_VALUE = "recommended";
-const VIEW_MODE_FADE_OUT_MS = 180;
-const RESULT_TRANSITION_MS = 500;
-const EXIT_ONLY_FADE_MS = 200;
-const ENTER_ONLY_SLIDE_MS = 300;
-const MIXED_FADE_MS = 150;
-const MIXED_SLIDE_MS = 200;
+/** 관계도를 불러오는 동안 자리를 지키도록, 관계도가 보이던 결과 영역의 높이를 잰다. */
+function useMeasuredHeight(ref: RefObject<HTMLElement | null>, active: boolean) {
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.height > 0) setHeight(entry.contentRect.height);
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [active, ref]);
+  return height;
+}
 
 /** initialList는 빌드 때 받은 목록이다. 첫 화면에 바로 그려 뒤늦게 도착한 목록이 화면을 밀지 않게 한다. */
 export default function LogEntries({ initialList = null }: { initialList?: LogResponseSnapshot<LogListResponse> | null }) {
-  const [posts, setPosts] = useState<LogSummary[]>(initialList?.value.posts ?? []);
-  const [tags, setTags] = useState<string[]>(initialList?.value.availableTags ?? []);
-  const [viewMode, setViewMode] = useState<LogViewMode>("all");
-  const [displayMode, setDisplayMode] = useState<LogDisplayMode>("list");
-  const [mapFilterRevision, setMapFilterRevision] = useState(0);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
-  const [isComposing, setIsComposing] = useState(false);
-  const [isLocationStateReady, setIsLocationStateReady] = useState(false);
-  const [isViewModeFading, setIsViewModeFading] = useState(false);
-  const [failure, setFailure] = useState<{ requestKey: string; message: string; showingCache: boolean } | null>(null);
-  const [retryNonce, setRetryNonce] = useState(0);
-  const requestKey = `${viewMode}\u0000${appliedQuery.trim()}\u0000${retryNonce}`;
-  const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);
-  const isLoading = !isLocationStateReady || loadedRequestKey !== requestKey;
-  const currentFailure = failure?.requestKey === requestKey ? failure : null;
-  const loadError = currentFailure && !currentFailure.showingCache ? currentFailure.message : null;
-  const showingCache = currentFailure?.showingCache ?? false;
-  const refreshLogs = () => {
-    invalidatePortfolioLogCache();
-    setRetryNonce((current) => current + 1);
-  };
-  const visiblePosts = useMemo(() => {
-    // 태그를 여러 개 고르면 그중 하나라도 붙은 기록을 보여 준다.
-    const filteredPosts = posts.filter((post) => (
-      selectedTags.length === 0 || selectedTags.some((tag) => post.tags?.includes(tag))
-    ));
-
-    if (viewMode === "recommended") {
-      return [...filteredPosts].sort(
-        (a, b) => (a.recommendedOrder ?? Number.MAX_SAFE_INTEGER)
-          - (b.recommendedOrder ?? Number.MAX_SAFE_INTEGER),
-      );
-    }
-    return filteredPosts;
-  }, [posts, selectedTags, viewMode]);
-  const [renderedPosts, setRenderedPosts] = useState(visiblePosts);
-  const renderedPostsRef = useRef(visiblePosts);
-  const [animatingSlugs, setAnimatingSlugs] = useState<Set<string>>(() => new Set());
-  const [hiddenSlugs, setHiddenSlugs] = useState<Set<string>>(() => new Set());
-  const [collapsedSlugs, setCollapsedSlugs] = useState<Set<string>>(() => new Set());
-  const [longPhaseSlugs, setLongPhaseSlugs] = useState<Set<string>>(() => new Set());
-  const previousViewModeRef = useRef(viewMode);
-  const viewModeFadeTimeoutRef = useRef<number | undefined>(undefined);
-  const resultsRef = useRef<HTMLDivElement>(null);
-  const [mapHeight, setMapHeight] = useState<number>();
+  const filters = useLogQueryFilters();
+  const {
+    viewMode, displayMode, setDisplayMode, mapFilterRevision, selectedTags, query, appliedQuery, isComposing,
+    isLocationStateReady, isViewModeFading, selectView,
+  } = filters;
+  const { posts, tags, isLoading, loadError, showingCache, refreshLogs, requestKey, loadedRequestKey } = useLogListFetch({
+    ready: isLocationStateReady, viewMode, appliedQuery, initialList,
+  });
+  const visiblePosts = useMemo(() => filterLogPosts(posts, selectedTags, viewMode), [posts, selectedTags, viewMode]);
+  useLogListLocationSync(filters, { loadedRequestKey, requestKey, loadError, visibleCount: visiblePosts.length });
+  const { renderedPosts, phases, settled: listSettled } = useLogListTransitions(visiblePosts, {
+    posts, viewMode, selectedTags, appliedQuery, onViewModeSettled: filters.finishViewModeFade,
+  });
   const visibleSlugs = useMemo(() => visiblePosts.map(({ slug }) => slug), [visiblePosts]);
-  const listSettled = renderedPosts.length === visiblePosts.length
-    && renderedPosts.every((post, index) => post.slug === visiblePosts[index].slug)
-    && animatingSlugs.size === 0 && hiddenSlugs.size === 0 && collapsedSlugs.size === 0;
+  // 이미 연 글에서 목록으로 돌아오면 조건 복원·조회·카드 배치가 모두 끝난 뒤 그 카드로 돌아간다.
   useLogListReturn(isLocationStateReady && !isLoading && !loadError && !isViewModeFading
     && (displayMode === "map" || listSettled), displayMode, visibleSlugs);
-
-  useEffect(() => {
-    if (displayMode !== "map" || isLoading || !resultsRef.current) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.height > 0) setMapHeight(entry.contentRect.height);
-    });
-    observer.observe(resultsRef.current);
-    return () => observer.disconnect();
-  }, [displayMode, isLoading]);
-
-  const selectView = (nextViewMode: LogViewMode, nextTags: string[]) => {
-    const applySelection = () => {
-      // 필터 전환 시점에 정리해야 이전 태그가 페이드 중에 다시 저장되지 않는다.
-      const url = new URL(window.location.href);
-      url.searchParams.delete("mapTag");
-      url.searchParams.delete("mapPost");
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-      setMapFilterRevision((value) => value + 1);
-      setViewMode(nextViewMode);
-      setSelectedTags(nextTags);
-    };
-    if (displayMode === "map" || nextViewMode === viewMode) {
-      if (viewModeFadeTimeoutRef.current !== undefined) {
-        window.clearTimeout(viewModeFadeTimeoutRef.current);
-        viewModeFadeTimeoutRef.current = undefined;
-      }
-      setIsViewModeFading(false);
-      applySelection();
-      return;
-    }
-
-    if (shouldReduceMotion()) {
-      setIsViewModeFading(false);
-      applySelection();
-      return;
-    }
-
-    if (viewModeFadeTimeoutRef.current !== undefined) {
-      window.clearTimeout(viewModeFadeTimeoutRef.current);
-    }
-    setIsViewModeFading(true);
-    viewModeFadeTimeoutRef.current = window.setTimeout(() => {
-      applySelection();
-      viewModeFadeTimeoutRef.current = undefined;
-    }, VIEW_MODE_FADE_OUT_MS);
-  };
-
-  useEffect(() => () => {
-    if (viewModeFadeTimeoutRef.current !== undefined) {
-      window.clearTimeout(viewModeFadeTimeoutRef.current);
-    }
-  }, []);
-
-  useEffect(() => {
-    const restoreFrameId = window.requestAnimationFrame(() => {
-      const searchParams = new URLSearchParams(window.location.search);
-      setDisplayMode(searchParams.get("layout") === "map" ? "map" : "list");
-      const restoredQuery = searchParams.get(SEARCH_QUERY_PARAM) ?? "";
-      const restoredViewMode: LogViewMode = searchParams.get(SEARCH_VIEW_PARAM)
-        === RECOMMENDED_VIEW_VALUE
-        ? "recommended"
-        : "all";
-      const restoredTags = [...new Set(searchParams.getAll(SEARCH_TAG_PARAM).filter(Boolean))];
-      setViewMode(restoredViewMode);
-      setSelectedTags(restoredTags);
-      setQuery(restoredQuery);
-      setAppliedQuery(restoredQuery);
-      setIsComposing(false);
-      setIsLocationStateReady(true);
-    });
-
-    return () => window.cancelAnimationFrame(restoreFrameId);
-  }, []);
-
-  useEffect(() => {
-    if (initialList) rememberInitialLogList(initialList);
-  }, [initialList]);
-
-  useEffect(() => {
-    if (!isLocationStateReady) return;
-    const controller = new AbortController();
-    const input = {
-      query: appliedQuery.trim(),
-      view: viewMode,
-    };
-    void Promise.resolve().then(() => listPortfolioLogs(input, controller.signal))
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setPosts(result.posts);
-        setTags(result.availableTags);
-        setFailure(null);
-        setLoadedRequestKey(requestKey);
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        const cached = canUseCachedLogOnError(error) ? getRecentPortfolioLogList(input) : null;
-        setPosts(cached?.value.posts ?? []);
-        if (cached) setTags(cached.value.availableTags);
-        setFailure({
-          requestKey,
-          message: error instanceof Error ? error.message : "기록을 불러오지 못했습니다.",
-          showingCache: cached !== null,
-        });
-        setLoadedRequestKey(requestKey);
-      });
-    return () => controller.abort();
-  }, [appliedQuery, isLocationStateReady, requestKey, viewMode]);
-
-  useEffect(() => {
-    if (!isLocationStateReady) return;
-
-    const url = new URL(window.location.href);
-    if (displayMode === "map") url.searchParams.set("layout", "map");
-    else url.searchParams.delete("layout");
-    if (query.length > 0) {
-      url.searchParams.set(SEARCH_QUERY_PARAM, query);
-    } else {
-      url.searchParams.delete(SEARCH_QUERY_PARAM);
-    }
-    url.searchParams.delete(SEARCH_TAG_PARAM);
-    selectedTags.forEach((tag) => url.searchParams.append(SEARCH_TAG_PARAM, tag));
-    if (viewMode === "recommended") {
-      url.searchParams.set(SEARCH_VIEW_PARAM, RECOMMENDED_VIEW_VALUE);
-    } else {
-      url.searchParams.delete(SEARCH_VIEW_PARAM);
-    }
-    // 빈 결과에서는 관계도 자체가 없으므로 여기서 사라진 선택을 정리한다.
-    if (displayMode === "map" && loadedRequestKey === requestKey && !loadError && visiblePosts.length === 0) {
-      url.searchParams.delete("mapTag");
-      url.searchParams.delete("mapPost");
-    }
-
-    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl !== currentUrl) {
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
-  }, [displayMode, isLocationStateReady, query, selectedTags, viewMode, loadedRequestKey, requestKey, loadError, visiblePosts.length]);
-
-  useEffect(() => {
-    if (isComposing || query === appliedQuery) return;
-
-    const timeoutId = window.setTimeout(() => {
-      setAppliedQuery(query);
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [appliedQuery, isComposing, query]);
-
-  useEffect(() => {
-    const timeoutIds: number[] = [];
-    let layoutFrameId: number | undefined;
-
-    const startFrameId = window.requestAnimationFrame(() => {
-      const currentPosts = renderedPostsRef.current;
-      const viewModeChanged = previousViewModeRef.current !== viewMode;
-      previousViewModeRef.current = viewMode;
-      const currentSlugs = new Set(currentPosts.map(({ slug }) => slug));
-      const targetSlugs = new Set(visiblePosts.map(({ slug }) => slug));
-      const removedSlugs = new Set(
-        currentPosts
-          .filter(({ slug }) => !targetSlugs.has(slug))
-          .map(({ slug }) => slug),
-      );
-      const addedSlugs = new Set(
-        visiblePosts
-          .filter(({ slug }) => !currentSlugs.has(slug))
-          .map(({ slug }) => slug),
-      );
-      const reduceMotion = shouldReduceMotion();
-      const shouldSkipForActionTarget = window.location.hash.startsWith("#log-card-")
-        && viewMode === "all"
-        && selectedTags.length === 0
-        && appliedQuery.length === 0;
-
-      const updateRenderedPosts = (nextPosts: LogSummary[]) => {
-        renderedPostsRef.current = nextPosts;
-        setRenderedPosts(nextPosts);
-      };
-
-      if (viewModeChanged) {
-        setAnimatingSlugs(new Set());
-        setHiddenSlugs(new Set());
-        setCollapsedSlugs(new Set());
-        setLongPhaseSlugs(new Set());
-        updateRenderedPosts(visiblePosts);
-        layoutFrameId = window.requestAnimationFrame(() => {
-          setIsViewModeFading(false);
-        });
-        return;
-      }
-
-      if (reduceMotion || shouldSkipForActionTarget) {
-        setAnimatingSlugs(new Set());
-        setHiddenSlugs(new Set());
-        setCollapsedSlugs(new Set());
-        setLongPhaseSlugs(new Set());
-        updateRenderedPosts(visiblePosts);
-        return;
-      }
-
-      if (removedSlugs.size === 0 && addedSlugs.size === 0) {
-        setAnimatingSlugs(new Set());
-        setHiddenSlugs(new Set());
-        setCollapsedSlugs(new Set());
-        setLongPhaseSlugs(new Set());
-        updateRenderedPosts(visiblePosts);
-        return;
-      }
-
-      const transitionSlugs = new Set([...currentSlugs, ...targetSlugs]);
-      const transitionPosts = [...currentPosts, ...visiblePosts]
-        .filter(({ slug }, index, values) => (
-          transitionSlugs.has(slug)
-          && values.findIndex((candidate) => candidate.slug === slug) === index
-        ));
-      const changedSlugs = new Set([...removedSlugs, ...addedSlugs]);
-      setAnimatingSlugs(changedSlugs);
-      setHiddenSlugs(changedSlugs);
-      setCollapsedSlugs(addedSlugs);
-      updateRenderedPosts(transitionPosts);
-
-      const hasRemoved = removedSlugs.size > 0;
-      const hasAdded = addedSlugs.size > 0;
-      setLongPhaseSlugs(hasRemoved !== hasAdded ? changedSlugs : new Set());
-
-      if (hasRemoved && hasAdded) {
-        timeoutIds.push(window.setTimeout(() => {
-          setCollapsedSlugs(removedSlugs);
-        }, MIXED_FADE_MS));
-
-        timeoutIds.push(window.setTimeout(() => {
-          updateRenderedPosts(visiblePosts);
-          setAnimatingSlugs(addedSlugs);
-          setHiddenSlugs(new Set());
-          setCollapsedSlugs(new Set());
-        }, MIXED_FADE_MS + MIXED_SLIDE_MS));
-      } else if (hasRemoved) {
-        timeoutIds.push(window.setTimeout(() => {
-          setCollapsedSlugs(removedSlugs);
-        }, EXIT_ONLY_FADE_MS));
-      } else {
-        layoutFrameId = window.requestAnimationFrame(() => {
-          setCollapsedSlugs(new Set());
-        });
-
-        timeoutIds.push(window.setTimeout(() => {
-          setHiddenSlugs(new Set());
-        }, ENTER_ONLY_SLIDE_MS));
-      }
-
-      timeoutIds.push(window.setTimeout(() => {
-        updateRenderedPosts(visiblePosts);
-        setAnimatingSlugs(new Set());
-        setHiddenSlugs(new Set());
-        setCollapsedSlugs(new Set());
-        setLongPhaseSlugs(new Set());
-      }, RESULT_TRANSITION_MS));
-    });
-
-    return () => {
-      window.cancelAnimationFrame(startFrameId);
-      if (layoutFrameId !== undefined) window.cancelAnimationFrame(layoutFrameId);
-      timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
-    };
-  }, [appliedQuery, posts, selectedTags, viewMode, visiblePosts]);
-
-  useEffect(() => {
-    const revealActionTarget = () => {
-      const anchor = window.location.hash.replace(/^#/u, "");
-      const prefix = "log-card-";
-      if (!anchor.startsWith(prefix)) return;
-      const targetSlug = anchor.slice(prefix.length);
-      if (!targetSlug) return;
-      setDisplayMode("list");
-      setViewMode("all");
-      setSelectedTags([]);
-      setQuery("");
-      setAppliedQuery("");
-      setIsComposing(false);
-    };
-    revealActionTarget();
-    window.addEventListener("hashchange", revealActionTarget);
-    return () => window.removeEventListener("hashchange", revealActionTarget);
-  }, []);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const mapHeight = useMeasuredHeight(resultsRef, displayMode === "map" && !isLoading);
 
   return (
     <section
@@ -409,12 +88,9 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
               role="search"
               onSubmit={(event) => {
                 event.preventDefault();
-                const submittedQuery = String(
+                filters.submitSearch(String(
                   new FormData(event.currentTarget).get("query") ?? "",
-                );
-                setQuery(submittedQuery);
-                setAppliedQuery(submittedQuery);
-                setIsComposing(false);
+                ));
               }}
             >
               <div className={styles.searchBox}>
@@ -443,12 +119,11 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                   type="search"
                   value={query}
                   onChange={(event) => {
-                    setQuery(event.target.value);
+                    filters.changeQuery(event.target.value);
                   }}
-                  onCompositionStart={() => setIsComposing(true)}
+                  onCompositionStart={filters.startComposition}
                   onCompositionEnd={(event) => {
-                    setQuery(event.currentTarget.value);
-                    setIsComposing(false);
+                    filters.endComposition(event.currentTarget.value);
                   }}
                   placeholder="제목과 내용 검색"
                   autoComplete="off"
@@ -457,11 +132,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                   <button
                     type="button"
                     className={styles.clearSearch}
-                    onClick={() => {
-                      setQuery("");
-                      setAppliedQuery("");
-                      setIsComposing(false);
-                    }}
+                    onClick={filters.clearSearch}
                     aria-label="검색어 지우기"
                   >
                     ×
@@ -526,9 +197,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                   aria-pressed={selectedTags.includes(tag)}
                   disabled={isViewModeFading}
                   onClick={() => {
-                    selectView("all", selectedTags.includes(tag)
-                      ? selectedTags.filter((current) => current !== tag)
-                      : [...selectedTags, tag]);
+                    selectView("all", toggleLogTag(selectedTags, tag));
                   }}
                 >
                   #{tag}
@@ -580,13 +249,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
             </p>
             <button
               type="button"
-              onClick={() => {
-                setQuery("");
-                setAppliedQuery("");
-                setIsComposing(false);
-                setViewMode("all");
-                setSelectedTags([]);
-              }}
+              onClick={filters.resetFilters}
             >
               검색과 태그 초기화
             </button>
@@ -600,15 +263,17 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
           />
         ) : (
           <div className={styles.list}>
-            {renderedPosts.map(({ slug, title, date, tags: postTags, summary }, index) => (
+            {renderedPosts.map(({ slug, title, date, tags: postTags, summary }, index) => {
+            const phase = logListItemPhase(phases, slug);
+            return (
             <div
               key={slug}
               className={`${styles.resultItem}${
-                animatingSlugs.has(slug) ? ` ${styles.resultItemAnimating}` : ""
-              }${longPhaseSlugs.has(slug) ? ` ${styles.resultItemLongPhase}` : ""}${
-                hiddenSlugs.has(slug) ? ` ${styles.resultItemHidden}` : ""
+                phase.animating ? ` ${styles.resultItemAnimating}` : ""
+              }${phase.longPhase ? ` ${styles.resultItemLongPhase}` : ""}${
+                phase.hidden ? ` ${styles.resultItemHidden}` : ""
               }${
-                collapsedSlugs.has(slug) ? ` ${styles.resultItemCollapsed}` : ""
+                phase.collapsed ? ` ${styles.resultItemCollapsed}` : ""
               }`}
             >
               <div className={styles.resultItemInner}>
@@ -657,7 +322,8 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                 </article>
               </div>
             </div>
-            ))}
+            );
+            })}
           </div>
         )}
       </div>

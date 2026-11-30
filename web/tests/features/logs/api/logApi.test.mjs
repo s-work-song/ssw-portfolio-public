@@ -306,8 +306,9 @@ test('캐시: 이미 취소된 요청과 캐시 반환 직전 취소도 AbortErr
   await assert.rejects(cache.get('two', async () => { assert.fail('must not fetch'); }, controller.signal), { name: 'AbortError' });
 });
 
-test('화면: 목록·본문 새로고침과 오류 재시도는 공통 캐시 무효화를 사용한다', async () => {
-  for (const [path, handler] of [['../../../../src/features/logs/list/LogEntries.tsx', 'refreshLogs'], ['../../../../src/features/logs/detail/LogDetailClient.tsx', 'refreshLog']]) {
+// 목록 화면의 새로고침·취소는 tests/features/logs/list/logEntries.test.mjs가 실제 렌더로 확인한다.
+test('화면: 본문 새로고침과 오류 재시도는 공통 캐시 무효화를 사용한다', async () => {
+  for (const [path, handler] of [['../../../../src/features/logs/detail/LogDetailClient.tsx', 'refreshLog']]) {
     const source = await readFile(new URL(path, import.meta.url), 'utf8');
     assert.match(source, /invalidatePortfolioLogCache\(\);\s+setRetryNonce/);
     assert.ok(source.includes(`onClick={${handler}}`));
