@@ -212,15 +212,6 @@ export interface ChatSegment {
   actions: ChatAction[];
 }
 
-/** 기록 검색 결과를 목록 화면에 반영하라는 지시다. */
-export interface ChatLogSearchToolExecution {
-  type: "show_portfolio_log_results";
-  toolCallId: string;
-  toolName: "search_portfolio_logs";
-  query: string;
-  matchedSlugs: string[];
-}
-
 /** 화면 이동과 연구 상세 제어 동작 식별자다. */
 export type ChatPortfolioViewAction = (typeof PORTFOLIO_VIEW_ACTIONS)[number];
 

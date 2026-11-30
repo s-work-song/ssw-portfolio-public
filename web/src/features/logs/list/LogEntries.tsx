@@ -13,11 +13,6 @@ import {
 } from "@/features/logs/api/logApi";
 import type { LogResponseSnapshot } from "@/features/logs/api/logResponseCache";
 import { AskAiButton } from "@/features/chat";
-import {
-  consumePortfolioLogSearchView,
-  PORTFOLIO_LOG_SEARCH_VIEW_EVENT,
-  type PortfolioLogSearchViewDetail,
-} from "@/features/webmcp/logSearchView";
 import styles from "./LogEntries.module.css";
 import LogReadingLink from "../navigation/LogReadingLink";
 import { useLogListReturn } from "../navigation/useLogListReturn";
@@ -67,15 +62,10 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
     invalidatePortfolioLogCache();
     setRetryNonce((current) => current + 1);
   };
-  const [externalSearch, setExternalSearch] = useState<{
-    slugs: ReadonlySet<string>;
-    source: PortfolioLogSearchViewDetail["source"];
-  } | null>(null);
   const visiblePosts = useMemo(() => {
     // 태그를 여러 개 고르면 그중 하나라도 붙은 기록을 보여 준다.
     const filteredPosts = posts.filter((post) => (
-      (!externalSearch || externalSearch.slugs.has(post.slug))
-      && (selectedTags.length === 0 || selectedTags.some((tag) => post.tags?.includes(tag)))
+      selectedTags.length === 0 || selectedTags.some((tag) => post.tags?.includes(tag))
     ));
 
     if (viewMode === "recommended") {
@@ -85,7 +75,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
       );
     }
     return filteredPosts;
-  }, [externalSearch, posts, selectedTags, viewMode]);
+  }, [posts, selectedTags, viewMode]);
   const [renderedPosts, setRenderedPosts] = useState(visiblePosts);
   const renderedPostsRef = useRef(visiblePosts);
   const [animatingSlugs, setAnimatingSlugs] = useState<Set<string>>(() => new Set());
@@ -120,7 +110,6 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
       url.searchParams.delete("mapPost");
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
       setMapFilterRevision((value) => value + 1);
-      setExternalSearch(null);
       setViewMode(nextViewMode);
       setSelectedTags(nextTags);
     };
@@ -160,58 +149,24 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
   }, []);
 
   useEffect(() => {
-    const applySearchView = (detail: PortfolioLogSearchViewDetail) => {
-      const matchedSlugs = new Set(detail.matchedSlugs);
-      setDisplayMode("list");
-      setViewMode("all");
-      setExternalSearch({ slugs: matchedSlugs, source: detail.source });
-      setSelectedTags(detail.tag ? [detail.tag] : []);
-      setQuery(detail.query);
-      setAppliedQuery(detail.query);
-      setIsComposing(false);
-    };
-
-    let receivedSearchView = false;
-    const handleSearchView = (rawEvent: Event) => {
-      const event = rawEvent as CustomEvent<PortfolioLogSearchViewDetail>;
-      consumePortfolioLogSearchView();
-      if (event.detail) {
-        receivedSearchView = true;
-        applySearchView(event.detail);
-        setIsLocationStateReady(true);
-      }
-    };
-    window.addEventListener(PORTFOLIO_LOG_SEARCH_VIEW_EVENT, handleSearchView);
-
-    const pending = consumePortfolioLogSearchView();
     const restoreFrameId = window.requestAnimationFrame(() => {
-      if (receivedSearchView) return;
-
-      if (pending) {
-        applySearchView(pending);
-      } else {
-        const searchParams = new URLSearchParams(window.location.search);
-        setDisplayMode(searchParams.get("layout") === "map" ? "map" : "list");
-        const restoredQuery = searchParams.get(SEARCH_QUERY_PARAM) ?? "";
-        const restoredViewMode: LogViewMode = searchParams.get(SEARCH_VIEW_PARAM)
-          === RECOMMENDED_VIEW_VALUE
-          ? "recommended"
-          : "all";
-        const restoredTags = [...new Set(searchParams.getAll(SEARCH_TAG_PARAM).filter(Boolean))];
-        setViewMode(restoredViewMode);
-        setSelectedTags(restoredTags);
-        setExternalSearch(null);
-        setQuery(restoredQuery);
-        setAppliedQuery(restoredQuery);
-        setIsComposing(false);
-      }
+      const searchParams = new URLSearchParams(window.location.search);
+      setDisplayMode(searchParams.get("layout") === "map" ? "map" : "list");
+      const restoredQuery = searchParams.get(SEARCH_QUERY_PARAM) ?? "";
+      const restoredViewMode: LogViewMode = searchParams.get(SEARCH_VIEW_PARAM)
+        === RECOMMENDED_VIEW_VALUE
+        ? "recommended"
+        : "all";
+      const restoredTags = [...new Set(searchParams.getAll(SEARCH_TAG_PARAM).filter(Boolean))];
+      setViewMode(restoredViewMode);
+      setSelectedTags(restoredTags);
+      setQuery(restoredQuery);
+      setAppliedQuery(restoredQuery);
+      setIsComposing(false);
       setIsLocationStateReady(true);
     });
 
-    return () => {
-      window.cancelAnimationFrame(restoreFrameId);
-      window.removeEventListener(PORTFOLIO_LOG_SEARCH_VIEW_EVENT, handleSearchView);
-    };
+    return () => window.cancelAnimationFrame(restoreFrameId);
   }, []);
 
   useEffect(() => {
@@ -420,7 +375,6 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
       setDisplayMode("list");
       setViewMode("all");
       setSelectedTags([]);
-      setExternalSearch(null);
       setQuery("");
       setAppliedQuery("");
       setIsComposing(false);
@@ -464,7 +418,6 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                 );
                 setQuery(submittedQuery);
                 setAppliedQuery(submittedQuery);
-                setExternalSearch(null);
                 setIsComposing(false);
               }}
             >
@@ -494,13 +447,11 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                   type="search"
                   value={query}
                   onChange={(event) => {
-                    setExternalSearch(null);
                     setQuery(event.target.value);
                   }}
                   onCompositionStart={() => setIsComposing(true)}
                   onCompositionEnd={(event) => {
                     setQuery(event.currentTarget.value);
-                    setExternalSearch(null);
                     setIsComposing(false);
                   }}
                   placeholder="제목과 내용 검색"
@@ -513,7 +464,6 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                     onClick={() => {
                       setQuery("");
                       setAppliedQuery("");
-                      setExternalSearch(null);
                       setIsComposing(false);
                     }}
                     aria-label="검색어 지우기"
@@ -532,11 +482,7 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                 aria-live="polite"
                 aria-busy={isLoading || isComposing || query !== appliedQuery}
               >
-                {externalSearch
-                  ? `${externalSearch.source === "webmcp" ? "WebMCP" : "모델 도구"} 검색 · `
-                  : viewMode === "recommended"
-                    ? "추천 순서 · "
-                    : ""}
+                {viewMode === "recommended" ? "추천 순서 · " : ""}
                 {isLoading ? "불러오는 중" : loadError ? "불러오지 못함"
                   : showingCache ? `${visiblePosts.length}개 기록 · 갱신 실패, 이전 목록 표시 중`
                     : `${visiblePosts.length}개 기록`}
@@ -644,7 +590,6 @@ export default function LogEntries({ initialList = null }: { initialList?: LogRe
                 setIsComposing(false);
                 setViewMode("all");
                 setSelectedTags([]);
-                setExternalSearch(null);
               }}
             >
               검색과 태그 초기화

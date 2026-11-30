@@ -725,8 +725,6 @@ npm test           # 순수 로직 테스트 (node --test)
   실패 표시, 선택지 버튼의 즉시 적용과 미리보기
 - `tests/features/chat/transport/chatAvailability.test.mjs` — 액션 기반 연결 확인, 시간 초과·오프라인 반영,
   자동 조회 없음
-- `tests/features/webmcp/logViewContract.test.mjs` — 기록 검색 결과를 목록
-  화면 상태로 좁히는 계약
 - `tests/scripts/local-fonts.test.mjs` — 로컬 폰트 파일·해시·라이선스와 외부 Google Fonts 요청 제거
 - `tests/scripts/theme.test.mjs` — 다크 표면·버튼 대비, 라이트 테마와 저장 팔레트 보존
 - `tests/features/experiments/data/agentExperiments.test.mjs` — 실험별 제작 모델·버전·음악 제작 경로와 숨김 상태

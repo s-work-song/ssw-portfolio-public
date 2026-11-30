@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { after, before, beforeEach, test } from 'node:test';
 import { $ZodError } from 'zod/v4/core';
 import {
-  getPortfolioLog, getPortfolioLogOutline, findRelatedPortfolioLogs,
+  getPortfolioLog,
   listPortfolioLogs, LogApiError, portfolioLogHref,
-  resolvePortfolioLogTarget, searchPortfolioLogs, clearPortfolioLogCache,
+  clearPortfolioLogCache,
   canUseCachedLogOnError, getRecentPortfolioLogDetail, getRecentPortfolioLogList,
   invalidatePortfolioLogCache, rememberInitialLogList,
 } from '../../../../src/features/logs/api/logApi.ts';
@@ -404,20 +404,7 @@ test('API: 서버 주소 누락은 요청하지 않고 기존 설정 오류로 �
   } finally { process.env.NEXT_PUBLIC_RAG_API_BASE_URL = current; }
 });
 
-test('API: 이번 범위 밖 검색·목차·이동·연관 조회와 링크 계약을 유지한다', async (t) => {
-  const payload = { unchangedContract: true };
-  const requests = [];
-  t.mock.method(globalThis, 'fetch', async (url) => { requests.push(url); return jsonResponse(payload); });
-  assert.deepEqual(await searchPortfolioLogs({ query: ' 검색 ', tags: ['개발', 'AI'], limit: 3 }), payload);
-  assert.deepEqual(await getPortfolioLogOutline('test-log'), payload);
-  assert.deepEqual(await resolvePortfolioLogTarget('test-log', 'log-section-1'), payload);
-  assert.deepEqual(await findRelatedPortfolioLogs('test-log', 2), payload);
-  assert.equal(requests[0].searchParams.get('q'), '검색');
-  assert.deepEqual(requests[0].searchParams.getAll('tag'), ['개발', 'AI']);
-  assert.equal(requests[0].searchParams.get('limit'), '3');
-  assert.equal(requests[1].pathname, '/api/logs/test-log/outline');
-  assert.equal(requests[2].searchParams.get('sectionId'), 'log-section-1');
-  assert.equal(requests[3].searchParams.get('limit'), '2');
+test('API: 기록 상세 링크 계약을 유지한다', () => {
   assert.equal(portfolioLogHref('한글/기록', 'log-section-1'), '/about-me/log/%ED%95%9C%EA%B8%80%2F%EA%B8%B0%EB%A1%9D/#log-section-1');
 });
 

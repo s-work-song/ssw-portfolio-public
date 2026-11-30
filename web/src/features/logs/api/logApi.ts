@@ -29,58 +29,6 @@ export function invalidatePortfolioLogCache(): void {
 // 호출부 import는 유지하고, 타입의 정의 원본만 검증 스키마로 옮긴다.
 export type { LogDetailResponse, LogListResponse, LogPost, LogSummary } from "./logResponseSchemas.ts";
 
-/** 기록 본문의 소제목 하나다. level은 제목 깊이이고 route는 그 소제목으로 바로 가는 경로다. */
-export type LogSectionSummary = {
-  id: string;
-  title: string;
-  level: number;
-  route: string;
-};
-
-/** 검색에 걸린 기록 한 건이다. matchedTokens는 실제로 맞은 낱말이라 결과를 좁히는 근거가 된다. */
-export type LogSearchMatch = LogSummary & {
-  matchedTokens: string[];
-  route: string;
-  matchingSections: Array<{
-    id: string;
-    title: string;
-    excerpt: string;
-    route: string;
-  }>;
-};
-
-/** 검색 응답이다. query·tags에는 서버가 해석한 조건이 그대로 담겨 돌아온다. */
-export type LogSearchResponse = {
-  query: string;
-  tags: string[];
-  total: number;
-  matches: LogSearchMatch[];
-};
-
-/** 기록 하나의 목차 응답이다. 요약에 소제목 목록을 더한 형태다. */
-export type LogOutlineResponse = LogSummary & {
-  route: string;
-  sections: LogSectionSummary[];
-};
-
-/** slug·소제목을 실제 이동 경로로 푼 결과다. section이 null이면 글 첫머리를 가리킨다. */
-export type LogTargetResponse = {
-  slug: string;
-  title: string;
-  route: string;
-  section: { id: string; title: string } | null;
-};
-
-/** 관련 기록 응답이다. 어떤 태그와 낱말이 겹쳐서 골랐는지를 함께 돌려준다. */
-export type RelatedLogsResponse = {
-  source: { slug: string; title: string };
-  matches: Array<LogSummary & {
-    commonTags: string[];
-    commonKeywords: string[];
-    route: string;
-  }>;
-};
-
 /**
  * 기록 조회가 실패했음을 알리는 예외다.
  *
@@ -128,13 +76,12 @@ function apiUrl(path: string): URL {
  * 아닐 수 있어서인데, 그 덕에 상태 코드만이라도 문구에 담을 수 있다. 서버가
  * message를 내려 줬으면 그쪽을 우선한다.
  *
- * 목록·상세는 전달된 스키마로 한 번 검증한다. 형식 오류는 기존 오류 UI가
- * 처리할 LogApiError로 바꾸고, 필드별 진단은 cause에만 둔다. 아직 전환하지
- * 않은 검색·목차·이동·연관 조회는 기존 타입 단언을 유지한다.
+ * 응답은 전달된 스키마로 한 번 검증한다. 형식 오류는 기존 오류 UI가
+ * 처리할 LogApiError로 바꾸고, 필드별 진단은 cause에만 둔다.
  * 실제 네트워크 요청은 no-store다. 목록·상세의 짧은 메모리 캐시와 분리해
  * 수동 새로고침이 브라우저 HTTP 캐시의 옛 응답을 돌려주지 않게 한다.
  */
-async function requestJson<T>(url: URL, signal?: AbortSignal, schema?: ZodMiniType<T>): Promise<T> {
+async function requestJson<T>(url: URL, signal: AbortSignal | undefined, schema: ZodMiniType<T>): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -161,14 +108,11 @@ async function requestJson<T>(url: URL, signal?: AbortSignal, schema?: ZodMiniTy
       { retryable: response.status === 408 || response.status === 429 || response.status >= 500 },
     );
   }
-  if (schema) {
-    const result = schema.safeParse(payload);
-    if (!result.success) {
-      throw new LogApiError("기록 서버 응답 형식이 올바르지 않습니다.", { cause: result.error, retryable: true });
-    }
-    return result.data;
+  const result = schema.safeParse(payload);
+  if (!result.success) {
+    throw new LogApiError("기록 서버 응답 형식이 올바르지 않습니다.", { cause: result.error, retryable: true });
   }
-  return payload as T;
+  return result.data;
 }
 
 /**
@@ -233,67 +177,3 @@ export function getRecentPortfolioLogDetail(slug: string) {
   return logDetailCache.getRecent(logDetailUrl(slug).href);
 }
 
-/**
- * 기록을 검색한다. 입력을 unknown으로 받는 이유는 호출부가 도구 실행 결과이기 때문이다.
- *
- * WebMCP 클라이언트나 서버 모델이 넘긴 값은 타입을 보장할 수 없어, 여기서
- * 문자열로 강제하고 공백만 남는 값은 조건에서 뺀다. tags는 배열일 때만 받아
- * 항목마다 append하므로 태그 여러 개로 좁힐 수 있고, 배열이 아니면 조용히 무시한다.
- * limit은 값이 있기만 하면 문자열로 바꿔 그대로 넘기고 범위 판단은 서버에 맡긴다.
- */
-export function searchPortfolioLogs(
-  input: { query?: unknown; tags?: unknown; limit?: unknown },
-  signal?: AbortSignal,
-): Promise<LogSearchResponse> {
-  const url = apiUrl("/api/logs/search");
-  const query = String(input.query ?? "").trim();
-  if (query) url.searchParams.set("q", query);
-  if (Array.isArray(input.tags)) {
-    input.tags.forEach((tag) => {
-      const normalized = String(tag).trim();
-      if (normalized) url.searchParams.append("tag", normalized);
-    });
-  }
-  if (input.limit !== undefined) url.searchParams.set("limit", String(input.limit));
-  return requestJson(url, signal);
-}
-
-/** 기록 하나의 소제목 목록을 가져온다. 본문 전체를 받지 않고 어디로 보낼지 정할 때 쓴다. */
-export function getPortfolioLogOutline(
-  slug: string,
-  signal?: AbortSignal,
-): Promise<LogOutlineResponse> {
-  return requestJson(apiUrl(`/api/logs/${encodeURIComponent(slug)}/outline`), signal);
-}
-
-/**
- * slug와 소제목 id를 실제 이동 경로로 푼다.
- *
- * 경로 규칙을 프런트가 짐작하지 않고 서버가 확인해 준 값을 쓰기 위한 조회다.
- * sectionId를 생략하면 글 첫머리를 가리키는 결과가 돌아온다.
- */
-export function resolvePortfolioLogTarget(
-  slug: string,
-  sectionId?: string,
-  signal?: AbortSignal,
-): Promise<LogTargetResponse> {
-  const url = apiUrl(`/api/logs/${encodeURIComponent(slug)}/resolve`);
-  if (sectionId) url.searchParams.set("sectionId", sectionId);
-  return requestJson(url, signal);
-}
-
-/**
- * 어떤 기록과 이어 읽을 만한 글을 찾는다.
- *
- * limit도 도구에서 넘어올 수 있어 unknown으로 받고, 값이 있을 때만 문자열로
- * 바꿔 실어 보낸다. 판단은 서버가 한다.
- */
-export function findRelatedPortfolioLogs(
-  slug: string,
-  limit?: unknown,
-  signal?: AbortSignal,
-): Promise<RelatedLogsResponse> {
-  const url = apiUrl(`/api/logs/${encodeURIComponent(slug)}/related`);
-  if (limit !== undefined) url.searchParams.set("limit", String(limit));
-  return requestJson(url, signal);
-}
