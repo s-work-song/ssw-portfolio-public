@@ -11,6 +11,8 @@
 import { ACTION_ROUTES } from '../chat/constants.ts';
 import { AGENT_EXPERIMENT_VIEW_TARGETS, type AgentExperimentViewAction } from '../experiments/data/agentExperimentViewTargets.ts';
 import { readAgentExperimentAnchor } from '../portfolio-tools/experimentNavigation.ts';
+import { isResearchTabId, researchTabForAnchor } from '../research/navigation/researchAnchors.ts';
+import type { ResearchTabId } from '../research/data/research.ts';
 import {
   PORTFOLIO_RESEARCH_YEARS,
   PORTFOLIO_VIEW_ACTIONS,
@@ -27,8 +29,12 @@ import type {
 
 export { PORTFOLIO_VIEW_ACTIONS, PORTFOLIO_RESEARCH_YEARS };
 
-/** 연구 패널의 DOM id 접미사에서 탭 식별자로 가는 표다. */
-const RESEARCH_TAB_BY_PANEL_ID: Readonly<Record<string, ChatPortfolioResearchTab>> = {
+/**
+ * 화면의 연구 탭 id에서 도구가 보고하는 탭 이름으로 가는 표다.
+ * 어느 앵커가 어느 탭에 속하는지는 `research/navigation`이 쥐고, 여기서는 이름만 바꾼다.
+ * 화면은 `overview`·`meta`, 도구는 `timeline`·`tools`로 부른다.
+ */
+const TOOL_RESEARCH_TAB: Readonly<Record<ResearchTabId, ChatPortfolioResearchTab>> = {
   overview: 'timeline',
   optimization: 'optimization',
   cpu: 'cpu',
@@ -36,35 +42,6 @@ const RESEARCH_TAB_BY_PANEL_ID: Readonly<Record<string, ChatPortfolioResearchTab
   serialization: 'serialization',
   meta: 'tools',
   'open-weight': 'open-weight',
-};
-
-/** 앵커 id에서 그 앵커가 속한 연구 탭으로 가는 표다. */
-const RESEARCH_TAB_BY_ANCHOR: Readonly<Record<string, ChatPortfolioResearchTab>> = {
-  'research-timeline-overview': 'timeline',
-  'research-timeline': 'timeline',
-  'research-panel-overview': 'timeline',
-  'research-optimization-overview': 'optimization',
-  'research-optimization-caution': 'optimization',
-  'research-benchmark-code': 'optimization',
-  'research-csharp-optimization': 'optimization',
-  'research-panel-optimization': 'optimization',
-  'research-cpu-simd': 'cpu',
-  'research-counting-sort': 'cpu',
-  'research-panel-cpu': 'cpu',
-  'research-memory-layout': 'memory',
-  'research-memory-mmf': 'memory',
-  'research-panel-memory': 'memory',
-  'research-serialization-packing': 'serialization',
-  'research-serialization-bandwidth': 'serialization',
-  'research-panel-serialization': 'serialization',
-  'research-tools-ai': 'tools',
-  'research-ai-verification': 'tools',
-  'research-panel-meta': 'tools',
-  'research-chatbot-architecture': 'open-weight',
-  'research-training-data': 'open-weight',
-  'research-training-line': 'open-weight',
-  'research-training-examples': 'open-weight',
-  'research-panel-open-weight': 'open-weight',
 };
 
 /** 내부 레거시 UI 어댑터만 예전 상세 액션을 해석한다. 공개 스키마와 분리한다. */
@@ -549,10 +526,7 @@ function activeResearchTab(): ChatPortfolioResearchTab | null {
     '#research-experiments .research-panel-content[id^="research-panel-"]',
   );
   const panelId = panel?.id.replace(/^research-panel-/u, '') ?? '';
-  // constructor 같은 프로토타입 키가 함수로 잡히지 않게 자체 속성만 본다.
-  return Object.hasOwn(RESEARCH_TAB_BY_PANEL_ID, panelId)
-    ? RESEARCH_TAB_BY_PANEL_ID[panelId]
-    : null;
+  return isResearchTabId(panelId) ? TOOL_RESEARCH_TAB[panelId] : null;
 }
 
 /**
@@ -665,10 +639,8 @@ export function readPortfolioViewState(pathname: string): ChatPortfolioViewState
       }
     } else if (researchTab) {
       researchYear = null;
-      const anchorTab =
-        anchor && Object.hasOwn(RESEARCH_TAB_BY_ANCHOR, anchor)
-          ? RESEARCH_TAB_BY_ANCHOR[anchor]
-          : null;
+      const anchorPanel = anchor ? researchTabForAnchor(anchor) : null;
+      const anchorTab = anchorPanel ? TOOL_RESEARCH_TAB[anchorPanel] : null;
       if (anchor && anchorTab !== researchTab) {
         anchor = null;
       }

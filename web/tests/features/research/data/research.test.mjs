@@ -10,6 +10,7 @@ import {
   researchOptimizationTabs,
   researchPrimaryTabFromTab,
 } from '../../../../src/features/research/data/research.ts';
+import { researchTabForAnchor } from '../../../../src/features/research/navigation/researchAnchors.ts';
 import {
   avx512Products,
   avx512SubsetGroups,
@@ -35,11 +36,10 @@ test('성능 최적화 하위 탭 이동은 각 탭의 첫 앵커로 가고, 그
     'research-memory': ['research-memory-layout', 'memory'],
     'research-serialization': ['research-serialization-packing', 'serialization'],
   };
-  const viewer = await readFile(new URL('../../../../src/features/research/ui/ResearchViewer.tsx', import.meta.url), 'utf8');
   for (const [action, [anchor, tab]] of Object.entries(expected)) {
     const target = resolvePortfolioViewTarget(action);
     assert.equal(target.route, `/about-me/research#${anchor}`, action);
-    assert.match(viewer, new RegExp(`'${anchor}': '${tab}'`, 'u'));
+    assert.equal(researchTabForAnchor(anchor), tab, anchor);
   }
 });
 
@@ -60,16 +60,13 @@ test('도구 & SI 접목 탭 이동은 다른 하위 탭처럼 탭의 첫 카드
 
 
 test('챗봇 구조 실험 카드로 바로 이동하고, 도착한 앵커를 오픈웨이트 모델 실험 탭 위치로 읽는다', async () => {
-  const viewer = await readFile(new URL('../../../../src/features/research/ui/ResearchViewer.tsx', import.meta.url), 'utf8');
   const target = resolvePortfolioViewTarget('research-chatbot-architecture');
   assert.equal(target.route, '/about-me/research#research-chatbot-architecture');
-  assert.match(viewer, /'research-chatbot-architecture': 'open-weight'/u);
-  const view = await readFile(new URL('../../../../src/features/webmcp/portfolioView.ts', import.meta.url), 'utf8');
-  assert.match(view, /'research-chatbot-architecture': 'open-weight'/u);
+  // 연구 화면과 도구의 위치 보고가 같은 표(research/navigation)로 이 앵커를 오픈웨이트 탭에 둔다.
+  assert.equal(researchTabForAnchor('research-chatbot-architecture'), 'open-weight');
 });
 
 test('오픈웨이트 모델 실험 탭과 학습 데이터 카드로 바로 이동하고, 각 앵커가 오픈웨이트 모델 실험 탭을 연다', async () => {
-  const viewer = await readFile(new URL('../../../../src/features/research/ui/ResearchViewer.tsx', import.meta.url), 'utf8');
   const view = await readFile(new URL('../../../../src/features/webmcp/portfolioView.ts', import.meta.url), 'utf8');
   const cards = await readFile(new URL('../../../../src/features/research/ui/TrainingDataCards.tsx', import.meta.url), 'utf8');
   for (const [action, anchor] of [
@@ -78,8 +75,7 @@ test('오픈웨이트 모델 실험 탭과 학습 데이터 카드로 바로 이
     ['research-training-examples', 'research-training-examples'],
   ]) {
     assert.equal(resolvePortfolioViewTarget(action).route, `/about-me/research#${anchor}`, action);
-    assert.match(viewer, new RegExp(`'${anchor}': 'open-weight'`, 'u'), anchor);
-    assert.match(view, new RegExp(`'${anchor}': 'open-weight'`, 'u'), anchor);
+    assert.equal(researchTabForAnchor(anchor), 'open-weight', anchor);
   }
   for (const anchor of ['research-training-data', 'research-training-line', 'research-training-examples']) {
     assert.ok(cards.includes(`id="${anchor}" tabIndex={-1}`), anchor);
@@ -89,8 +85,7 @@ test('오픈웨이트 모델 실험 탭과 학습 데이터 카드로 바로 이
 
 test('챗봇 구조 실험 카드는 오픈웨이트 모델 실험 탭에 있고 다섯 단계와 관찰 범위를 함께 보여 준다', async () => {
   const panels = await readFile(new URL('../../../../src/features/research/ui/ResearchPanels.tsx', import.meta.url), 'utf8');
-  const viewer = await readFile(new URL('../../../../src/features/research/ui/ResearchViewer.tsx', import.meta.url), 'utf8');
-  assert.match(viewer, /'research-chatbot-architecture': 'open-weight'/u);
+  assert.equal(researchTabForAnchor('research-chatbot-architecture'), 'open-weight');
   const card = panels.slice(panels.indexOf('id="research-chatbot-architecture"'));
   assert.ok(panels.indexOf("activeTab === 'open-weight'") < panels.indexOf('id="research-chatbot-architecture"'));
   assert.ok(panels.indexOf("activeTab === 'meta'") < panels.indexOf("activeTab === 'open-weight'"));
@@ -136,7 +131,7 @@ test('학창 시절 이동은 타임라인 탭·두 카드·실제로 보이는 
   assert.equal(yearTarget.route, '/about-me/research#research-year-2011');
   assert.equal(resolvePortfolioViewTarget('expand-research-year-details', '2011').researchYear, '2011');
   const viewer = await readFile(new URL('../../../../src/features/research/ui/ResearchViewer.tsx', import.meta.url), 'utf8');
-  assert.match(viewer, /'research-year-2011': 'overview'/);
+  assert.equal(researchTabForAnchor('research-year-2011'), 'overview');
   assert.match(viewer, /addEventListener\('hashchange', selectHashTarget\)/);
   const timeline = await readFile(new URL('../../../../src/features/profile/ui/CareerTimeline.tsx', import.meta.url), 'utf8');
   assert.equal(timeline.split('item.year ?? item.period.match(/\\d{4}/u)?.[0]').length - 1, 2);
@@ -192,7 +187,6 @@ test('학창 시절 이동은 타임라인 탭·두 카드·실제로 보이는 
 
 test('최적화 탭의 주의점 카드는 벤치마크 목록 뒤에 놓이고 숨겨 둔 기록 깨기는 드러내지 않는다', async () => {
   const panels = await readFile(new URL('../../../../src/features/research/ui/ResearchPanels.tsx', import.meta.url), 'utf8');
-  const viewer = await readFile(new URL('../../../../src/features/research/ui/ResearchViewer.tsx', import.meta.url), 'utf8');
   const tab = panels.slice(panels.indexOf("activeTab === 'optimization'"), panels.indexOf("activeTab === 'cpu'"));
   const overview = tab.indexOf('id="research-optimization-overview"');
   const caution = tab.indexOf('id="research-optimization-caution"');
@@ -206,10 +200,8 @@ test('최적화 탭의 주의점 카드는 벤치마크 목록 뒤에 놓이고 
   const card = tab.slice(caution);
   // 기록 깨기는 숨긴 이스터에그라 개요 카드에 드러내지 않는다.
   assert.doesNotMatch(card, /토발즈|Torvalds|painful|악랄|🥚|기록 깨기/u);
-  assert.match(viewer, /'research-optimization-caution': 'optimization'/u);
-  // 채팅이 현재 위치를 읽을 때도 이 카드를 성능 최적화 탭으로 본다.
-  const portfolioView = await readFile(new URL('../../../../src/features/webmcp/portfolioView.ts', import.meta.url), 'utf8');
-  assert.match(portfolioView, /'research-optimization-caution': 'optimization'/u);
+  // 연구 화면도, 채팅이 현재 위치를 읽을 때도 같은 표로 이 카드를 성능 최적화 탭으로 본다.
+  assert.equal(researchTabForAnchor('research-optimization-caution'), 'optimization');
 });
 
 test('SIMD 카드의 기록 깨기는 접힌 채 두고 소개 페이지와 최적화 개요에는 나오지 않는다', async () => {

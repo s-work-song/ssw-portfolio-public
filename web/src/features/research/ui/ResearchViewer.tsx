@@ -19,6 +19,7 @@ import {
   CHAT_ACTION_IN_PAGE_TAB_EVENT,
   type ChatActionInPageTabDetail,
 } from '@/features/chat/navigation';
+import { researchTabForAnchor } from '@/features/research/navigation/researchAnchors';
 import ResearchPanels from '@/features/research/ui/ResearchPanels';
 import ResearchTabs from '@/features/research/ui/ResearchTabs';
 import { useResearchTabs } from '@/features/research/hooks/useResearchTabs';
@@ -33,44 +34,8 @@ const RESEARCH_PANEL_EXIT_DURATION_MS = 150;
 const RESEARCH_PANEL_ENTRY_FALLBACK_MS = 600;
 const RESEARCH_TAB_ATTRACTION_MS = 520;
 
-const RESEARCH_ACTION_TARGET_TABS: Readonly<
-  Record<string, ResearchTabId>
-> = {
-  'research-timeline-overview': 'overview',
-  'research-timeline': 'overview',
-  'research-year-2011': 'overview',
-  'research-year-2022': 'overview',
-  'research-year-2023': 'overview',
-  'research-year-2024': 'overview',
-  'research-year-2025': 'overview',
-  'research-year-2026': 'overview',
-  'research-optimization-overview': 'optimization',
-  'research-optimization-caution': 'optimization',
-  'research-benchmark-code': 'optimization',
-  'research-csharp-optimization': 'optimization',
-  'research-cpu-simd': 'cpu',
-  'research-counting-sort': 'cpu',
-  'research-memory-layout': 'memory',
-  'research-memory-mmf': 'memory',
-  'research-serialization-packing': 'serialization',
-  'research-serialization-bandwidth': 'serialization',
-  'research-tools-ai': 'meta',
-  'research-ai-verification': 'meta',
-  'research-chatbot-architecture': 'open-weight',
-  'research-training-data': 'open-weight',
-  'research-training-line': 'open-weight',
-  'research-training-examples': 'open-weight',
-};
-
 function researchTabFromHash(hash: string): ResearchTabId | null {
-  const anchor = decodeURIComponent(hash.replace(/^#/u, ''));
-  if (RESEARCH_ACTION_TARGET_TABS[anchor]) {
-    return RESEARCH_ACTION_TARGET_TABS[anchor];
-  }
-  const prefix = 'research-panel-';
-  if (!anchor.startsWith(prefix)) return null;
-  const requestedId = anchor.slice(prefix.length);
-  return researchTabs.find(({ id }) => id === requestedId)?.id ?? null;
+  return researchTabForAnchor(decodeURIComponent(hash.replace(/^#/u, '')));
 }
 
 export default function ResearchViewer() {
