@@ -170,7 +170,6 @@
 .details dl { margin: 0; display: grid; gap: 12px; font-size: .85rem; line-height: 1.6; }
 .details dt { color: var(--text-mute); font-size: .75rem; }
 .details dd { margin: 3px 0 0; color: var(--text-dim); overflow-wrap: anywhere; }
-.modelVia { display: block; margin-top: 3px; color: var(--text-mute); font-size: .75rem; }
 .details a { display: inline-flex; gap: 24px; align-items: center; min-height: 42px; padding: 8px 14px; border-radius: 8px; background: var(--accent, #6366f1); color: white; font-size: .875rem; font-weight: 600; text-decoration: none; }
 /* 직접 실행 버튼은 대표 실험 카드처럼 오른쪽에 붙인다. */
 .details > a { align-self: flex-end; }

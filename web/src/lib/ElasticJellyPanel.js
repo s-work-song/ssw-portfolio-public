@@ -62,9 +62,6 @@ class ElasticJellyPanel {
     // 마스킹 클리핑을 적용할 콘텐츠 래퍼 엘리먼트 선택 (배경 캔버스는 잘리지 않게 제외)
     this.wrapper = panelElement.querySelector('.chat-content-wrapper');
 
-    // 패널 내부의 입력 폼, 헤더, 메시지 영역 선택
-    this.contents = panelElement.querySelectorAll('.chat-header, .chat-body, .chat-input');
-
     // 캔버스 자체의 페이드 효과를 위한 초기 설정
     this.canvas.style.transition = 'none';
     this.canvas.style.opacity = '1';

@@ -94,11 +94,6 @@ export const AGENT_EXPERIMENT_CATEGORY_TAB_LABELS: Record<AgentExperiment['categ
   '리깅': '리깅',
 };
 
-export function agentExperimentGroupFor(category: AgentExperiment['category']): AgentExperimentGroup {
-  return AGENT_EXPERIMENT_GROUPS.find((group) =>
-    (group.categories as readonly string[]).includes(category))!;
-}
-
 /** 대분류·분류는 첫 공개 작품을 선택하고, 기존 작품별 직접 링크도 유지한다. */
 export function agentExperimentForAnchor(
   experiments: readonly AgentExperiment[],

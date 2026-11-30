@@ -677,15 +677,6 @@
   background: var(--chat-bg-soft);
 }
 
-/*
- * 검색 결과만으로 만든 답변은 배지 하나로는 긴 본문에서 구분되지 않는다.
- * 본문 전체에 좌측 테두리와 옅은 배경을 줘 어디까지가 그 답변인지 보이게 한다.
- */
-.fallbackMessage {
-  border-left: 3px solid #c98300;
-  background: color-mix(in srgb, #c98300 7%, var(--chat-bg-soft));
-}
-
 .userMessage {
   align-self: flex-end;
   border-bottom-right-radius: 4px;
@@ -776,17 +767,6 @@
   min-width: 0;
 }
 
-.offlineBadge {
-  display: inline-block;
-  margin-bottom: 8px;
-  padding: 4px 7px;
-  border: 1px solid #c98300;
-  border-radius: 999px;
-  background: rgba(201, 131, 0, 0.1);
-  color: #9a6200;
-  font-size: 10px;
-}
-
 .stoppedBadge,
 .failedBadge {
   display: inline-block;
@@ -808,20 +788,6 @@
   color: var(--chat-accent);
   font-size: var(--chat-control-font-size, 12px);
   line-height: 1.5;
-}
-
-.modelProgress {
-  margin: 0 0 8px;
-  color: var(--chat-dim);
-  font-size: var(--chat-control-font-size, 12px);
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.modelProgress > span {
-  margin-right: 4px;
-  color: var(--chat-accent);
-  font-size: 0.9em;
 }
 
 .generationDots {
@@ -1275,15 +1241,13 @@
 .clarification:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .clarification:not(:last-child) { margin-bottom: 12px; }
 
-.clarificationHint,
-.clarificationCurrent {
+.clarificationHint {
   margin: 0;
   color: var(--chat-dim);
   font-size: var(--chat-control-font-size, 12px);
   line-height: 1.55;
 }
 
-.clarificationCurrent { color: var(--chat-text); font-weight: 700; }
 .clarificationChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 7px; }
 
 .clarificationChoice {
@@ -1329,26 +1293,11 @@
 
 /* 두 줄 높이를 미리 잡아, 글자가 흘러나오는 동안 말풍선 높이가 출렁이지 않게 한다. */
 .settingChoicePreview p { min-height: 3.2em; margin: 0; color: var(--chat-text); line-height: 1.6; }
-.clarificationOrdinal { font-size: .85em; }
 .clarificationLabel { min-width: 0; overflow-wrap: anywhere; }
 .clarificationSwatch { width: 13px; height: 13px; flex: 0 0 13px; border: 1px solid var(--chat-border); border-radius: 50%; background: var(--clarification-swatch); }
 .clarificationCurrentBadge { margin-left: auto; color: var(--chat-text); font-size: .85em; white-space: nowrap; }
 
-.clarificationCancel {
-  justify-self: start;
-  min-height: 36px;
-  padding: 7px 9px;
-  border: 1px solid var(--chat-border);
-  border-radius: 8px;
-  background: var(--chat-bg);
-  color: var(--chat-text);
-  font: inherit;
-  font-size: var(--chat-control-font-size, 12px);
-  cursor: pointer;
-}
-
-.clarificationChoice:focus-visible,
-.clarificationCancel:focus-visible { outline: 2px solid var(--chat-text); outline-offset: 2px; }
+.clarificationChoice:focus-visible { outline: 2px solid var(--chat-text); outline-offset: 2px; }
 :global(:root[data-motion='off']) .clarificationChoice { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .clarificationChoice { transition: none; }
