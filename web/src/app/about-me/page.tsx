@@ -16,7 +16,7 @@ import AiWorkflowPreview from '@/features/ai-workflow/ui/AiWorkflowPreview';
 import ArchitecturePreview from '@/features/architecture/ui/ArchitecturePreview';
 import OptimizationPreview from '@/features/research/ui/OptimizationPreview';
 import SiTerminologyNotice from '@/features/ai-workflow/ui/SiTerminologyNotice';
-import { aboutArchiveProjects, aboutDestinations, aboutProjects } from '@/features/overview/data/about';
+import { aboutArchiveProjects, aboutDestinations, aboutOverview, aboutProjects, aboutSectionHeadings } from '@/features/overview/data/about';
 import { openWeightExperiments } from '@/features/experiments/data/openWeightExperiments';
 
 export const metadata = {
@@ -42,7 +42,7 @@ export default function OverviewPage() {
         <SeasonDecoration slot="intro" />
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <h2 style={{ fontSize: 'clamp(1.5rem, 5vw, 2.25rem)', fontWeight: 800, margin: 0, color: 'var(--text)' }}>
-            안녕하세요, 송상운입니다.
+            {aboutOverview.title}
           </h2>
           <div style={{
             display: 'flex',
@@ -53,12 +53,11 @@ export default function OverviewPage() {
             color: 'var(--text-dim)',
             maxWidth: '850px'
           }}>
-            <p style={{ margin: 0 }}>
-              하드웨어의 성능과 한계를 직접 측정하는 취미에서 출발해, CPU·주기억장치·보조기억장치에서 데이터가 처리되고 저장되는 방식을 살펴왔습니다. 구성 요소 간 데이터 전송과 외부 유무선 통신에서 대역폭이 성능에 미치는 영향까지 함께 고려하며, 컴퓨팅 시스템 전반의 동작 원리를 탐구해 왔습니다.
-            </p>
-            <p style={{ margin: 0 }}>
-              소프트웨어 개발에서는 객체지향과 설계 원칙, 디자인 패턴을 단순히 암기하는 데 그치지 않고, 실제 문제 해결에 효과적으로 적용하는 방법을 고민해 왔습니다. 이를 바탕으로 AI·SI(Super Intelligence, 초지능) 에이전트와 협업하며 개발 과정의 생산성을 높이는 에이전트 네이티브 소프트웨어 엔지니어를 지향하고 있습니다.
-            </p>
+            {aboutOverview.paragraphs.map((paragraph) => (
+              <p key={paragraph} style={{ margin: 0 }}>
+                {paragraph}
+              </p>
+            ))}
           </div>
         </div>
       </Panel>
@@ -124,13 +123,13 @@ export default function OverviewPage() {
           }}
         >
           <p style={{ margin: '0 0 8px', color: 'var(--decor-accent-text)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-            Archive
+            {aboutSectionHeadings.archive.eyebrow}
           </p>
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
-            과거 작업 아카이브
+            {aboutSectionHeadings.archive.title}
           </h3>
           <p style={{ margin: '10px 0 0', color: 'var(--text-dim)' }}>
-            AI·SI 에이전트를 본격적으로 활용하기 전에 직접 구현하고 사용했던 작업과 실험을 실행 화면과 함께 정리했습니다.
+            {aboutSectionHeadings.archive.intro}
           </p>
         </div>
         <ArchiveProjectShowcase projects={aboutArchiveProjects} />
@@ -149,13 +148,13 @@ export default function OverviewPage() {
           }}
         >
           <p style={{ margin: '0 0 8px', color: 'var(--decor-accent-text)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-            Projects
+            {aboutSectionHeadings.projects.eyebrow}
           </p>
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
-            AI·SI(Super Intelligence, 초지능) 협업 프로젝트
+            {aboutSectionHeadings.projects.title}
           </h3>
           <p style={{ margin: '10px 0 0', color: 'var(--text-dim)' }}>
-            요구사항과 운영 환경에 맞춰 구조와 기술을 선택하고, AI·SI 에이전트의 구현 결과를 검토·테스트하며 진행한 프로젝트입니다.
+            {aboutSectionHeadings.projects.intro}
           </p>
         </div>
         <ProjectCardGrid projects={aboutProjects} />
@@ -172,13 +171,13 @@ export default function OverviewPage() {
           }}
         >
           <p style={{ margin: '0 0 8px', color: 'var(--decor-accent-text)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-            Open-weight Experiments
+            {aboutSectionHeadings.openWeight.eyebrow}
           </p>
           <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 'clamp(1.35rem, 3vw, 1.75rem)' }}>
-            오픈웨이트 모델 실험
+            {aboutSectionHeadings.openWeight.title}
           </h3>
           <p style={{ margin: '10px 0 0', color: 'var(--text-dim)' }}>
-            오픈웨이트 모델을 직접 실행하고 서비스에 연결하며, 이미지·영상 생성과 파인튜닝을 실험합니다.
+            {aboutSectionHeadings.openWeight.intro}
           </p>
         </div>
         <ProjectCardGrid projects={openWeightExperiments} />

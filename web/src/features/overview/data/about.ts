@@ -4,6 +4,43 @@
  * 섹션 추가가 기존 카드 JSX 수정으로 이어지지 않는다(OCP).
  */
 
+/**
+ * 소개 첫 화면(#portfolio-overview)의 인사와 소개 문단이다.
+ * 광장 전시 스냅숏 도구(샘플 저장소)도 이 값을 그대로 불러 로비 글로 쓴다.
+ */
+export const aboutOverview = {
+  title: '안녕하세요, 송상운입니다.',
+  paragraphs: [
+    '하드웨어의 성능과 한계를 직접 측정하는 취미에서 출발해, CPU·주기억장치·보조기억장치에서 데이터가 처리되고 저장되는 방식을 살펴왔습니다. 구성 요소 간 데이터 전송과 외부 유무선 통신에서 대역폭이 성능에 미치는 영향까지 함께 고려하며, 컴퓨팅 시스템 전반의 동작 원리를 탐구해 왔습니다.',
+    '소프트웨어 개발에서는 객체지향과 설계 원칙, 디자인 패턴을 단순히 암기하는 데 그치지 않고, 실제 문제 해결에 효과적으로 적용하는 방법을 고민해 왔습니다. 이를 바탕으로 AI·SI(Super Intelligence, 초지능) 에이전트와 협업하며 개발 과정의 생산성을 높이는 에이전트 네이티브 소프트웨어 엔지니어를 지향하고 있습니다.',
+  ],
+} as const;
+
+/** 소개 페이지의 프로젝트 구역 머리 글(영문 표지, 제목, 소개 문단). 화면 순서대로 둔다. 앵커 id는 페이지에 있다. */
+export interface AboutSectionHeading {
+  eyebrow: string;
+  title: string;
+  intro: string;
+}
+
+export const aboutSectionHeadings = {
+  archive: {
+    eyebrow: 'Archive',
+    title: '과거 작업 아카이브',
+    intro: 'AI·SI 에이전트를 본격적으로 활용하기 전에 직접 구현하고 사용했던 작업과 실험을 실행 화면과 함께 정리했습니다.',
+  },
+  projects: {
+    eyebrow: 'Projects',
+    title: 'AI·SI(Super Intelligence, 초지능) 협업 프로젝트',
+    intro: '요구사항과 운영 환경에 맞춰 구조와 기술을 선택하고, AI·SI 에이전트의 구현 결과를 검토·테스트하며 진행한 프로젝트입니다.',
+  },
+  openWeight: {
+    eyebrow: 'Open-weight Experiments',
+    title: '오픈웨이트 모델 실험',
+    intro: '오픈웨이트 모델을 직접 실행하고 서비스에 연결하며, 이미지·영상 생성과 파인튜닝을 실험합니다.',
+  },
+} as const satisfies Record<string, AboutSectionHeading>;
+
 export interface AboutDestination {
   title: string;
   href: string;
