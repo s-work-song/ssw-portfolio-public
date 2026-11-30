@@ -296,11 +296,17 @@
     width: 34px;
   }
 
+  /* 왼쪽 단추(14px)에 붙여 화면 양옆 여백을 같게 하고, 곡이 많아도 위로 화면 밖까지 자라지 않게
+   * 단추 위 남은 높이(위 여백 16px)에서 멈춘 뒤 패널 안에서 스크롤한다. */
   .panel {
     top: auto;
     bottom: calc(100% + 10px);
     left: 0;
     right: auto;
+    width: calc(100vw - 28px);
+    max-height: calc(100dvh - 52px - 14px - 10px - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
