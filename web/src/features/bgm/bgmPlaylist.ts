@@ -72,8 +72,8 @@ export const BGM_SONGS: Readonly<Record<string, readonly BgmSong[]>> = {
       title: '징글벨',
       originalTitle: 'Jingle Bells',
       sources: {
-        instrument: `${CAROLS}/jingle-bells-instrument.09ba67774b54.mp3`,
-        musicbox: `${CAROLS}/jingle-bells-musicbox.78b85fdeafbf.mp3`,
+        instrument: `${CAROLS}/jingle-bells-instrument.464a76365086.mp3`,
+        musicbox: `${CAROLS}/jingle-bells-musicbox.0e2450f3daae.mp3`,
       },
     },
     {
