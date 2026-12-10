@@ -99,8 +99,8 @@ export const BGM_SONGS: Readonly<Record<string, readonly BgmSong[]>> = {
       title: '12일간의 크리스마스',
       originalTitle: 'The Twelve Days of Christmas',
       sources: {
-        instrument: `${CAROLS}/twelve-days-of-christmas-instrument.67ed149cfee8.mp3`,
-        musicbox: `${CAROLS}/twelve-days-of-christmas-musicbox.dfebe3cc2d09.mp3`,
+        instrument: `${CAROLS}/twelve-days-of-christmas-instrument.9d0e65721a9a.mp3`,
+        musicbox: `${CAROLS}/twelve-days-of-christmas-musicbox.0fd69519b5d0.mp3`,
       },
     },
   ],
