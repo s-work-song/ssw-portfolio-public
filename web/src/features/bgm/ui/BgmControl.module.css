@@ -108,12 +108,13 @@
   }
 }
 
-/* ---------- 패널 ---------- */
+/* ---------- 패널 ----------
+ * 층은 썰매 레이어(55, SleighLayer.module.css) 위·눈 레이어(60) 아래다. 루돌프 썰매가 펼친 패널 위로 지나가지 않게 한다. */
 .panel {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 50;
+  z-index: 58;
   width: min(300px, calc(100vw - 32px));
   padding: 16px;
   border: 1px solid var(--border);
