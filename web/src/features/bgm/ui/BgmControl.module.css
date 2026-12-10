@@ -265,11 +265,31 @@
 }
 
 .credit {
+  display: grid;
+  gap: 6px;
   margin: 12px 0 0;
   color: var(--text-mute);
   font-size: 11.5px;
   line-height: 1.55;
   word-break: keep-all;
+}
+
+.credit p {
+  margin: 0;
+}
+
+/* 판마다 한 줄씩: 판 이름을 굵게 앞에 두고 만든 방법을 잇는다. */
+.creditList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.creditList strong {
+  color: var(--text-dim);
+  font-weight: 650;
 }
 
 /* 휴대폰: 머리글 줄이 좁아 제목을 밀어내므로 머리글에서 빼서, 오른쪽 아래 챗봇 단추(52px·아래 14px)와

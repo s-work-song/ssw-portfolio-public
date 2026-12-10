@@ -30,9 +30,9 @@ import {
 import styles from './BgmControl.module.css';
 
 /** 판마다 만든 방식 한 문장이다. 목록에 있는 판만 출처 문구에 붙인다. */
-const VERSION_CREDITS: Record<BgmVersion, string> = {
-  instrument: '악기판은 FluidSynth와 GeneralUser GS 음색으로 렌더링했습니다.',
-  musicbox: '오르골판은 샘플 없이 Python으로 직접 합성했습니다.',
+const VERSION_CREDITS: Record<BgmVersion, { name: string; how: string }> = {
+  instrument: { name: '악기판', how: 'FluidSynth와 GeneralUser GS 음색으로 렌더링했습니다.' },
+  musicbox: { name: '오르골판', how: '샘플 없이 Python으로 직접 합성했습니다.' },
 };
 
 export default function BgmControl() {
@@ -186,10 +186,17 @@ export default function BgmControl() {
             ))}
           </ol>
 
-          <p className={styles.credit}>
-            퍼블릭 도메인 캐럴을 직접 편곡했습니다. {versions.map((version) => VERSION_CREDITS[version]).join(' ')}{' '}
-            다른 음원이나 영상을 재생하면 잠시 줄었다가 끝나면 다시 이어집니다.
-          </p>
+          <div className={styles.credit}>
+            <p>퍼블릭 도메인 캐럴을 직접 편곡했습니다.</p>
+            <ul className={styles.creditList}>
+              {versions.map((version) => (
+                <li key={version}>
+                  <strong>{VERSION_CREDITS[version].name}</strong> {VERSION_CREDITS[version].how}
+                </li>
+              ))}
+            </ul>
+            <p>다른 음원이나 영상을 재생하면 잠시 줄었다가, 끝나면 다시 이어집니다.</p>
+          </div>
         </div>
       )}
     </div>
