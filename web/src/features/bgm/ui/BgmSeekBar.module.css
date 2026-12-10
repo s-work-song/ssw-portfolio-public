@@ -1,0 +1,43 @@
+/*
+ * 배경음악 패널의 재생 위치 막대다. 바로 아래 음량 막대와 같이 브라우저 기본 막대에 포인트색(--accent)을 입힌다.
+ * 막대 상자를 높여 누르기·끌기 자리를 넓히고, 시간 두 개는 막대 양 끝 아래에 둔다.
+ */
+.seek {
+  margin-top: 10px;
+}
+
+.range {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.range:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-mute);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 휴대폰: 손가락으로 끌기 쉽게 막대 상자를 더 높인다. */
+@media (max-width: 560px) {
+  .range {
+    height: 32px;
+  }
+}

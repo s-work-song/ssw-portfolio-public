@@ -12,8 +12,10 @@
  * - 지금 시즌 테마에 곡이 없으면(테마를 끄거나 바꾸면) 조용히 멈춘다.
  * - 목록은 곡 단위이고 판(악기·오르골)은 따로 고른다. 재생 중에 판을 바꾸면 같은 곡의 다른 판으로
  *   같은 비율 자리에서 짧게 크로스페이드한다(두 판은 같은 편곡이라 길이가 거의 같다). 멈춘 동안 바꾸면 다음 재생 때 그 자리에서 이어진다.
+ * - 재생 위치(지금 자리·곡 길이)는 상태와 따로 구독한다(`subscribeBgmPosition`). 자주 바뀌어서 상태 구독자를 깨우지 않는다.
  * 음량과 판 선택만 localStorage에 남긴다. 재생 여부는 남기지 않는다(새로 고침 뒤 자동으로 울리지 않게).
  */
+import { BGM_EMPTY_POSITION, clampBgmSeek, type BgmPosition } from './bgmPosition';
 import { SEASON_CHANGE_EVENT } from '../seasonal/SeasonController';
 import {
   DEFAULT_BGM_VERSION,
@@ -73,10 +75,13 @@ let activeDeck = 0;
 let advancing = false;
 /** 멈춘 동안 판을 바꿨을 때 다음 재생을 시작할 자리(곡 길이에 대한 비율)다. */
 let resumeRatio = 0;
+let position: BgmPosition = BGM_EMPTY_POSITION;
+const positionListeners = new Set<() => void>();
 
 function emit(patch: Partial<BgmState>): void {
   state = { ...state, ...patch };
   listeners.forEach((listener) => listener());
+  refreshPosition();
 }
 
 function readStorage(key: string): string | null {
@@ -170,7 +175,12 @@ function ensureDecks(): [Deck, Deck] {
       audio.volume = 0;
     }
     const deck: Deck = { audio, gain, trackId: null, level: 0, rampTimer: 0, stopTimer: 0 };
-    audio.addEventListener('timeupdate', () => maybeAdvance(index));
+    audio.addEventListener('timeupdate', () => {
+      maybeAdvance(index);
+      refreshPosition();
+    });
+    // 곡을 바꾸면(emptied) 길이를 잊고, 길이를 알게 되거나(durationchange) 자리를 옮기면(seeked) 바로 다시 그린다.
+    for (const type of ['durationchange', 'seeked', 'emptied']) audio.addEventListener(type, refreshPosition);
     audio.addEventListener('ended', () => {
       if (index === activeDeck && state.status === 'playing') next();
     });
@@ -248,6 +258,61 @@ function positionRatio(deck: Deck): number {
   return Number.isFinite(duration) && duration > 0 ? currentTime / duration : 0;
 }
 
+/**
+ * 고른 곡의 재생 위치다. 지금 칸에 그 곡이 실려 있으면 칸의 자리를 그대로 쓴다.
+ * 멈춘 동안 판만 바꿨으면(칸에는 아직 이전 판) 다음 재생 때 이어 갈 자리를 같은 길이로 보여 준다(두 판은 길이가 거의 같다).
+ * 아직 틀지 않았거나, 멈춘 동안 다른 곡을 골랐거나, 길이를 불러오는 중이면 길이를 모른다고 알린다.
+ */
+function readPosition(): BgmPosition {
+  if (!decks || !state.trackId) return BGM_EMPTY_POSITION;
+  const deck = decks[activeDeck];
+  const { duration, currentTime } = deck.audio;
+  if (!Number.isFinite(duration) || duration <= 0) return BGM_EMPTY_POSITION;
+  if (deck.trackId === state.trackId) return { current: Math.min(currentTime, duration), duration };
+  if (bgmSongIdOf(deck.trackId) === bgmSongIdOf(state.trackId)) return { current: resumeRatio * duration, duration };
+  return BGM_EMPTY_POSITION;
+}
+
+/** 재생 위치가 바뀌었을 때만 새 값으로 바꾸고 위치 구독자를 깨운다(같은 값이면 화면을 다시 그리지 않는다). */
+function refreshPosition(): void {
+  const next = readPosition();
+  if (next.current === position.current && next.duration === position.duration) return;
+  position = next;
+  positionListeners.forEach((listener) => listener());
+}
+
+export function subscribeBgmPosition(listener: () => void): () => void {
+  ensureInit();
+  positionListeners.add(listener);
+  return () => {
+    positionListeners.delete(listener);
+  };
+}
+
+export function getBgmPosition(): BgmPosition {
+  return position;
+}
+
+/**
+ * 고른 곡을 seconds초 자리로 옮긴다. 재생 중이면 그 자리에서 이어 들리고, 멈춘 동안이면 다음 재생이 그 자리에서 시작한다.
+ * 길이를 모르면(아직 틀지 않았거나 불러오는 중) 아무것도 하지 않는다. 끝 몇 초 안으로 옮기면 곧 다음 곡으로 넘어간다.
+ */
+export function seek(seconds: number): void {
+  if (!decks || !state.trackId) return;
+  const deck = decks[activeDeck];
+  const { duration } = deck.audio;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  const target = clampBgmSeek(seconds, duration);
+  if (deck.trackId === state.trackId) {
+    deck.audio.currentTime = target;
+  } else if (bgmSongIdOf(deck.trackId) === bgmSongIdOf(state.trackId)) {
+    resumeRatio = target / duration;
+  } else {
+    return;
+  }
+  refreshPosition();
+}
+
 /** 재생 중인 칸에서 다른 칸으로 곡을 겹쳐 넘긴다. startRatio를 주면 그 비율 자리에서 시작한다. */
 function crossfadeTo(track: BgmTrack, seconds = CROSSFADE_S, startRatio = 0): void {
   const [from, to] = activeDeck === 0 ? ensureDecks() : [ensureDecks()[1], ensureDecks()[0]];
@@ -312,8 +377,13 @@ export function next(): void {
   const songId = bgmSongIdOf(state.trackId);
   const index = tracks.findIndex((track) => track.songId === songId);
   const target = tracks[(index + 1) % tracks.length];
-  if (state.status === 'playing') crossfadeTo(target);
-  else emit({ trackId: target.id });
+  if (state.status === 'playing') {
+    crossfadeTo(target);
+    return;
+  }
+  // 멈춘 동안 다른 곡으로 넘기면 이어 갈 자리를 버린다(새 곡은 처음부터).
+  resumeRatio = 0;
+  emit({ trackId: target.id });
 }
 
 export function setVolume(volume: number): void {

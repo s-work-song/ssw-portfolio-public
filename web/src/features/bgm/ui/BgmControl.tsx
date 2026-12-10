@@ -3,11 +3,12 @@
 /**
  * 머리글의 배경음악(BGM) 단추다. 지금 시즌 테마에 곡이 있을 때만 보인다(지금은 크리스마스).
  *
- * 왼쪽 단추는 바로 재생·일시 정지, 오른쪽 작은 단추는 패널을 연다. 패널에는 지금 곡, 다음 곡,
+ * 왼쪽 단추는 바로 재생·일시 정지, 오른쪽 작은 단추는 패널을 연다. 패널에는 지금 곡, 재생 위치 막대(BgmSeekBar), 다음 곡,
  * 음량, 판 선택(악기·오르골), 곡 목록이 있다. 목록은 곡 단위이고 판은 따로 고른다(샘플 사이트 캐럴 재생기와 같은 방식). 재생 자체는 bgmPlayer(모듈 싱글턴)가 맡으므로
  * 이 부품이 사라져도(다른 화면으로 옮겨도) 소리는 이어진다.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import BgmSeekBar from './BgmSeekBar';
 import {
   BGM_SERVER_STATE,
   getBgmSnapshot,
@@ -122,6 +123,8 @@ export default function BgmControl() {
             )}
             <p className={styles.state} aria-live="polite">{stateText}</p>
           </div>
+
+          <BgmSeekBar />
 
           <div className={styles.controls}>
             <button type="button" className={styles.controlButton} onClick={togglePlay}>
