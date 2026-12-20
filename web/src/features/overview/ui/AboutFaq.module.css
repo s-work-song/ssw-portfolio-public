@@ -1,0 +1,61 @@
+.faq {
+  composes: panel pad-md from '../../../components/surface/Surface.module.css';
+  scroll-margin-top: 96px;
+}
+.eyebrow { margin: 0; color: var(--decor-accent); font-size: 0.75rem; letter-spacing: 0.14em; font-weight: 700; }
+.faq h3 { margin: 15px 0 14px; color: var(--text); font-size: clamp(1.4rem, 3vw, 1.8rem); letter-spacing: -0.03em; }
+.intro { max-width: 780px; margin: 0; color: var(--text-dim); font-size: var(--font-size-body); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+/* 밝은 테마의 위 강조선. 크리스마스에는 리본 띠가 같은 자리를 쓰므로 뺀다. */
+:global(:root:not([data-theme='dark']):not([data-season='christmas'])) .faq { border-top: 3px solid var(--decor-accent); }
+
+.categories { display: flex; flex-direction: column; gap: 28px; margin-top: 28px; }
+.category { min-width: 0; }
+.categoryTitle { margin: 0 0 12px; color: var(--decor-accent-text); font-size: var(--font-size-description); font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.items { display: flex; flex-direction: column; gap: 10px; }
+
+.item { composes: card card-muted from '../../../components/surface/Surface.module.css'; transition: border-color 160ms ease; }
+.item[open], .item:hover { border-color: color-mix(in srgb, var(--decor-accent) 45%, var(--border)); }
+
+.question {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+.question::-webkit-details-marker { display: none; }
+.question:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.questionText { flex: 1; min-width: 0; font-size: var(--font-size-body); font-weight: 650; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.chevron { display: inline-flex; flex: none; color: var(--text-mute); transition: transform 180ms ease, color 160ms ease; }
+.item[open] .chevron { transform: rotate(180deg); color: var(--decor-accent-text); }
+
+.answer { padding: 0 16px 16px; }
+.item[open] .answer { animation: faqReveal 180ms ease-out; }
+.answer p { margin: 0 0 10px; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+.answer p:last-child { margin-bottom: 0; }
+
+.related { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); list-style: none; }
+.related li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--font-size-description); line-height: 1.6; }
+.relatedLabel { color: var(--text-mute); font-size: 0.8rem; font-weight: 600; }
+.relatedLink { color: var(--accent-text); font-weight: 600; text-decoration: none; word-break: keep-all; overflow-wrap: anywhere; }
+.relatedLink:hover { text-decoration: underline; }
+.relatedLink:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+@keyframes faqReveal {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 700px) {
+  .categories { gap: 24px; margin-top: 22px; }
+  .question { padding: 13px 14px; gap: 10px; }
+  .answer { padding: 0 14px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .item, .chevron { transition: none; }
+  .item[open] .answer { animation: none; }
+}
