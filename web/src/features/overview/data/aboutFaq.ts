@@ -33,6 +33,12 @@ export const aboutFaqCategories: readonly AboutFaqCategory[] = [
           '의뢰든 프로젝트든 조직 합류든, 불법적인 목적의 일이나 법적 위험이 명확한 업무에는 참여하지 않습니다. 법 조항에 걸리는지만 보지 않고, 그 일이 실제로 누군가에게 피해를 줄 수 있는지를 기준으로 판단합니다. 목적이나 법적 성격이 불분명하면 범위를 먼저 확인한 뒤 참여 여부를 정합니다.',
         log: { slug: 'developer-responsibility-does-not-disappear-in-gray-areas', title: '회색지대에서도 개발자의 책임은 사라지지 않습니다' },
       },
+      {
+        id: 'ai-si-disclosure',
+        question: '결과물에 AI·SI를 사용한다는 사실을 미리 알리나요?',
+        answer:
+          '계약 전에 AI·SI 에이전트로 코드와 자산을 만드는 작업 방식임을 먼저 알립니다. AI·SI로 만든 코드를 쓸 수 없는 계약은 진행하지 않습니다.',
+      },
     ],
   },
   {
