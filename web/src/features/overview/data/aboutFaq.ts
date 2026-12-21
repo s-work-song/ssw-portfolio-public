@@ -76,6 +76,7 @@ export const aboutFaqCategories: readonly FaqCategory[] = [
         table: {
           caption: '작업 방식별 효율과 비교 방식',
           columns: ['작업 방식', '효율', '비교 방식'],
+          emphasizeColumn: 1,
           rows: [
             ['손으로 직접 코딩', '1배', '기준'],
             ['묻고 분석을 맡긴 뒤 직접 구현 (1~2단계)', '약 2~5배', '작업 시간 비교'],

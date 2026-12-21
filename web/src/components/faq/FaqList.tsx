@@ -23,6 +23,8 @@ export interface FaqTable {
   caption: string;
   columns: readonly string[];
   rows: readonly (readonly string[])[];
+  /** 강조색·줄바꿈 없음으로 보일 칸 번호(0부터, 첫 열 제외). 짧은 수치 칸에만 쓴다. */
+  emphasizeColumn?: number;
   /** 표 아래 짧은 주석. */
   note?: string;
 }
@@ -51,7 +53,7 @@ function FaqAnswer({ item }: { item: FaqItem }) {
                 <tr key={row[0]}>
                   {row.map((cell, index) => (index === 0
                     ? <th key={cell} scope="row">{cell}</th>
-                    : <td key={`${index}-${cell}`}>{cell}</td>))}
+                    : <td key={`${index}-${cell}`} className={index === item.table?.emphasizeColumn ? styles.emphasis : undefined}>{cell}</td>))}
                 </tr>
               ))}
             </tbody>

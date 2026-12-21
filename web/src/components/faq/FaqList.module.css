@@ -34,8 +34,8 @@
 .table thead th { color: var(--text-mute); font-size: 0.8rem; font-weight: 600; border-bottom-color: color-mix(in srgb, var(--decor-accent) 40%, var(--border)); }
 .table tbody th { color: var(--text); font-weight: 600; }
 .table td { color: var(--text-dim); }
-/* 둘째 열(효율 같은 핵심 수치)은 강조색으로 눈에 먼저 들어오게 한다. */
-.table td:nth-child(2) { color: var(--accent-text); font-weight: 700; white-space: nowrap; }
+/* 효율 같은 짧은 핵심 수치 칸은 강조색으로 눈에 먼저 들어오게 한다. */
+.table td.emphasis { color: var(--accent-text); font-weight: 700; white-space: nowrap; }
 .answer .tableNote { margin: 8px 0 0; color: var(--text-mute); font-size: 0.8rem; line-height: 1.6; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
