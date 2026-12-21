@@ -24,6 +24,14 @@ export const aboutFaqCategories: readonly FaqCategory[] = [
     title: '의뢰·프로젝트·합류',
     items: [
       {
+        id: 'scope-of-work',
+        question: '어디까지 맡길 수 있나요?',
+        answer: [
+          '에이전트를 기반으로 하는 개발 업무를 주로 하지만, 지인과의 협업을 통해 기획, 디자인, 웹 접근성을 고려한 퍼블리싱, 에이전트를 사용하지 않는 개발까지 IT 업무 전반을 함께 진행할 수 있습니다.',
+          '또 개인사업자로 임가공 공장을 운영하는 아버지와 거래처 인맥을 통해, 목업·금형 제작과 플라스틱 사출 같은 제조 단계까지 연계해 드릴 수 있습니다.',
+        ],
+      },
+      {
         id: 'declined-work',
         question: '참여하지 않는 일이 있나요?',
         answer:
