@@ -1,27 +1,11 @@
 /**
  * 소개 페이지 맨 아래 "자주 묻는 질문"의 분류와 문항을 보관하는 데이터 모듈이다.
  * 화면은 이 배열을 순회만 하므로 문항을 넣고 빼거나 순서를 바꿀 때는 이 파일만 고친다.
+ * 문항 구조(FaqCategory·FaqItem)는 공용 FAQ 부품 components/faq/FaqList에 있다.
  */
+import type { FaqCategory } from '@/components/faq/FaqList';
 
-export interface AboutFaqItem {
-  /** 문항 고유 이름. 화면에서 `faq-<id>` 앵커로 쓰인다. */
-  id: string;
-  question: string;
-  /** 한 문단이면 문자열, 여러 문단이면 배열로 쓴다. */
-  answer: string | readonly string[];
-  /** 답 아래에 붙는 기록 글 링크. */
-  log?: { slug: string; title: string };
-  /** 답 아래에 붙는 사이트 안 다른 화면 링크. */
-  link?: { href: string; label: string };
-}
-
-export interface AboutFaqCategory {
-  id: string;
-  title: string;
-  items: readonly AboutFaqItem[];
-}
-
-export const aboutFaqCategories: readonly AboutFaqCategory[] = [
+export const aboutFaqCategories: readonly FaqCategory[] = [
   {
     id: 'values',
     title: '가치관',

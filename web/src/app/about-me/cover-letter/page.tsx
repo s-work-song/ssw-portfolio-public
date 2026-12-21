@@ -10,6 +10,8 @@ import { AskAiButton } from '@/features/chat';
 import CareerTurningPointPreview from '@/features/profile/ui/CareerTurningPointPreview';
 import LogReadingLink from '@/features/logs/navigation/LogReadingLink';
 import SimdRecordChallenge from '@/features/research/ui/SimdRecordChallenge';
+import FaqList from '@/components/faq/FaqList';
+import { coverLetterFaqCategories } from '@/features/profile/data/coverLetterFaq';
 
 /** 강점: 본인이 확인한 강점(지식 문서 profile.md 핵심 강점과 같은 내용). paragraphs는 강점 설명 뒤에 그로 인해 만들 수 있는 가치를 잇는다. */
 const STRENGTHS = [
@@ -894,6 +896,16 @@ export default function CoverLetterPage() {
           <TagCards items={HIRING_TESTS} />
         </ul>
         <AskAiButton align="end" question="자기소개서의 「테스트 전형 안내」에서 과제 종류마다 어떻게 참여하는지 설명해 주세요." />
+      </CoverPanel>
+
+      {/* FAQ: 구직 안내 구간의 자주 묻는 질문. 문항은 features/profile/data/coverLetterFaq에서만 고친다. */}
+      <CoverPanel id="cover-letter-faq">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <p style={{ margin: 0, fontSize: '0.8125rem', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--accent-text)' }}>구직 안내</p>
+          <h3 style={sectionTitleStyle}>자주 묻는 질문</h3>
+          <p style={leadStyle}>구직 과정에서 자주 받는 질문을 모았습니다.</p>
+        </div>
+        <FaqList categories={coverLetterFaqCategories} anchorPrefix="cover-letter-faq" />
       </CoverPanel>
 
       {/* Ambitions: 자기소개서 마무리 */}
