@@ -23,6 +23,19 @@ export interface AboutFaqCategory {
 
 export const aboutFaqCategories: readonly AboutFaqCategory[] = [
   {
+    id: 'values',
+    title: '가치관',
+    items: [
+      {
+        id: 'most-important-in-agent-era',
+        question: '에이전트 시대에 가장 중요한 것은 무엇이라고 생각하나요?',
+        answer:
+          '필요한 정보를 골라 목적과 상황을 전달하는 능력처럼, 에이전트를 잘 다루는 활용 노하우도 중요합니다. 하지만 가장 중요한 것은 윤리 의식입니다. 에이전트의 성능이 좋아지면서 물리 법칙을 벗어나는 일이 아니라면 구현 자체는 어떻게든 해낼 수 있게 됐습니다. 그렇게 만든 것을 어떻게 사용할지, 법적인 문제는 없는지 검토하는 일은 별개의 이야기이고, 그 판단은 여전히 사람의 몫입니다.',
+        log: { slug: 'developer-responsibility-does-not-disappear-in-gray-areas', title: '회색지대에서도 개발자의 책임은 사라지지 않습니다' },
+      },
+    ],
+  },
+  {
     id: 'engagement',
     title: '의뢰·프로젝트·합류',
     items: [
@@ -51,19 +64,6 @@ export const aboutFaqCategories: readonly AboutFaqCategory[] = [
         answer:
           '에이전트 하나를 더한다고 정리되지 않은 업무가 저절로 체계를 갖추지는 않습니다. 업무 정보가 디지털 데이터로 남고, 규칙으로 처리할 수 있는 일은 코드로 먼저 자동화해 뼈대를 만들어야 합니다. 에이전트는 그 위에서 규칙만으로는 정하기 어려운 문맥 판단을 맡는 마지막 조각에 가깝습니다.',
         log: { slug: 'prerequisites-for-ax-transformation', title: 'AX 전환을 위한 선행조건' },
-      },
-    ],
-  },
-  {
-    id: 'values',
-    title: '가치관',
-    items: [
-      {
-        id: 'most-important-in-agent-era',
-        question: '에이전트 시대에 가장 중요한 것은 무엇이라고 생각하나요?',
-        answer:
-          '필요한 정보를 골라 목적과 상황을 전달하는 능력처럼, 에이전트를 잘 다루는 활용 노하우도 중요합니다. 하지만 가장 중요한 것은 윤리 의식입니다. 에이전트의 성능이 좋아지면서 물리 법칙을 벗어나는 일이 아니라면 구현 자체는 어떻게든 해낼 수 있게 됐습니다. 그렇게 만든 것을 어떻게 사용할지, 법적인 문제는 없는지 검토하는 일은 별개의 이야기이고, 그 판단은 여전히 사람의 몫입니다.',
-        log: { slug: 'developer-responsibility-does-not-disappear-in-gray-areas', title: '회색지대에서도 개발자의 책임은 사라지지 않습니다' },
       },
     ],
   },
