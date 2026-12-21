@@ -10,6 +10,8 @@ export interface FaqItem {
   answer: string | readonly string[];
   /** 답 문단 아래에 붙는 작은 표. 첫 열은 행 이름으로 읽힌다. */
   table?: FaqTable;
+  /** 표 뒤에 이어지는 문단. 표 없이 쓰면 answer 뒤에 그대로 붙는다. */
+  answerAfter?: string | readonly string[];
   /** 답 아래에 붙는 기록 글 링크. */
   log?: { slug: string; title: string };
   /** 답 아래에 붙는 사이트 안 다른 화면 링크. */
@@ -33,6 +35,7 @@ export interface FaqCategory {
 
 function FaqAnswer({ item }: { item: FaqItem }) {
   const paragraphs = typeof item.answer === 'string' ? [item.answer] : item.answer;
+  const after = item.answerAfter === undefined ? [] : typeof item.answerAfter === 'string' ? [item.answerAfter] : item.answerAfter;
   return (
     <div className={styles.answer}>
       {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
@@ -56,6 +59,7 @@ function FaqAnswer({ item }: { item: FaqItem }) {
           {item.table.note && <p className={styles.tableNote}>{item.table.note}</p>}
         </div>
       )}
+      {after.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       {(item.log || item.link) && (
         <ul className={styles.related}>
           {item.log && (
