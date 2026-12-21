@@ -52,6 +52,13 @@ export const aboutFaqCategories: readonly AboutFaqCategory[] = [
         answer:
           '계약 전에 AI·SI 에이전트로 코드와 자산을 만드는 작업 방식임을 먼저 알립니다. AI·SI로 만든 코드를 쓸 수 없는 계약은 진행하지 않습니다.',
       },
+      {
+        id: 'work-without-agents',
+        question: '에이전트 없이도 작업할 수 있나요?',
+        answer:
+          '에이전트를 쓰기 전부터 웹·백엔드·모바일 앱을 직접 개발해 왔고, 코드를 읽고 검증하는 일은 작성자가 누구든 같습니다. 다만 지금은 에이전트가 구현과 검증을 위한 개발 환경이라, 에이전트를 쓸 수 없는 조건의 계약이나 조직은 맞지 않는다고 미리 밝힙니다.',
+        log: { slug: 'why-agent-written-code-does-not-worry-me', title: '에이전트의 코드가 걱정되지 않는 이유' },
+      },
     ],
   },
   {
