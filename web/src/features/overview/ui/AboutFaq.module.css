@@ -10,12 +10,31 @@
 
 .list { margin-top: 28px; }
 
-/* 구직용 안내 줄(JOB_SEEKING_CONTENT). */
-.more { margin: 24px 0 0; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
-.moreLink { color: var(--accent-text); font-weight: 600; text-decoration: none; }
-.moreLink:hover { text-decoration: underline; }
-.moreLink:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+/* 구직용 안내 카드(JOB_SEEKING_CONTENT). 목록과 구분되게 강조색을 옅게 깐 카드 전체를 링크로 둔다. */
+.more {
+  display: flex; align-items: center; gap: 16px;
+  margin-top: 28px; padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev));
+  color: var(--text); text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.more:hover { background: color-mix(in srgb, var(--accent) 15%, var(--bg-elev)); border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); }
+.more:hover .moreArrow { transform: translateX(4px); }
+.more:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.moreText { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.moreLabel { color: var(--accent-text); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; }
+.moreTitle { color: var(--text); font-size: var(--font-size-body); font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.moreHint { color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.moreArrow { flex: none; color: var(--accent-text); font-size: 1.4rem; font-weight: 700; transition: transform 0.18s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .more, .moreArrow { transition: none; }
+  .more:hover .moreArrow { transform: none; }
+}
 
 @media (max-width: 700px) {
   .list { margin-top: 22px; }
+  .more { margin-top: 22px; padding: 16px; gap: 12px; }
 }
