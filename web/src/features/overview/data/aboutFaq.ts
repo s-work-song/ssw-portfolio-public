@@ -25,7 +25,7 @@ export const aboutFaqCategories: readonly FaqCategory[] = [
           '이 변화는 직원을 둔 업체보다 에이전트를 직접 다루는 개인 개발자에게 더 크게 작용합니다. API 비용을 그대로 계산에 넣어도 남는 몫이 충분하고, 로컬 모델을 쓴다면 기존 단가의 10분의 1로 진행해도 마진을 남길 수 있다고 봅니다. 지금은 과도기라 시도하지 않고 있을 뿐, 가능성의 문제는 아닙니다.',
           '그래서 사람을 많이 투입하고 단가를 낮춰 물량으로 버티는 방식은 이 변화 앞에서 가장 먼저 경쟁력을 잃을 것이라고 생각합니다. 반대로 그런 조직일수록 에이전트 중심으로 작업 방식을 바꾸면 같은 인력으로 훨씬 많은 일을 해낼 수 있습니다. 그 전환을 함께 설계하는 것이 제가 도울 수 있는 일입니다.',
         ],
-        log: { slug: 'prerequisites-for-ax-transformation', title: 'AX 전환을 위한 선행조건' },
+        log: { slug: 'distinguishing-ai-bubble-from-reality-is-your-responsibility', title: '에이전트의 거품과 실체를 구분하는 것은 각자의 책임입니다' },
       },
       {
         id: 'agent-efficiency',
