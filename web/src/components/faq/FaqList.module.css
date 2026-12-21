@@ -28,6 +28,17 @@
 .answer p { margin: 0 0 10px; color: var(--text-dim); font-size: var(--font-size-description); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
 .answer p:last-child { margin-bottom: 0; }
 
+.tableWrap { margin: 14px 0 4px; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--font-size-description); line-height: 1.55; }
+.table th, .table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; word-break: keep-all; overflow-wrap: anywhere; }
+.table thead th { color: var(--text-mute); font-size: 0.8rem; font-weight: 600; border-bottom-color: color-mix(in srgb, var(--decor-accent) 40%, var(--border)); }
+.table tbody th { color: var(--text); font-weight: 600; }
+.table td { color: var(--text-dim); }
+/* 둘째 열(효율 같은 핵심 수치)은 강조색으로 눈에 먼저 들어오게 한다. */
+.table td:nth-child(2) { color: var(--accent-text); font-weight: 700; white-space: nowrap; }
+.answer .tableNote { margin: 8px 0 0; color: var(--text-mute); font-size: 0.8rem; line-height: 1.6; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
 .related { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); list-style: none; }
 .related li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--font-size-description); line-height: 1.6; }
 .relatedLabel { color: var(--text-mute); font-size: 0.8rem; font-weight: 600; }
@@ -44,6 +55,7 @@
   .categories { gap: 24px; }
   .question { padding: 13px 14px; gap: 10px; }
   .answer { padding: 0 14px 14px; }
+  .table th, .table td { padding: 8px 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .item, .chevron { transition: none; }

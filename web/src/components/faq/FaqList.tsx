@@ -8,10 +8,21 @@ export interface FaqItem {
   question: string;
   /** 한 문단이면 문자열, 여러 문단이면 배열로 쓴다. */
   answer: string | readonly string[];
+  /** 답 문단 아래에 붙는 작은 표. 첫 열은 행 이름으로 읽힌다. */
+  table?: FaqTable;
   /** 답 아래에 붙는 기록 글 링크. */
   log?: { slug: string; title: string };
   /** 답 아래에 붙는 사이트 안 다른 화면 링크. */
   link?: { href: string; label: string };
+}
+
+export interface FaqTable {
+  /** 화면에는 숨기고 스크린리더에만 읽히는 표 설명. */
+  caption: string;
+  columns: readonly string[];
+  rows: readonly (readonly string[])[];
+  /** 표 아래 짧은 주석. */
+  note?: string;
 }
 
 export interface FaqCategory {
@@ -25,6 +36,26 @@ function FaqAnswer({ item }: { item: FaqItem }) {
   return (
     <div className={styles.answer}>
       {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      {item.table && (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <caption className={styles.srOnly}>{item.table.caption}</caption>
+            <thead>
+              <tr>{item.table.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>
+            </thead>
+            <tbody>
+              {item.table.rows.map((row) => (
+                <tr key={row[0]}>
+                  {row.map((cell, index) => (index === 0
+                    ? <th key={cell} scope="row">{cell}</th>
+                    : <td key={`${index}-${cell}`}>{cell}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {item.table.note && <p className={styles.tableNote}>{item.table.note}</p>}
+        </div>
+      )}
       {(item.log || item.link) && (
         <ul className={styles.related}>
           {item.log && (
