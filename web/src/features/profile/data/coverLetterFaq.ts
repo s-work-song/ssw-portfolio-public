@@ -49,6 +49,12 @@ export const coverLetterFaqCategories: readonly FaqCategory[] = [
     title: '경력',
     items: [
       {
+        id: 'frequent-job-changes',
+        // TODO 답 미작성: 배포 전에 채우거나 이 문항을 뺀다.
+        question: '이직이 잦고, 경력에 비해 한 곳에서 일한 기간이 짧은 이유는 무엇인가요?',
+        answer: '(답변 작성 중)',
+      },
+      {
         id: 'skills-during-gap',
         question: '공백기 동안 실무 감각이 떨어지지는 않았나요?',
         answer: [
@@ -56,12 +62,6 @@ export const coverLetterFaqCategories: readonly FaqCategory[] = [
           '개인 게임 개발에서 시작해 단위 테스트와 프로파일링, 데이터 지향 설계, 직렬화·압축, SIMD와 벤치마크까지 해마다 주제를 넓혀 왔습니다. 작은 부업에서는 반복 작업을 직접 만든 도구로 자동화해 처리 속도를 약 3~4배로 올리기도 했습니다.',
           '다만 회사에 다녀야만 알 수 있는 조직 문화나 실무 관행은 예전 기억이라 지금과 조금 다를 수 있습니다. 지인을 통해 어깨너머로 듣는 이야기는 있지만 정확하다고 보기는 어렵습니다. 그래서 처우를 협의할 때 이 부분을 감안한 조정도 생각하고 있습니다. 공백기를 마치고 현업에 복귀하는 시기에만 드리는 일종의 프로모션이라고 생각해 주시면 감사하겠습니다.',
         ],
-      },
-      {
-        id: 'frequent-job-changes',
-        // TODO 답 미작성: 배포 전에 채우거나 이 문항을 뺀다.
-        question: '이직이 잦고, 경력에 비해 한 곳에서 일한 기간이 짧은 이유는 무엇인가요?',
-        answer: '(답변 작성 중)',
       },
     ],
   },
