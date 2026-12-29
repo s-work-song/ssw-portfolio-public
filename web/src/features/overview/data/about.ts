@@ -24,8 +24,8 @@ export const publisherCollab = {
   eyebrow: 'Design Collaboration',
   title: '웹 퍼블리셔와 협업하면 이렇게도 만들 수 있습니다',
   siteNote: {
-    before: '지금 보고 계신 이 포트폴리오 사이트는 디자인부터 구현까지 ',
-    strong: '100% AI·SI 도구로 작업',
+    before: '지금 보고 계신 이 포트폴리오 사이트는 디자인부터 구현까지 AI·SI 도구를 활용해 ',
+    strong: '100% 저 혼자 작업',
     after: '했습니다.',
   },
   collabNote: '화려한 디자인과 스크롤 연출이 필요한 작업이라면 웹 퍼블리셔 지인과 함께합니다. 같은 소개 내용을 협업으로 새로 꾸민 랜딩 페이지를 직접 확인해 보세요.',
