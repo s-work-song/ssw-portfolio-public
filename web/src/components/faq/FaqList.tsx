@@ -163,7 +163,7 @@ export default function FaqList({ categories, anchorPrefix = 'faq', className }:
                     </svg>
                   </span>
                 </summary>
-                <FaqAnswer item={item} />
+                <div className={styles.fold}><FaqAnswer item={item} /></div>
               </details>
             ))}
           </div>
