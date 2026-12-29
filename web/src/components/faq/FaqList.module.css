@@ -91,8 +91,12 @@
   .answer { padding: 0 14px 14px; }
   .table th, .table td { padding: 8px 6px; }
 }
+/* 움직임은 사이트 모션 설정을 따른다. '항상 켬'이면 기기의 모션 줄이기와 관계없이 움직이고,
+ * '끔'이면 늘 멈춘다. ::details-content는 globals.css의 전체 끄기 규칙이 닿지 않아 여기서 끈다. */
+:global(:root[data-motion="off"]) .item::details-content { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .item, .chevron { transition: none; }
-  .item::details-content { transition: none; }
-  .item[open] .answer { animation: none; }
+  :global(:root:not([data-motion="on"])) .item,
+  :global(:root:not([data-motion="on"])) .chevron { transition: none; }
+  :global(:root:not([data-motion="on"])) .item::details-content { transition: none; }
+  :global(:root:not([data-motion="on"])) .item[open] .answer { animation: none; }
 }
