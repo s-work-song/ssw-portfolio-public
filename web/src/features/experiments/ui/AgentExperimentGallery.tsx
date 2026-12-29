@@ -376,10 +376,16 @@ export default function AgentExperimentGallery() {
         />
         <div className={styles.showcaseBody}>
           {AGENT_EXPERIMENT_SHOWCASE.description.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-          <a className={styles.showcaseLink} href={AGENT_EXPERIMENT_SHOWCASE.url} target="_blank" rel="noopener noreferrer"
-            aria-label={`${AGENT_EXPERIMENT_SHOWCASE.title} ${AGENT_EXPERIMENT_SHOWCASE.linkLabel}, 새 탭`}>
-            {AGENT_EXPERIMENT_SHOWCASE.linkLabel} <span aria-hidden="true">↗</span>
-          </a>
+          <div className={styles.showcaseActions}>
+            <a className={styles.showcaseLink} href={AGENT_EXPERIMENT_SHOWCASE.url} target="_blank" rel="noopener noreferrer"
+              aria-label={`${AGENT_EXPERIMENT_SHOWCASE.title} ${AGENT_EXPERIMENT_SHOWCASE.linkLabel}, 새 탭`}>
+              {AGENT_EXPERIMENT_SHOWCASE.linkLabel} <span aria-hidden="true">↗</span>
+            </a>
+            <a className={`${styles.showcaseSecondaryLink} hover-btn-secondary`} href={AGENT_EXPERIMENT_SHOWCASE.secondaryLink.url} target="_blank" rel="noopener noreferrer"
+              aria-label={`${AGENT_EXPERIMENT_SHOWCASE.secondaryLink.label}, 새 탭`}>
+              {AGENT_EXPERIMENT_SHOWCASE.secondaryLink.label} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
           <small>{AGENT_EXPERIMENT_SHOWCASE.note}</small>
         </div>
       </article>

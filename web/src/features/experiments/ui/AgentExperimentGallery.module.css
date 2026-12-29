@@ -30,8 +30,10 @@
 :global([data-season="christmas"]) .showcaseLink:not(:global([data-season="christmas"] [data-season]:not([data-season="christmas"]) *)) { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 7px, transparent 7px 14px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--season-gold) 70%, transparent); }
 .showcaseEyebrow { margin: 0 0 4px; color: var(--decor-accent-text); font-size: .75rem; font-weight: 700; letter-spacing: .12em; }
 .showcaseHeader h4 { margin: 0; color: var(--text); font-size: clamp(1.15rem, 2.4vw, 1.4rem); }
-.showcaseLink { display: inline-flex; align-self: flex-end; margin-top: auto; gap: 10px; align-items: center; min-height: 44px; padding: 9px 16px; border-radius: 9px; background: var(--accent, #6366f1); color: var(--accent-contrast, #fff); font-size: .9rem; font-weight: 700; text-decoration: none; }
-.showcaseLink:focus-visible { outline: 2px solid var(--accent, #6366f1); outline-offset: 3px; }
+.showcaseActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: auto; }
+.showcaseLink { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; padding: 9px 16px; border-radius: 9px; background: var(--accent, #6366f1); color: var(--accent-contrast, #fff); font-size: .9rem; font-weight: 700; text-decoration: none; }
+.showcaseSecondaryLink { box-sizing: border-box; display: inline-flex; gap: 10px; align-items: center; min-height: 44px; padding: 9px 16px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-elev-2); color: var(--text); font-size: .9rem; font-weight: 700; text-decoration: none; }
+.showcaseLink:focus-visible, .showcaseSecondaryLink:focus-visible { outline: 2px solid var(--accent, #6366f1); outline-offset: 3px; }
 .showcaseMedia { min-width: 0; }
 /* 설명은 사진과 위를 맞추고, 들어가기 버튼과 안내는 오른쪽 아래(안내가 사진 캡션 줄)에 붙인다. */
 .showcaseBody { min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
@@ -228,6 +230,9 @@
 }
 @media (max-width: 480px) {
   .section { padding: 18px; }
+  /* 두 버튼이 한 줄을 나눠 쓰고, 그래도 좁으면 줄을 바꿔 한 줄씩 채운다. */
+  .showcaseActions { gap: 8px; }
+  .showcaseLink, .showcaseSecondaryLink { flex: 1 1 auto; justify-content: center; gap: 6px; padding-inline: 10px; }
   .audioPreviews { padding: 18px 12px; }
   .animationGroups { gap: 14px; padding: 10px; }
   .animationCards { gap: 6px; }
