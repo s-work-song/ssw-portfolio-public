@@ -23,14 +23,15 @@ export const aboutOverview = {
 export const publisherCollab = {
   eyebrow: 'Design Collaboration',
   title: '웹 퍼블리셔와 협업하면 이렇게도 만들 수 있습니다',
-  siteNote: {
-    before: '지금 보고 계신 이 포트폴리오 사이트는 AI·SI 도구를 활용해 ',
-    strong: '처음부터 끝까지 저 혼자 작업',
-    after: '했습니다.',
-  },
-  collabNotes: [
-    '화려한 디자인과 스크롤 연출이 필요한 작업이라면 웹 퍼블리셔 지인과 함께합니다.',
-    '같은 소개 내용을 협업으로 새로 꾸민 랜딩 페이지를 직접 확인해 보세요.',
+  /** 카드 문단이다. strong은 문단에서 굵게 보일 구절이다. */
+  notes: [
+    { before: '지금 보고 계신 이 포트폴리오 사이트는 AI·SI 도구를 활용해 ', strong: '처음부터 끝까지 저 혼자 작업', after: '했습니다.' },
+    {
+      before: '화면을 코드로 구현하는 일은 이제 에이전트도 잘하지만, 무엇이 아름다운지 가려내는 데는 ',
+      strong: '사람의 심미안',
+      after: '이 필요합니다. 그래서 보는 눈이 중요한 작업은 웹 퍼블리셔 지인과 함께합니다.',
+    },
+    { before: '같은 소개 내용을 협업으로 새로 꾸민 랜딩 페이지를 직접 확인해 보세요.', strong: '', after: '' },
   ],
   href: '/showcases/publisher-collab/index.html',
   label: '협업 디자인 보기',

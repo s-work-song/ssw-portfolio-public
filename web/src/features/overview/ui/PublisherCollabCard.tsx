@@ -10,14 +10,15 @@ import { withBasePath } from '@/lib/env';
 import styles from './PublisherCollabCard.module.css';
 
 export default function PublisherCollabCard() {
-  const { eyebrow, title, siteNote, collabNotes, href, label, image } = publisherCollab;
+  const { eyebrow, title, notes, href, label, image } = publisherCollab;
   return (
     <Card as="article" tone="base" id="publisher-collab" className={styles.card} aria-labelledby="publisher-collab-title">
       <div className={styles.body}>
         <p className={styles.eyebrow}>{eyebrow}</p>
         <h4 id="publisher-collab-title" className={styles.title}>{title}</h4>
-        <p className={styles.text}>{siteNote.before}<strong>{siteNote.strong}</strong>{siteNote.after}</p>
-        {collabNotes.map((note) => <p key={note} className={styles.text}>{note}</p>)}
+        {notes.map(({ before, strong, after }) => (
+          <p key={before} className={styles.text}>{before}{strong && <strong>{strong}</strong>}{after}</p>
+        ))}
         <a
           href={withBasePath(href)}
           target="_blank"
