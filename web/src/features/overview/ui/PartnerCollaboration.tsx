@@ -20,7 +20,7 @@ export default function PartnerCollaboration() {
         eyebrow={eyebrow}
         title={title}
         intro={intro.map(({ before, strong, after }) => (
-          <Fragment key={before}>{before}{strong && <strong className={styles.strong}>{strong}</strong>}{after}</Fragment>
+          <Fragment key={before + strong}>{before}{strong && <strong className={styles.strong}>{strong}</strong>}{after}</Fragment>
         ))}
       />
       <ul className={styles.areas}>
