@@ -55,7 +55,15 @@ export const partnerCollaboration = {
   id: 'partner-collaboration',
   eyebrow: 'Collaboration',
   title: '지인과 함께하면 넓어지는 작업 범위',
-  intro: '주로 AI·SI 에이전트를 활용해 혼자 개발하지만, 필요한 작업은 각 분야의 지인과 함께 진행합니다.',
+  /** 제목 아래 문단이다. strong은 문단에서 굵게 보일 구절이다. */
+  intro: [
+    {
+      before: '에이전트가 구현을 대신할 수 있는 시대일수록, 제가 모르는 부분을 도메인 지식으로 보완해 줄 ',
+      strong: '다른 분야 전문가와의 인맥이 더 중요해진다',
+      after: '고 생각합니다.',
+    },
+    { before: '주로 AI·SI 에이전트를 활용해 혼자 개발하지만, 필요한 작업은 각 분야의 지인과 함께 진행합니다.', strong: '', after: '' },
+  ],
   areas: [
     { title: '기획·디자인·퍼블리싱', text: '기획부터 디자인, 웹 접근성을 고려한 퍼블리싱까지 함께 진행합니다.' },
     { title: '에이전트를 사용하지 않는 개발', text: '필요하면 지인 개발자와 협업하거나 연결해 드립니다.' },

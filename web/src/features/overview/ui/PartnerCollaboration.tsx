@@ -3,6 +3,7 @@
  * 그 예로 웹 퍼블리셔와 협업한 디자인 카드를 이어서 보여 준다.
  * 글은 data/about의 partnerCollaboration에 있고, 같은 범위를 답하는 FAQ 문항(data/aboutFaq의 scope-of-work)과 내용을 맞춘다.
  */
+import { Fragment } from 'react';
 import { SectionHeading } from '@/components/page/SectionHeading';
 import { Card, Panel } from '@/components/surface/Surface';
 import { partnerCollaboration } from '@/features/overview/data/about';
@@ -13,7 +14,15 @@ export default function PartnerCollaboration() {
   const { id, eyebrow, title, intro, areas, note } = partnerCollaboration;
   return (
     <Panel className={styles.section}>
-      <SectionHeading variant="anchored" id={id} eyebrow={eyebrow} title={title} intro={intro} />
+      <SectionHeading
+        variant="anchored"
+        id={id}
+        eyebrow={eyebrow}
+        title={title}
+        intro={intro.map(({ before, strong, after }) => (
+          <Fragment key={before}>{before}{strong && <strong className={styles.strong}>{strong}</strong>}{after}</Fragment>
+        ))}
+      />
       <ul className={styles.areas}>
         {areas.map((area) => (
           <Card as="li" tone="base" key={area.title} className={styles.area}>
