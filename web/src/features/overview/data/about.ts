@@ -17,7 +17,7 @@ export const aboutOverview = {
 } as const;
 
 /**
- * 소개 첫 패널 아래 카드의 글이다. 웹 퍼블리셔 지인과 같은 소개 내용으로 만든 디자인 판을 연결한다.
+ * 지인 협업 섹션 안 카드의 글이다. 웹 퍼블리셔 지인과 같은 소개 내용으로 만든 디자인 판을 연결한다.
  * 협업 판은 랜딩 한 장짜리 정적 페이지로 public/showcases/publisher-collab에 두고, 메뉴는 이 사이트의 실제 페이지로 잇는다.
  */
 export const publisherCollab = {
@@ -48,6 +48,20 @@ export interface AboutSectionHeading {
   title: string;
   intro: string;
 }
+
+/** 지인·가족과 함께하는 작업 범위(소개 페이지 가운데 섹션). FAQ "어디까지 맡길 수 있나요?"와 같은 내용을 유지한다. */
+export const partnerCollaboration = {
+  id: 'partner-collaboration',
+  eyebrow: 'Collaboration',
+  title: '지인과 함께하면 넓어지는 작업 범위',
+  intro: '주로 AI·SI 에이전트를 활용해 혼자 개발하지만, 필요한 작업은 각 분야의 지인과 함께 진행합니다.',
+  areas: [
+    { title: '기획·디자인·퍼블리싱', text: '기획부터 디자인, 웹 접근성을 고려한 퍼블리싱까지 함께 진행합니다.' },
+    { title: '에이전트를 사용하지 않는 개발', text: '필요하면 지인 개발자와 협업하거나 연결해 드립니다.' },
+    { title: '제조 연계', text: '임가공 공장을 운영하는 가족과 거래처를 통해 목업·금형 제작과 플라스틱 사출까지 연계합니다.' },
+  ],
+  note: '협업과 연계로 진행하는 업무는 참여하는 분들의 일정과 상황에 따라 진행이 어려울 수 있으며, 가능 여부는 상담 단계에서 확인해 안내드립니다.',
+} as const;
 
 export const aboutSectionHeadings = {
   archive: {

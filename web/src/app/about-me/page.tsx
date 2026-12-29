@@ -19,7 +19,7 @@ import ArchitecturePreview from '@/features/architecture/ui/ArchitecturePreview'
 import OptimizationPreview from '@/features/research/ui/OptimizationPreview';
 import SiTerminologyNotice from '@/features/ai-workflow/ui/SiTerminologyNotice';
 import AboutFaq from '@/features/overview/ui/AboutFaq';
-import PublisherCollabCard from '@/features/overview/ui/PublisherCollabCard';
+import PartnerCollaboration from '@/features/overview/ui/PartnerCollaboration';
 import { aboutArchiveProjects, aboutDestinations, aboutOverview, aboutProjects, aboutSectionHeadings } from '@/features/overview/data/about';
 import { openWeightExperiments } from '@/features/experiments/data/openWeightExperiments';
 import styles from './Overview.module.css';
@@ -38,8 +38,6 @@ export default function OverviewPage() {
         <PageHeroTitle size="lg">{aboutOverview.title}</PageHeroTitle>
         <PageHeroLead size="lg" paragraphs={aboutOverview.paragraphs} />
       </PageHero>
-
-      <PublisherCollabCard />
 
       {/* Grid of Sections */}
       <div className={styles.destinations}>
@@ -86,6 +84,8 @@ export default function OverviewPage() {
         />
         <ProjectCardGrid projects={aboutProjects} />
       </Panel>
+
+      <PartnerCollaboration />
 
       <Panel className={styles.sectionPanel}>
         <SectionHeading

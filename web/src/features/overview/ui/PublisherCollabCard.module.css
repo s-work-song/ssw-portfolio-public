@@ -1,9 +1,10 @@
-/* 소개 첫 패널 아래의 협업 디자인 카드다. 넓은 화면은 글·화면 두 칸, 좁은 화면은 한 줄로 쌓는다. */
+/* 지인 협업 섹션 안의 협업 디자인 카드다. 넓은 화면은 글·화면 두 칸, 좁은 화면은 한 줄로 쌓는다. */
 .card {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   align-items: center;
   gap: clamp(20px, 4vw, 36px);
+  padding: clamp(20px, 4vw, 28px);
   scroll-margin-top: 96px;
 }
 
@@ -24,7 +25,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.25rem, 3.6vw, 1.5rem);
+  font-size: clamp(1.15rem, 3.2vw, 1.35rem);
   font-weight: 700;
   line-height: 1.4;
   color: var(--text);

@@ -1,0 +1,43 @@
+/* 소개 페이지의 지인 협업 섹션이다. 작업 범위 세 칸은 좁은 화면에서 한 줄로 쌓인다. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+.areaTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.areaText {
+  margin: 0;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+.note {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--text-dim);
+}

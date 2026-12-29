@@ -41,6 +41,7 @@ export const aboutFaqCategories: readonly FaqCategory[] = [
           '또 개인사업자로 임가공 공장을 운영하는 가족과 거래처 인맥을 통해, 목업·금형 제작과 플라스틱 사출 같은 **제조 단계까지 연계해 드릴 수 있습니다.**',
           '다만 협업과 연계로 진행하는 업무는 참여하는 분들의 일정과 상황에 따라 진행이 어려울 수 있으며, **가능 여부는 상담 단계에서 확인해 안내드립니다.**',
         ],
+        link: { href: '/about-me/#partner-collaboration', label: '지인 협업으로 할 수 있는 작업 보기' },
       },
       {
         id: 'declined-work',
