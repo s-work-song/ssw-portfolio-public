@@ -16,6 +16,29 @@ export const aboutOverview = {
   ],
 } as const;
 
+/**
+ * 소개 첫 패널 아래 카드의 글이다. 웹 퍼블리셔 지인과 같은 소개 내용으로 만든 디자인 판을 연결한다.
+ * 협업 판은 랜딩 한 장짜리 정적 페이지로 public/showcases/publisher-collab에 두고, 메뉴는 이 사이트의 실제 페이지로 잇는다.
+ */
+export const publisherCollab = {
+  eyebrow: 'Design Collaboration',
+  title: '웹 퍼블리셔와 협업하면 이렇게도 만들 수 있습니다',
+  siteNote: {
+    before: '지금 보고 계신 이 포트폴리오 사이트는 디자인부터 구현까지 ',
+    strong: '100% AI·SI 도구로 작업',
+    after: '했습니다.',
+  },
+  collabNote: '화려한 디자인과 스크롤 연출이 필요한 작업이라면 웹 퍼블리셔 지인과 함께합니다. 같은 소개 내용을 협업으로 새로 꾸민 랜딩 페이지를 직접 확인해 보세요.',
+  href: '/showcases/publisher-collab/index.html',
+  label: '협업 디자인 보기',
+  image: {
+    src: '/images/publisher-collab/landing.webp',
+    alt: '검은 바탕에 민트색 빛이 번지는 협업 디자인 사이트의 첫 화면',
+    width: 1200,
+    height: 675,
+  },
+} as const;
+
 /** 소개 페이지의 프로젝트 구역 머리 글(영문 표지, 제목, 소개 문단). 화면 순서대로 둔다. 앵커 id는 페이지에 있다. */
 export interface AboutSectionHeading {
   eyebrow: string;

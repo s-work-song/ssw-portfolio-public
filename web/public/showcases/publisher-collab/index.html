@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>송상운 SSW | 웹 퍼블리셔 협업 디자인</title>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* SSW 랜딩 시안 · 디자인 기준 Luminaire 구조(선과 원, 빛) · 색은 검정·흰색·민트 · 효과 FX-01~06 */
+@font-face{font-family:"GmarketSans";src:url(fonts/GmarketSansBold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"GmarketSans";src:url(fonts/GmarketSansMedium.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{--o:#34E0B0;--k:#000;--w:#fff;--g:#767676;--line:rgba(255,255,255,.4);--w90:rgba(255,255,255,.9);--w70:rgba(255,255,255,.7);--glow:0 0 60px 6px rgba(52,224,176,.55),inset 0 0 60px 6px rgba(52,224,176,.25);
+ --en:"GmarketSans","Pretendard",sans-serif;--ko:"Pretendard",-apple-system,"Malgun Gothic",sans-serif;--gut:20px;--gutx:max(var(--gut),calc((100vw - 1440px)/2 + var(--gut)));
+ --fs-hero:clamp(40px,5vw,96px);--fs-xxl:clamp(32px,3.75vw,72px);--fs-lg:clamp(26px,2.5vw,48px);--fs-md:clamp(20px,1.67vw,32px);--fs-lead:clamp(17px,1.25vw,24px);--fs-body:clamp(16px,.94vw,18px);--fs-sm:15px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#000;overflow-x:clip}
+body{font-family:var(--ko);background:#000;color:#fff;font-size:var(--fs-body);line-height:1.6;overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:normal;line-break:strict}
+h1,h2,h3,.lead,.desc,.cir strong,.lv-after p{text-wrap:balance}p,li,small{text-wrap:pretty}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}ul,ol{list-style:none}
+:focus-visible{outline:2px solid var(--o);outline-offset:3px}
+.wrap{width:min(1440px,100%);padding-inline:var(--gut);margin-inline:auto}
+.en{font-family:var(--en);font-weight:700;line-height:1.3}.en em,.o{color:var(--o);font-style:normal}
+.lbl{font-family:var(--en);font-weight:500;font-size:var(--fs-sm);color:var(--o);letter-spacing:0}
+.sec-head{text-align:center;margin-bottom:clamp(48px,5vw,88px)}.sec-head .lead{font-size:var(--fs-lead);margin-bottom:20px}.sec-head h2{font-size:var(--fs-xxl)}.sec-head .desc{max-width:860px;margin:28px auto 0;color:var(--w90)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid #fff;border-radius:55px;padding:11px 24px;font-size:16px;font-weight:500;transition:border-color .25s,background .25s,color .25s}
+.btn:hover{border-color:var(--o);background:var(--o);color:#000}
+.btn.f{background:var(--o);border-color:var(--o);color:#000;font-weight:700;padding:15px 32px}.btn.f:hover{background:#fff;border-color:#fff;color:#000}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:3px 10px;font-size:var(--fs-sm);margin:0 6px 6px 0}
+.blob{position:absolute;border-radius:50%;background:rgba(20,170,130,.42);filter:blur(110px);pointer-events:none}
+.js .fu{opacity:0;transform:translateY(40px);transition:opacity .6s ease,transform .6s ease}.js .fu.in{opacity:1;transform:none}
+section{position:relative}
+</style>
+</head>
+<body>
+
+<!-- ───────── 공통: 헤더 · 전체 메뉴 · 진행 막대 · 커서 · 토스트 ───────── -->
+<style>
+#hdr{position:fixed;inset:0 0 auto 0;height:80px;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 var(--gutx);transition:transform .4s ease,opacity .4s}
+#hdr::before{content:"";position:absolute;inset:0 0 -30px 0;background:linear-gradient(rgba(0,0,0,.85),transparent);z-index:-1;pointer-events:none}#hdr.hide{transform:translateY(-130%)}.intro-on #hdr{opacity:0;pointer-events:none}
+.logo{font-family:var(--en);font-weight:700;font-size:24px;display:flex;align-items:center;gap:10px}.logo i{width:14px;height:14px;background:var(--o);transform:skew(-12deg)}
+#hdr nav{display:flex;align-items:center;gap:clamp(28px,3.8vw,73px)}#hdr nav a{font-family:var(--en);font-weight:500;font-size:clamp(15px,.94vw,18px);transition:color .2s}#hdr nav a:hover,#hdr nav a.on{color:var(--o)}
+.burger{width:44px;height:44px;display:grid;place-content:center;gap:7px;margin-left:clamp(20px,3vw,56px)}.burger span{display:block;width:30px;height:2px;background:#fff;transition:transform .3s}
+.hdr-r{display:flex;align-items:center}
+@media(max-width:1199px){#hdr nav{display:none}}@media(max-width:767px){#hdr{height:60px}}
+#menu{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;justify-content:center;padding:100px var(--gutx) 48px;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+#menu.open{opacity:1;visibility:visible}
+#menu ul a{font-family:var(--en);font-weight:700;font-size:clamp(34px,6.4vh,72px);line-height:1.25;display:inline-block;transition:color .2s,transform .3s}#menu ul a:hover,#menu ul a:focus-visible{color:var(--o);transform:translateX(16px)}
+#menu .m-foot{margin-top:auto;padding-top:32px;display:flex;gap:32px;flex-wrap:wrap;color:var(--w70);font-size:var(--fs-sm)}#menu .m-foot a:hover{color:#fff}
+#menu .x{position:absolute;top:18px;right:var(--gutx);width:44px;height:44px;font-size:30px;line-height:1}
+#prog{position:fixed;right:0;top:0;width:3px;height:100%;z-index:40;background:rgba(255,255,255,.08)}#prog i{display:block;width:100%;height:100%;background:var(--o);transform-origin:top;transform:scaleY(0)}
+.cc,.cc *{cursor:none!important}
+#cur{display:none;position:fixed;left:0;top:0;z-index:95;pointer-events:none;transition:opacity .25s}.cc #cur{display:block}#cur.out{opacity:0}
+.c-dot,.c-ring{position:absolute;left:0;top:0;will-change:transform}
+.c-dot i{display:block;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--o);transition:width .2s,height .2s,margin .2s,border-radius .2s,opacity .2s,background .2s}
+.c-ring i{display:grid;place-items:center;width:36px;height:36px;margin:-18px;border-radius:50%;border:1px solid rgba(255,255,255,.55);font:500 15px var(--en);font-style:normal;color:transparent;transition:width .3s ease,height .3s ease,margin .3s ease,background .3s,border-color .3s,color .2s,opacity .2s,scale .15s}
+#cur.is-link .c-ring i{width:58px;height:58px;margin:-29px;border-color:var(--o);background:rgba(52,224,176,.16)}#cur.is-link .c-dot i{opacity:0}
+#cur.is-view .c-ring i{width:105px;height:105px;margin:-52.5px;border-color:var(--o);background:rgba(52,224,176,.92);color:#000}#cur.is-view .c-dot i{opacity:0}
+#cur.is-text .c-dot i{width:2px;height:26px;margin:-13px -1px;border-radius:1px}#cur.is-text .c-ring i{opacity:0}
+#cur.is-down .c-ring i{scale:.82}
+#toast{position:fixed;left:50%;bottom:40px;transform:translate(-50%,20px);background:#fff;color:#000;border-radius:55px;padding:10px 22px;font-size:var(--fs-sm);font-weight:600;opacity:0;transition:opacity .3s,transform .3s;z-index:80;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<header id="hdr">
+  <a class="logo" href="#top" aria-label="SSW 처음으로"><i></i>SSW</a>
+  <div class="hdr-r">
+    <nav aria-label="주 메뉴">
+      <a href="../../about-me/resume/">Resume</a><a href="../../about-me/cover-letter/">Cover Letter</a><a href="../../about-me/research/">Research</a><a href="../../about-me/ai-workflow/">Levels</a><a href="../../about-me/log/">Log</a><a href="../../about-me/#about-faq">FAQ</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="전체 메뉴 열기" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
+  </div>
+</header>
+<div id="menu" role="dialog" aria-modal="true" aria-label="전체 메뉴" inert>
+  <button class="x" id="menuX" aria-label="전체 메뉴 닫기">×</button>
+  <div class="cols"><div><h2>Pages</h2><div class="big"><div><a href="../../about-me/resume/">Resume</a></div><div><a href="../../about-me/cover-letter/">Cover Letter</a></div><div><a href="../../about-me/research/">Research</a></div><div><a href="../../about-me/ai-workflow/">Levels</a></div><div><a href="../../about-me/log/">Log</a></div><div><a href="../../about-me/architecture/" style="font-family:var(--ko)">개발·배포 환경</a></div><div><a href="../../about-me/#about-faq">FAQ</a></div></div></div></div>
+  <div class="m-foot"><a href="mailto:sworksong@gmail.com">sworksong@gmail.com</a><a href="https://github.com/s-work-song" target="_blank" rel="noopener">GitHub ↗</a></div>
+</div>
+<div id="prog" aria-hidden="true"><i></i></div>
+<div id="cur" class="out" aria-hidden="true"><div class="c-ring"><i>View</i></div><div class="c-dot"><i></i></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ───────── S0 Intro · FX-03 ───────── -->
+<style>
+#intro{position:fixed;inset:0;z-index:90;display:none;place-items:center;--r:-120px;--cx:50%;--cy:50%}
+.js.intro-on #intro{display:grid}
+#intro .bg{position:absolute;inset:0;background:radial-gradient(circle at var(--cx) var(--cy),transparent 0,transparent calc(var(--r)*.86),rgba(52,224,176,.9) var(--r),#000 calc(var(--r) + 110px))}
+#intro p{position:relative;font-family:var(--en);font-weight:700;font-size:clamp(22px,2.5vw,48px);text-align:center;padding:0 20px}
+#intro p span.ch{opacity:0;display:inline-block;white-space:pre}
+#intro .gl{transition:color .6s,text-shadow .6s}#intro .gl.lit{color:var(--o);text-shadow:0 0 28px rgba(52,224,176,.9)}
+#intro small{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);font-family:var(--en);font-size:13px;color:var(--w70)}
+</style>
+<div id="intro" aria-hidden="true">
+  <div class="bg"></div>
+  <p><span class="iw">Agent-Native </span><span class="iw gl">Software Engineer</span></p>
+  <small>Scroll ↓</small>
+</div>
+
+<main>
+<!-- ───────── S1 Hero · FX-01 우측 타이틀 탭 ───────── -->
+<style>
+#top{height:100vh;height:100svh;min-height:620px;overflow:hidden}
+#heroCv{position:absolute;inset:0;width:100%;height:100%}
+#top .blob{left:24%;top:38%;width:52%;height:74%;opacity:.8}
+#top .hring{position:absolute;left:-10%;top:-78%;width:120%;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--o);box-shadow:var(--glow);opacity:.28;pointer-events:none}
+.slides{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(980px,100% - 2*var(--gut));display:grid;text-align:center}
+.slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.slide>*{transform:translateY(56px);transition:transform 0s .4s}
+.slide.on{opacity:1;visibility:visible;transition:opacity 1.1s ease .25s,visibility 0s .25s}.slide.on>*{transform:none;transition:transform 1.5s cubic-bezier(.16,1,.3,1) .25s}.slide.on>*:nth-child(2){transition-delay:.37s}.slide.on>*:nth-child(3){transition-delay:.49s}.slide:not(.on){pointer-events:none}
+.slide h1,.slide h2{font-family:var(--en);font-weight:700;font-size:var(--fs-hero);line-height:1.2;margin:0 0 24px}
+.slide p{max-width:640px;margin:0 auto 32px;color:var(--w90)}
+.hbar{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr)}
+.tab{position:relative;display:flex;align-items:center;gap:14px;min-height:88px;padding:16px clamp(18px,2.1vw,40px);text-align:left;font-family:var(--en);font-weight:500;font-size:clamp(14px,.94vw,18px);line-height:1.3;color:var(--w70);border-top:2px solid rgba(255,255,255,.3);transition:background .3s,color .3s}
+.tab::before{content:"";position:absolute;left:0;top:-2px;width:100%;height:2px;background:var(--o);transform-origin:left;transform:scaleX(var(--p,0))}
+.tab:hover{color:#fff}.tab[aria-selected=true]{background:rgba(255,255,255,.08);color:#fff;font-weight:700}
+.tab b{font-weight:inherit;opacity:.8}
+.mbar{display:none;position:absolute;left:var(--gut);right:var(--gut);bottom:5%;align-items:center;gap:12px;font-family:var(--en);font-size:13px}.mbar i{flex:1;height:1px;background:#666;position:relative}.mbar i::after{content:"";position:absolute;inset:-.5px 0;height:2px;background:var(--o);transform-origin:left;transform:scaleX(var(--mp,.25))}
+@media(max-width:1199px){.tab{padding:12px 14px;gap:10px}}
+@media(max-width:767px){.hbar{display:none}.mbar{display:flex}.slides{top:47%}}
+</style>
+<section id="top" aria-roledescription="carousel" aria-label="핵심 4가지">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="blob"></div><div class="hring"></div>
+  <div class="slides" id="slides">
+    <div class="slide on" role="tabpanel" id="sl0" aria-labelledby="tb0"><h1>Agent-Native<br><em class="o">Engineer</em></h1><p>AI·SI 에이전트와 협업하며 개발 과정의 생산성을 높이는 에이전트 네이티브 소프트웨어 엔지니어를 지향하고 있습니다.</p><div><a class="btn f magnet" href="#about">About ↓</a></div></div>
+    <div class="slide" role="tabpanel" id="sl1" aria-labelledby="tb1"><h2>Built with<br><em class="o">Agents</em></h2><p>요구사항과 운영 환경에 맞춰 구조와 기술을 선택하고, AI·SI 에이전트의 구현 결과를 검토·테스트하며 진행한 프로젝트입니다.</p><div><a class="btn f magnet" href="#projects">Projects ↓</a></div></div>
+    <div class="slide" role="tabpanel" id="sl2" aria-labelledby="tb2"><h2>Measured,<br><em class="o">Not Guessed</em></h2><p>CPU 파이프라인과 SIMD 벡터화, 메모리 배치와 파일 입출력, 직렬화와 전송 크기까지 실행 계층별로 병목을 나눠 측정하고 개선했습니다.</p><div><a class="btn f magnet" href="#research">Research ↓</a></div></div>
+    <div class="slide" role="tabpanel" id="sl3" aria-labelledby="tb3"><h2>Open-Weight<br><em class="o">Lab</em></h2><p>오픈웨이트 모델을 직접 실행하고 서비스에 연결하며, 이미지·영상 생성과 파인튜닝을 실험합니다.</p><div><a class="btn f magnet" href="#lab">Lab ↓</a></div></div>
+  </div>
+  <div class="hbar"><div class="tabs" role="tablist" aria-orientation="horizontal" aria-label="히어로 슬라이드" id="tabs">
+    <button class="tab" role="tab" id="tb0" aria-controls="sl0" aria-selected="true"><b>01</b>Agent-Native Engineer</button>
+    <button class="tab" role="tab" id="tb1" aria-controls="sl1" aria-selected="false" tabindex="-1"><b>02</b>Built with Agents</button>
+    <button class="tab" role="tab" id="tb2" aria-controls="sl2" aria-selected="false" tabindex="-1"><b>03</b>Measured, Not Guessed</button>
+    <button class="tab" role="tab" id="tb3" aria-controls="sl3" aria-selected="false" tabindex="-1"><b>04</b>Open-Weight Lab</button>
+  </div>
+  </div>
+  <div class="mbar" aria-hidden="true"><span>01</span><i></i><span>04</span></div>
+</section>
+
+<!-- ───────── S2 About · FX-04 고정 후 교체 + 링 확대 ───────── -->
+<style>
+#about{padding:clamp(100px,10vw,160px) 0}
+.ab-sticky{position:relative}
+.ab-ring{display:none;position:absolute;left:50%;top:50%;width:min(104vh,94vw);aspect-ratio:1;margin:calc(min(104vh,94vw)/-2) 0 0 calc(min(104vh,94vw)/-2);border-radius:50%;border:2px solid var(--o);box-shadow:0 0 90px 9px rgba(52,224,176,.55),inset 0 0 60px 6px rgba(52,224,176,.25);pointer-events:none;will-change:transform,opacity;backface-visibility:hidden}
+.ab-box{text-align:center;max-width:720px;margin:0 auto;padding:0 var(--gut);position:relative;z-index:1}
+#abPlanet{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.planet-on #abPlanet{display:block}.planet-on .ab-ring{display:none!important}
+.ab-sticky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42vh;background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.35) 35%,rgba(0,0,0,.8) 70%,#000 100%);z-index:0;pointer-events:none}   /* 섹션 아래 경계: 투명 → 검정으로 풀려 다음 섹션과 이어짐 */
+.ab-flash{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 90% 80% at 50% 42%,rgba(52,224,176,.1) 0,rgba(52,224,176,.42) 55%,rgba(52,224,176,.5) 100%)}.ab-box+.ab-box{margin-top:96px}
+.ab-box h2{font-size:var(--fs-xxl);margin-bottom:32px}@media(min-width:768px){.ab-box h2{white-space:nowrap;display:flex;flex-direction:column;align-items:center}.ab-box h2 br{display:none}}.ab-box p{color:var(--w90)}
+.pin-ab #about{padding:0;height:300vh}
+.pin-ab .ab-sticky{position:sticky;top:0;height:100vh;overflow:clip;display:grid;place-items:center}
+.pin-ab .ab-ring{display:block}
+.pin-ab .ab-box{grid-area:1/1;margin:0;max-width:min(720px,62vh + 20vw)}.pin-ab .ab-b{visibility:hidden;opacity:0}
+@media(max-width:767px){.ab-ring{width:120vw;margin:-60vw 0 0 -60vw}.ab-box h2{font-size:clamp(24px,7.2vw,32px)}}
+</style>
+<section id="about" aria-label="소개">
+  <div class="ab-sticky">
+    <canvas id="abPlanet" aria-hidden="true"></canvas><div class="ab-flash" aria-hidden="true"></div>
+    <div class="ab-ring" aria-hidden="true"></div>
+    <div class="ab-box ab-a"><h2 class="en">Measuring the Limits<br><em>of Hardware</em></h2><p>하드웨어의 성능과 한계를 직접 측정하는 취미에서 출발해, CPU·주기억장치·보조기억장치에서 데이터가 처리되고 저장되는 방식을 살펴왔습니다. 구성 요소 간 데이터 전송과 외부 유무선 통신에서 대역폭이 성능에 미치는 영향까지 함께 고려하며, 컴퓨팅 시스템 전반의 동작 원리를 탐구해 왔습니다.</p></div>
+    <div class="ab-box ab-b"><h2 class="en">Working with<br><em>AI·SI Agents</em></h2><p>소프트웨어 개발에서는 객체지향과 설계 원칙, 디자인 패턴을 단순히 암기하는 데 그치지 않고, 실제 문제 해결에 효과적으로 적용하는 방법을 고민해 왔습니다. 이를 바탕으로 AI·SI(Super Intelligence, 초지능) 에이전트와 협업하며 개발 과정의 생산성을 높이는 에이전트 네이티브 소프트웨어 엔지니어를 지향하고 있습니다.</p></div>
+  </div>
+</section>
+
+<!-- ───────── S3 Projects · FX-02 호버 아코디언 ───────── -->
+<style>
+#projects{padding:clamp(80px,8vw,140px) 0 clamp(100px,10vw,160px);background:#000;z-index:2}
+.pj-wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(40px,5vw,96px);align-items:start}
+.pj-side{position:sticky;top:clamp(96px,15vh,150px)}
+.pj-side .sec-head{text-align:left;margin-bottom:clamp(28px,3vw,48px)}.pj-side .sec-head .desc{margin:24px 0 0;max-width:520px}
+.pj-nav a{display:flex;align-items:baseline;gap:16px;padding:13px 0;border-top:1px solid rgba(255,255,255,.2);color:var(--w70);font-weight:500;transition:color .4s,padding-left .4s}.pj-nav li:last-child a{border-bottom:1px solid rgba(255,255,255,.2)}
+.pj-nav b{font-family:var(--en);font-weight:500;font-size:var(--fs-sm);transition:color .4s}.pj-nav a:hover{color:#fff}.pj-nav a.on{color:#fff;padding-left:12px}.pj-nav a.on b{color:var(--o)}
+.pj{border-top:1px solid var(--line);padding:clamp(28px,3vw,48px) 0}.pj:last-child{border-bottom:1px solid var(--line)}
+.pj-h{position:relative;cursor:pointer}
+.pj h3{font-size:clamp(24px,2vw,38px);font-weight:700;line-height:1.4;margin:8px 0 0;transition:color .6s}.js .pj:not(.open) h3{color:var(--w70)}
+.pin-pj #projects{padding:0}.pin-pj .pj-pin{height:calc(100vh + 220vh)}.pin-pj .pj-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center}.pin-pj .pj-wrap{align-items:center}.pin-pj .pj-side{position:static}
+.pin-pj .pj{padding:clamp(14px,2.2vh,26px) clamp(24px,2.6vw,48px)}.pin-pj .pj.open{padding-top:clamp(28px,4.6vh,56px);padding-bottom:clamp(28px,4.6vh,56px)}.pin-pj .pj h3{font-size:clamp(24px,2vw,38px);transition:color .6s,font-size .7s cubic-bezier(.16,1,.3,1)}.pin-pj .pj.open h3{font-size:clamp(30px,2.7vw,52px)}.pin-pj .pj .lbl{font-size:clamp(15px,1vw,18px)}.pin-pj .pj-in>*{margin-top:clamp(18px,3.2vh,36px)}.pin-pj .pj p{font-size:clamp(17px,1.15vw,22px);line-height:1.7}.pin-pj .pj .meta{margin:clamp(18px,2.8vh,30px) 0 clamp(14px,2.2vh,22px)}.pin-pj .pj .chip{font-size:clamp(15px,1vw,17px);padding:5px 12px}.pin-pj .pj .btn{font-size:clamp(16px,1.05vw,18px);padding:13px 28px}
+.pin-pj .pj{transition:background .7s ease,border-color .7s ease,padding .8s cubic-bezier(.16,1,.3,1)}.pin-pj .pj.open{background:linear-gradient(180deg,rgba(52,224,176,.08),transparent 80%);border-top-color:var(--o)}
+.pj-body{display:grid;grid-template-rows:1fr}.js .pj-body{grid-template-rows:0fr;transition:grid-template-rows 1s cubic-bezier(.16,1,.3,1)}.js .pj.open .pj-body{grid-template-rows:1fr}
+.pj-in{min-height:0;overflow:hidden}.pj-in>*{margin-top:20px}
+.js .pj-in{opacity:0;transform:translateY(24px);transition:opacity .8s ease .15s,transform 1s cubic-bezier(.16,1,.3,1) .1s}.js .pj.open .pj-in{opacity:1;transform:none}
+.pj p{color:var(--w90);max-width:760px}.pj p.cav{font-size:var(--fs-sm);color:var(--w70);margin-top:10px}
+.pj .meta{margin:18px 0 14px}.pj .links{display:flex;flex-wrap:wrap;gap:10px}
+.ph{background:repeating-linear-gradient(135deg,#1c1c1c 0 10px,#131313 10px 20px);border:1px dashed rgba(255,255,255,.35);border-radius:8px;display:grid;place-items:center;text-align:center;color:var(--w70);font-size:13px;line-height:1.5;aspect-ratio:16/10}
+@media(max-width:1199px){.pj-wrap{grid-template-columns:1fr}.pj-side{position:static}.pj-nav{display:none}.pj-side .sec-head{text-align:center}.pj-side .sec-head .desc{margin:24px auto 0;max-width:860px}}
+
+</style>
+<section id="projects">
+  <div class="pj-pin"><div class="pj-sticky">
+  <div class="wrap pj-wrap">
+    <aside class="pj-side">
+      <header class="sec-head"><p class="lead">AI·SI 에이전트와 함께 만든 프로젝트</p><h2 class="en">Built with <em>Agents</em></h2><p class="desc">요구사항과 운영 환경에 맞춰 구조와 기술을 선택하고, AI·SI 에이전트의 구현 결과를 검토·테스트하며 진행한 프로젝트입니다.</p></header>
+    </aside>
+    <div class="pj-list">
+        <article class="pj fu" id="pj1"><div class="pj-h" role="button" tabindex="0"><div class="lbl">01 · SHARED INFRASTRUCTURE</div><h3>공용 인프라 프로젝트군</h3></div><div class="pj-body"><div class="pj-in"><div class="pj-t"><p>여러 프로젝트에서 반복해서 필요한 인증·채팅·파일·미디어·알림·분석 기능을 공용 구성 요소로 분리했습니다. 게이트웨이·설정·스케줄링·관측 기능도 함께 구성했습니다.</p><div class="meta"><span class="chip">설계 문서 공개</span></div><div class="links"><a class="btn" href="https://github.com/s-work-agency/ssw-infra-public" target="_blank" rel="noopener">공개 설계 문서 ↗</a></div></div></div></div></article>
+        <article class="pj fu" id="pj2"><div class="pj-h" role="button" tabindex="0"><div class="lbl">02 · COMMERCE DEMO</div><h3>이커머스 데모</h3></div><div class="pj-body"><div class="pj-in"><div class="pj-t"><p>상품 조회, 장바구니, 주문, 관리자 기능을 구현한 이커머스 데모입니다. 실제 결제 기능은 포함하지 않았으며, 배너와 상품 이미지는 AI·SI 도구로 제작했습니다.</p><div class="meta"><span class="chip">데모·설계 문서 공개</span></div><div class="links"><a class="btn" href="https://github.com/s-work-agency/ssw-e-commerce-demo-public" target="_blank" rel="noopener">공개 설계 문서 ↗</a><a class="btn" href="https://demo.ecommerce.sworkagency.com/" target="_blank" rel="noopener">사용자 데모 ↗</a><a class="btn" href="https://admin.ecommerce.sworkagency.com/" target="_blank" rel="noopener">관리자 데모 ↗</a></div></div></div></div></article>
+        <article class="pj fu" id="pj3"><div class="pj-h" role="button" tabindex="0"><div class="lbl">03 · MULTI-AGENT COLLABORATION HUB</div><h3>SSW Agents Hub</h3></div><div class="pj-body"><div class="pj-in"><div class="pj-t"><p>여러 AI·SI 에이전트가 파일 메일로 일을 나누는 .agents-ssw 협업 폴더의 현황을 한 화면에 보여 주는 Windows 데스크톱 앱입니다.</p><p class="cav">메일·백로그·에셋·기록 화면은 캡처를 위해 임의로 만든 가상 프로젝트 pocket-notes의 예시 데이터입니다.</p><div class="meta"><span class="chip">실행 화면 공개</span></div><div class="links"><a class="btn" href="https://about.agents-hub.sworkagency.com/" target="_blank" rel="noopener">공개 소개 페이지 ↗</a></div></div></div></div></article>
+        <article class="pj fu" id="pj4"><div class="pj-h" role="button" tabindex="0"><div class="lbl">04 · AGENT-CONNECTED ASSET LIBRARY</div><h3>SSW Asset Library</h3></div><div class="pj-body"><div class="pj-in"><div class="pj-t"><p>이미지·3D 모델·음원·문서를 에셋 단위로 묶고 버전과 제작 기록을 함께 관리하는 개인용 웹 라이브러리입니다. MCP를 통해 AI·SI 에이전트의 에셋 검색·등록·다운로드와 제작 기록 관리 작업을 연결했습니다.</p><div class="meta"><span class="chip">내부망에서 개인 용도로 사용 중</span></div></div></div></div></article>
+    </div>
+  </div>
+  </div></div>
+</section>
+
+<div id="rl" style="position:relative">
+<!-- ───────── S4 Research · 세로 진행선 + 숫자 카운트 ───────── -->
+<style>
+#research{padding:clamp(100px,10vw,160px) 0 0}
+#research .blob{right:-14%;top:12%;width:40%;height:36%;opacity:.7}
+.rs-items{position:relative;padding-bottom:36px}
+.rs-line{position:absolute;left:50%;top:13px;bottom:0;width:2px;margin-left:-1px;background:#444}.rs-line i{position:absolute;inset:0;background:var(--o);transform-origin:top;transform:scaleY(0)}
+.rs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(80px,12vw,200px);min-height:35vh;padding-bottom:30px}
+.rs::before{content:"";position:absolute;left:50%;top:6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#555;transition:background .4s,box-shadow .4s;z-index:1}.rs.on::before{background:#fff;box-shadow:0 0 14px 2px rgba(52,224,176,.8)}
+.rs h3{font-size:var(--fs-lg);line-height:1.4;margin:14px 0 30px}.rs h3 a:hover{color:var(--o)}.rs .cond{color:var(--w90);max-width:520px}
+.cmp{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px clamp(14px,1.6vw,28px)}
+.rs .was{font-family:var(--en);font-weight:500;font-size:var(--fs-md);color:var(--w70);white-space:nowrap}
+.rs .arr{font-family:var(--en);font-weight:500;font-size:var(--fs-lg);color:#fff;transform:translateY(-.12em)}
+.rs .now{font-family:var(--en);font-weight:700;font-size:var(--fs-hero);line-height:1.15;color:var(--o);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rs-tail{text-align:center;padding:48px 0 clamp(70px,7vw,110px)}.rs-tail p{margin-bottom:24px;color:var(--w90)}
+.rs-line::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#555;transition:background .4s,box-shadow .4s}
+.rs-items.done .rs-line::after{background:#fff;box-shadow:0 0 16px 3px rgba(52,224,176,.9)}
+@media(max-width:767px){.rs-line{left:6px}.rs{grid-template-columns:1fr;gap:28px;padding-left:36px;min-height:0;padding-bottom:40px}.rs::before{left:6px}}
+</style>
+<section id="research">
+  <div class="blob"></div>
+  <div class="wrap">
+    <header class="sec-head fu"><p class="lead">실행 계층별로 병목을 나눠 측정하고 개선했습니다</p><h2 class="en">Measured, Not <em>Guessed</em></h2><p class="desc">CPU 파이프라인과 SIMD 벡터화, 메모리 배치와 파일 입출력, 직렬화와 전송 크기까지 실행 계층별로 병목을 나눠 측정하고 개선했습니다.</p></header>
+    <div class="rs-items" id="rsItems">
+      <div class="rs-line" aria-hidden="true"><i></i></div>
+      <article class="rs">
+        <div class="fu"><div class="lbl">Research 1 · CPU &amp; SIMD</div><h3><a href="../../about-me/research/#research-cpu-simd">분기 예측과 SIMD 벡터화</a></h3><p class="cond">1 MiB 무작위 범위 합산 · AVX2 SIMD 단독, 표준 분기 대비 약 143배 · 브랜치리스 대비 약 26배</p></div>
+        <div class="fu" style="transition-delay:.15s"><div class="cmp"><span class="was">5,341 μs</span><span class="arr" aria-hidden="true">→</span><span class="now"><span class="cnt" data-to="37">37</span> μs</span></div></div>
+      </article>
+      <article class="rs">
+        <div class="fu"><div class="lbl">Research 2 · 메모리 &amp; 파일 I/O</div><h3><a href="../../about-me/research/#research-memory-layout">캐시 친화 배치와 메모리 매핑 파일</a></h3><p class="cond">10MB 파일 2개 대조 · SHA256 해시 비교 대비 약 14배</p></div>
+        <div class="fu" style="transition-delay:.15s"><div class="cmp"><span class="was">915 ms</span><span class="arr" aria-hidden="true">→</span><span class="now"><span class="cnt" data-to="65">65</span> ms</span></div></div>
+      </article>
+      <article class="rs">
+        <div class="fu"><div class="lbl">Research 3 · 직렬화 &amp; 전송</div><h3><a href="../../about-me/research/#research-serialization-packing">비트 패킹과 압축 전송</a></h3><p class="cond">프레임 기록 · JSON 대비 Protobuf + Nibble Pack + ZSTD 약 1/925</p></div>
+        <div class="fu" style="transition-delay:.15s"><div class="cmp"><span class="was">68,502 B</span><span class="arr" aria-hidden="true">→</span><span class="now"><span class="cnt" data-to="74">74</span> B</span></div></div>
+      </article>
+    </div>
+    <div class="rs-tail fu"><p>측정 조건과 재구성한 벤치마크 코드는 연구 페이지에서 확인할 수 있습니다.</p><a class="btn" href="../../about-me/research/#research-optimization-overview">성능 최적화 살펴보기</a></div>
+  </div>
+</section>
+
+<!-- ───────── S5 Lab · 선 카드 3장 ───────── -->
+<style>
+#lab{padding:clamp(36px,3.4vw,60px) 0 clamp(100px,10vw,160px)}
+.lab-grid{display:grid;grid-template-columns:repeat(3,1fr)}
+.lc{border:1px solid var(--line);margin-left:-1px;padding:clamp(24px,2.2vw,40px);display:flex;flex-direction:column;min-height:400px;transition:border-color .7s ease;position:relative}.lc::before,.ac::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(52,224,176,.09),transparent 65%);opacity:0;transition:opacity .7s ease;pointer-events:none}.lc:hover::before,.lc:focus-within::before,.ac:hover::before,.ac:focus-within::before{opacity:1}.lc>*,.ac>*{position:relative}
+.lc:first-child{margin-left:0}.lc:hover,.lc:focus-within{border-color:rgba(52,224,176,.75);z-index:1}
+.lc h3{font-size:var(--fs-md);line-height:1.4;margin:10px 0 14px}.lc p{color:var(--w90)}.lc .btn{margin-top:auto;align-self:flex-start}
+.lc .big{font-family:var(--en);font-weight:700;font-size:clamp(44px,3.4vw,64px);line-height:1.1;color:var(--o);margin:18px 0 6px}
+.lc .base{font-size:var(--fs-sm);color:var(--w70);margin-bottom:24px}.lc .base b{color:#fff;font-weight:600}
+@media(max-width:767px){.lab-grid{grid-template-columns:1fr}.lc{margin:-1px 0 0;min-height:0}.lc .btn{margin-top:24px}}
+</style>
+<section id="lab">
+  <div class="wrap">
+    <header class="sec-head fu"><p class="lead">오픈웨이트 모델을 직접 실행하고 서비스에 연결합니다</p><h2 class="en">Open-Weight <em>Lab</em></h2><p class="desc">오픈웨이트 모델을 직접 실행하고 서비스에 연결하며, 이미지·영상 생성과 파인튜닝을 실험합니다.</p></header>
+    <div class="lab-grid" id="labGrid">
+      <article class="lc fu"><div class="lbl">OPEN-WEIGHT INFERENCE</div><h3>SSW Colab LLM Launcher</h3><p>Colab에서 오픈웨이트 모델을 실행하고, Cloudflare Tunnel을 통해 외부 서비스와 연결하는 런처입니다. 엔진·컨텍스트·배치 등 실행 옵션을 조절할 수 있습니다.</p><a class="btn" href="../../about-me/research/#research-chatbot-architecture">챗봇 구조 실험 보기</a></article>
+      <article class="lc fu" style="transition-delay:.1s"><div class="lbl">IMAGE &amp; VIDEO GENERATION</div><h3>SSW Colab ComfyUI</h3><p>Colab에서 실행하는 ComfyUI를 이미지·영상 제작용 웹 화면으로 연결한 프로젝트입니다. 이미지 생성과 시작 이미지 업로드, 영상 생성·연장·병합을 한 흐름으로 구성했습니다.</p></article>
+      <article class="lc fu" style="transition-delay:.2s"><div class="lbl">FINE-TUNING · TOOL LORA</div><h3>오픈웨이트 모델 미세조정</h3><p>Google Colab을 활용해 오픈웨이트 모델의 파인튜닝을 실험하고 있습니다. LoRA(저랭크 적응)로 챗봇의 검색·답변 방식과 도구 호출을 학습시키고, 그만큼 지침을 줄였습니다.</p><div class="big">−83.2%</div><p class="base"><b>메인 세션 시스템 지침의 문자 수</b> 기준 · 11,339자 → 1,902자 (9,437자 감소)<br>전체 입력 토큰의 감소율은 아닙니다.</p><a class="btn" href="../../about-me/research/#research-chatbot-architecture">오픈웨이트 모델 실험 상세 보기</a></article>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ───────── S6 Levels · FX-04 원 6개 순차 점등 ───────── -->
+<style>
+#levels{padding:clamp(100px,10vw,160px) 0}
+.lv-sticky{position:relative}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lv-hex{--d:calc((100vw - 2*var(--gut) - 22px)/2);display:grid;grid-template-columns:repeat(2,var(--d));gap:22px;justify-content:center;position:relative}
+.lv-shape,.lv-center{display:none}
+.cir{width:var(--d);height:var(--d);border-radius:50%;border:1px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 calc(var(--d)*.12);transition:border-color .4s,box-shadow .4s;position:relative}
+.cir small{font-family:var(--en);font-weight:500;font-size:max(13px,calc(var(--d)*.04));color:var(--w70)}
+.cir strong{font-size:max(15px,calc(var(--d)*.08));font-weight:600;line-height:1.4;margin-top:calc(var(--d)*.02)}
+.cir span{font-size:max(12px,calc(var(--d)*.04));line-height:1.5;color:var(--w90);max-height:0;opacity:0;overflow:hidden;transition:max-height .4s,opacity .4s,margin .4s}
+.cir.on{border-color:var(--o);box-shadow:0 0 34px 2px rgba(52,224,176,.7),inset 0 0 26px 0 rgba(52,224,176,.3);z-index:1}
+.cir.on span{max-height:6em;opacity:1;margin-top:calc(var(--d)*.035)}
+.lv-after{text-align:center;padding-top:clamp(64px,6vw,110px)}.lv-after p{font-size:var(--fs-md);font-weight:600;line-height:1.4;margin-bottom:32px}
+.pin-lv #levels{padding-top:0}.pin-lv .lv-pin{height:260vh}
+.pin-lv .lv-sticky{position:sticky;top:0;height:100vh;overflow:clip;display:flex;flex-direction:column;justify-content:center;padding-top:36px}
+.pin-lv .sec-head{margin-bottom:clamp(30px,5vh,60px)}
+@media(min-width:768px){
+ .lv-hex{--s:min(858px,100vw - 2*var(--gut));--d:calc(var(--s)*.287);display:block;width:var(--s);height:var(--s);margin:0 auto}
+ .pin-lv .lv-hex{--s:min(858px,100vh - 228px,100vw - 2*var(--gut))}
+ .lv-shape{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+ .lv-shape .rot{transform-origin:50px 50px;animation:spin 90s linear infinite}
+ .lv-hex .cir{position:absolute;margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);background:#000}
+ .lv-hex .cir:nth-of-type(1){left:50%;top:14.3%}.lv-hex .cir:nth-of-type(2){left:80.92%;top:32.15%}.lv-hex .cir:nth-of-type(3){left:80.92%;top:67.85%}
+ .lv-hex .cir:nth-of-type(4){left:50%;top:85.7%}.lv-hex .cir:nth-of-type(5){left:19.08%;top:67.85%}.lv-hex .cir:nth-of-type(6){left:19.08%;top:32.15%}
+ .lv-hex .cir span{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+ .lv-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:absolute;left:50%;top:50%;width:calc(var(--d)*.86);height:calc(var(--d)*.86);transform:translate(-50%,-50%);transition:opacity .3s}
+ .lv-center b{font-family:var(--en);font-size:max(20px,calc(var(--d)*.13));line-height:1.2;color:var(--o)}
+ .lv-center p{font-size:max(13px,calc(var(--d)*.068));line-height:1.5;color:var(--w90);margin-top:calc(var(--d)*.03)}
+}
+</style>
+<section id="levels">
+  <div class="lv-pin"><div class="lv-sticky">
+    <div class="wrap">
+      <header class="sec-head"><p class="lead">채팅으로 답을 얻는 단계부터 다중 하네스 에이전트 협업까지</p><h2 class="en">AI·SI Adoption <em>Levels</em></h2></header>
+      <div class="lv-hex" id="lvGrid">
+        <svg class="lv-shape" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width=".16"><circle class="rot" cx="50" cy="50" r="49.75" stroke="#34E0B0" stroke-dasharray=".7 1.3"/><polygon points="50,.5 92.87,25.25 92.87,74.75 50,99.5 7.13,74.75 7.13,25.25" stroke="#fff" stroke-opacity=".45" stroke-dasharray="1 1"/><polygon points="50,33.5 64.29,41.75 64.29,58.25 50,66.5 35.71,58.25 35.71,41.75" stroke="#34E0B0"/></g></svg>
+        <a class="cir" data-view href="../../about-me/ai-workflow/#workflow-chat"><small>01</small><strong>챗봇과 대화</strong><span>채팅 답변의 코드를 복사해 직접 수정·구현</span></a>
+        <a class="cir" data-view href="../../about-me/ai-workflow/#workflow-read-only"><small>02</small><strong>에이전트에<br>조회·분석 위임</strong><span>에이전트를 통해서 코드베이스 스캔·분석 후 직접 코드 수정</span></a>
+        <a class="cir" data-view href="../../about-me/ai-workflow/#workflow-implementation"><small>03</small><strong>에이전트에<br>구현 위임</strong><span>에이전트가 생성하는 모든 코드와 명령어 전수 리뷰</span></a>
+        <a class="cir" data-view href="../../about-me/ai-workflow/#workflow-tools"><small>04</small><strong>MCP·CLI<br>도구 활용</strong><span>MCP·CLI로 다양한 도구를 활용해 에이전트의 작업 범위 확장</span></a>
+        <a class="cir" data-view href="../../about-me/ai-workflow/#workflow-orchestration"><small>05</small><strong>단일 하네스<br>에이전트 조율</strong><span>구현·검수·재작업을 조율하고 핵심 코드와 흐름을 확인</span></a>
+        <a class="cir" data-view href="../../about-me/ai-workflow/#workflow-multi-model"><small>06</small><strong>다중 하네스<br>에이전트 협업</strong><span>여러 하네스(Claude·Codex·Grok)의 에이전트에 역할을 나눠 공통 규약으로 협업</span></a>
+        <div class="lv-center" aria-hidden="true"><b></b><p></p></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="lv-after wrap fu"><p>여러분 또는 여러분의 팀·조직은<br>지금 어느 단계로 일하고 있나요?</p><a class="btn" href="../../about-me/ai-workflow/">활용 단계 살펴보기</a></div>
+</section>
+
+<!-- ───────── S7 Experience · FX-06 가로 진행 타임라인 ───────── -->
+<style>
+#experience{padding:clamp(100px,10vw,160px) 0}
+.xp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:0 var(--gutx);margin-bottom:56px}
+.xp-head .lead{font-size:var(--fs-lead);margin-bottom:16px}.xp-head h2{font-size:var(--fs-xxl)}
+.xp-view{padding:0 var(--gutx)}
+.xp-item{position:relative;padding:0 0 44px 32px;border-left:1px solid var(--line)}
+.xp-item::before{content:"";position:absolute;left:-7px;top:6px;width:13px;height:13px;border-radius:50%;border:1px solid #fff;background:#000;transition:background .3s,box-shadow .3s,border-color .3s}
+.xp-item h3{font-size:var(--fs-md);line-height:1.4;margin:6px 0 4px}.xp-item .org{color:var(--w70);font-size:var(--fs-sm)}
+.xp-body{margin-top:16px}.xp-body li{position:relative;padding-left:16px;color:var(--w90);margin-bottom:6px}.xp-body li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.xp-fill{display:none}
+.xp-skills{margin:24px var(--gutx) 0;border-top:1px solid rgba(255,255,255,.3);padding-top:22px;display:flex;flex-wrap:wrap;gap:10px 36px}
+.xp-skills div{display:flex;align-items:center;flex-wrap:wrap}.xp-skills .lbl{margin-right:12px}.xp-skills .chip{margin-bottom:0}
+.pin-xp #experience{padding:0}.pin-xp .xp-pin{height:300vh}
+.pin-xp .xp-sticky{position:sticky;top:0;height:100vh;overflow:clip;display:flex;flex-direction:column;padding:clamp(90px,12vh,130px) 0 clamp(20px,4vh,44px)}
+.pin-xp .xp-head{margin-bottom:0}
+.pin-xp .xp-view{flex:1;display:flex;align-items:center;padding:0;min-height:0}
+.pin-xp .xp-track{--iw:clamp(380px,34vw,540px);--th:clamp(110px,15vh,150px);display:flex;position:relative;padding-left:var(--gutx);will-change:transform}
+.pin-xp .xp-track::before{content:"";position:absolute;left:-100vw;right:-100vw;top:var(--th);height:1px;background:var(--line)}
+.pin-xp .xp-fill{display:block;position:absolute;left:-100vw;top:calc(var(--th) - 1px);height:3px;background:var(--o);width:0;box-shadow:0 0 10px rgba(52,224,176,.8)}
+.pin-xp .xp-item{flex:none;width:var(--iw);border:0;padding:0 56px 0 0;display:grid;grid-template-rows:var(--th) auto;opacity:.45;transition:opacity .4s}
+.pin-xp .xp-item.cur{opacity:1}
+.pin-xp .xp-item::before{left:0;top:calc(var(--th) - 6px);z-index:1}
+.pin-xp .xp-item.past::before,.pin-xp .xp-item.cur::before{background:var(--o);border-color:var(--o)}.pin-xp .xp-item.cur::before{box-shadow:0 0 14px 3px rgba(52,224,176,.9)}
+.pin-xp .xp-top{align-self:end;padding-bottom:26px}.pin-xp .xp-body{margin-top:0;padding-top:30px}
+@media(max-width:767px){.pin-xp .xp-track{--iw:78vw;--th:clamp(120px,19vh,160px)}.pin-xp .xp-item{padding-right:28px}.pin-xp .xp-sticky{padding:76px 0 18px}.xp-head{margin-bottom:24px}
+ .xp-skills{flex-wrap:nowrap;overflow-x:auto;gap:8px 22px;margin-top:14px;padding-top:14px;padding-bottom:6px;scrollbar-width:none}.xp-skills::-webkit-scrollbar{display:none}.xp-skills div{flex:none;flex-wrap:nowrap}.xp-skills .chip{white-space:nowrap}}
+</style>
+<section id="experience">
+  <div class="xp-pin"><div class="xp-sticky">
+    <div class="xp-head"><div><p class="lead">Java·JavaScript에서 <span style="white-space:nowrap">C#으로,</span> 그리고 에이전트와 함께</p><h2 class="en">Work <em>Experience</em></h2></div><a class="btn" href="../../about-me/resume/">이력서 전체 보기</a></div>
+    <div class="xp-view" id="xpView" tabindex="0" role="group" aria-label="경력 타임라인. 좌우 화살표로 이동">
+      <ol class="xp-track" id="xpTrack">
+        <li class="xp-item"><div class="xp-top"><div class="lbl">2012.08 ~ 2014.09</div><h3>시스템 운영자</h3><div class="org">씨엔티테크</div></div><ul class="xp-body"><li>호스팅·사내 네트워크 인프라 운영·모니터링, SQL 기반 점검·집계 자동화</li><li>정산 데이터 불일치 원인 규명(수천만 원 규모 부정 결제 결함)</li></ul></li>
+        <li class="xp-item"><div class="xp-top"><div class="lbl">2019.04 ~ 2019.08</div><h3>앱 개발자</h3><div class="org">너울정보 (R&amp;D 연구소)</div></div><ul class="xp-body"><li>안드로이드 네이티브 앱 개발 주도·출시</li><li>Java·Spring 백엔드 보일러플레이트 레이어 설계</li></ul></li>
+        <li class="xp-item"><div class="xp-top"><div class="lbl">2020.06 ~ 2020.09</div><h3>웹 개발자</h3><div class="org">큐브에이</div></div><ul class="xp-body"><li>KDI 지식협력단지 웹사이트 기능 추가·유지보수(Spring)</li><li>사내 어드민 템플릿 리팩토링</li></ul></li>
+        <li class="xp-item"><div class="xp-top"><div class="lbl">2021.02 ~ 2022.01</div><h3>프리랜서 개발자</h3><div class="org">라이트소프트 (웹 SI)</div></div><ul class="xp-body"><li>Spring Boot REST API 서버 구축(Swagger 문서화)</li><li>Vue.js(Element UI)·Axios 기반 백오피스 어드민 콘솔</li><li>KB금융그룹 프로젝트 계약 파견, 증권 앱 클라이언트 스펙 개발(SpiderGen)</li></ul></li>
+        <li class="xp-item"><div class="xp-top"><div class="lbl">2022.02 ~ 현재</div><h3>독립 학습·개인 프로젝트</h3><div class="org">개인 (학습·실험 기간)</div></div><ul class="xp-body"><li>BenchmarkDotNet으로 SIMD·캐시·직렬화 병목 측정·개선</li><li>AI 에이전트 역할별 협업 체계 설계, 이커머스 데모·공용 인프라 설계·포트폴리오 사이트 구축</li><li>오픈웨이트 모델 챗봇 구조 실험, LoRA 어댑터 운영 적용</li></ul></li>
+        <li class="xp-fill" aria-hidden="true"></li>
+      </ol>
+    </div>
+    <div class="xp-skills" aria-label="기술">
+      <div><span class="lbl">Core Competencies</span><span class="chip">OOP / SOLID</span><span class="chip">Profiling</span><span class="chip">AI 에이전트 오케스트레이션</span></div>
+      <div><span class="lbl">Languages</span><span class="chip">C#</span><span class="chip">Java</span><span class="chip">JavaScript</span></div>
+      <div><span class="lbl">Frameworks · Platforms</span><span class="chip">.NET / BCL</span><span class="chip">WPF</span><span class="chip">Unity</span><span class="chip">Spring</span></div>
+      <div><span class="lbl">Optimization · Tools</span><span class="chip">BenchmarkDotNet</span><span class="chip">xUnit</span><span class="chip">SIMD / AVX2</span><span class="chip">Protobuf</span><span class="chip">ZSTD</span></div>
+      <div><span class="lbl">AI Agent Tools</span><span class="chip">Claude Code</span><span class="chip">Codex</span><span class="chip">Grok Build</span><span class="chip">Cursor</span><span class="chip">Antigravity</span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ───────── S8 Archive · 마키 + 카드 ───────── -->
+<style>
+#archive{padding:clamp(100px,10vw,160px) 0 clamp(120px,12vw,200px)}
+.mq{overflow:clip;white-space:nowrap;margin-bottom:clamp(40px,4vw,72px)}.mq div{display:inline-block;font-family:var(--en);font-weight:700;font-size:clamp(60px,7.6vw,146px);line-height:1.1;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.55);will-change:transform}
+.ar-head{max-width:860px;margin-bottom:44px}.ar-head h2{font-size:var(--fs-md);margin-bottom:12px}.ar-head p{color:var(--w90)}
+.ar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.ac{border:1px solid var(--line);padding:clamp(20px,1.8vw,32px);min-height:340px;display:flex;flex-direction:column;position:relative;transition:border-color .7s ease}
+.ac:hover,.ac:focus-within{border-color:rgba(52,224,176,.75)}
+.ac h3{font-size:clamp(19px,1.35vw,26px);line-height:1.4;margin:8px 0 12px}.ac p{color:var(--w90);margin-bottom:16px}.ac .tags{margin-bottom:16px}
+.ac .foot{margin-top:auto}.ac small{display:block;margin-top:12px;font-size:13px;color:var(--w70)}
+.ac .more{font-weight:600;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;display:inline-block}.ac:hover .more,.ac:focus-within .more{opacity:1;transform:none}
+.ar-end{text-align:center;margin-top:56px}
+@media(hover:none){.ac .more{opacity:1;transform:none}}
+@media(max-width:1199px){.ar-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:767px){.ar-grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(-1*var(--gut));padding:0 var(--gut) 12px}.ac{flex:none;width:78vw;min-width:0;scroll-snap-align:center;min-height:300px}}
+</style>
+<section id="archive">
+  <div class="mq" aria-hidden="true"><div id="mq">ARCHIVE · EXPERIMENTS · ARCHIVE · EXPERIMENTS · ARCHIVE · EXPERIMENTS · ARCHIVE · EXPERIMENTS · </div></div>
+  <div class="wrap">
+    <div class="ar-head fu"><h2>과거 작업과 실험</h2><p>AI·SI 에이전트를 본격적으로 활용하기 전에 직접 구현하고 사용했던 작업과 실험을 실행 화면과 함께 정리했습니다.</p></div>
+    <div class="ar-grid fu" tabindex="0" role="group" aria-label="과거 작업과 실험 카드">
+      <article class="ac main"><div class="lbl">AI·SI EXPERIMENT</div><h3>3D 포트폴리오 광장</h3><p>이 사이트의 내용을 걸어 다니며 둘러보는 3D 공간입니다. three.js로 AI·SI 에이전트와 함께 만들었습니다.</p><div class="foot"><a class="btn" href="https://pf-samples.sworksong.workers.dev/plaza/" target="_blank" rel="noopener">광장 둘러보기 ↗</a><small>받는 양이 많은 편이라 와이파이에서 여는 것을 권합니다.</small></div></article>
+      <article class="ac"><div class="lbl">CANVAS GAME</div><h3>Canvas 피하기 게임</h3><p>HTML Canvas와 JavaScript로 만든 브라우저 게임입니다.</p><div class="tags"><span class="chip">HTML</span><span class="chip">Canvas</span><span class="chip">JavaScript</span></div><div class="foot"><a class="more" href="../../about-me/log/canvas-dodge-game-before-game-development/">작업 기록 보기</a></div></article>
+      <article class="ac"><div class="lbl">WPF DESKTOP APP</div><h3>엑셀 행 매핑 WPF 앱</h3><p>반복적인 엑셀 작업의 생산성을 높이기 위해 만든 데스크톱 앱입니다.</p><div class="tags"><span class="chip">C#</span><span class="chip">WPF</span><span class="chip">MVVM</span><span class="chip">Excel</span></div><div class="foot"><a class="more" href="../../about-me/log/excel-row-mapping-wpf-app/">작업 기록 보기</a></div></article>
+      <article class="ac"><div class="lbl">ANDROID AR</div><h3>Android AR 캠프파이어 앱</h3><p>VR/AR 콘텐츠 개발 과정(메디치이앤에스) 수강 중 제작한 Android AR 앱입니다.</p><div class="tags"><span class="chip">Android</span><span class="chip">AR</span><span class="chip">Mobile</span></div><div class="foot"><a class="more" href="../../about-me/log/first-ar-project-using-real-space-and-motion/">작업 기록 보기</a></div></article>
+    </div>
+    <div class="ar-end fu"><a class="btn" href="../../about-me/log/">기록 전체 보기</a></div>
+  </div>
+</section>
+
+<!-- ───────── S9 Contact · Footer ───────── -->
+<style>
+#contact{padding:clamp(80px,8vw,140px) 0 28px;overflow:clip}
+#contact .blob{left:25%;bottom:-18%;width:50%;height:46%;transform-origin:50% 100%}
+.ct-top{display:grid;grid-template-columns:1fr 1fr;gap:48px clamp(40px,6vw,120px);position:relative}
+.ct-top h2{font-size:var(--fs-xxl);font-weight:700;line-height:1.3}
+.ct-row{border-bottom:1px solid var(--line);padding:18px 0}.ct-row .v{display:block;font-size:var(--fs-md);font-weight:600;line-height:1.4;text-align:left}.ct-row button.v:hover{color:var(--o)}
+.ct-links{display:flex;flex-wrap:wrap;gap:10px;padding-top:26px}
+.send{display:block;width:100%;text-align:center;background:var(--o);border-radius:55px;padding:24px;font-family:var(--en);font-weight:700;font-size:16px;color:#000;margin-top:clamp(48px,5vw,80px);position:relative;transition:background .25s,color .25s}.send:hover{background:#fff;color:#000}
+.ft{display:flex;gap:clamp(40px,8vw,140px);flex-wrap:wrap;margin-top:clamp(64px,7vw,120px);position:relative;font-size:var(--fs-sm)}
+.ft h3{font-family:var(--en);font-size:16px;font-weight:700;margin-bottom:12px}.ft a{color:var(--w70);display:block;line-height:2}.ft a:hover{color:#fff}.ft p{color:var(--w70);max-width:420px}
+.wm{font-family:var(--en);font-weight:700;line-height:1;white-space:nowrap;margin:clamp(48px,5vw,80px) 0 28px;position:relative;font-size:12vw;overflow:clip;padding:.08em 0 .16em}
+.wm span{display:inline-block;white-space:pre}.js .wm span{transform:translateY(110%);transition:transform .7s cubic-bezier(.2,.7,.2,1)}.js .wm.in span{transform:none}
+.wm .l{display:inline-block}.wm .s{display:none}
+.cp{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:var(--fs-sm);color:var(--w70);position:relative}.cp a:hover,.cp button:hover{color:#fff}
+@media(max-width:767px){.ct-top{grid-template-columns:1fr}.wm .l{display:none}.wm .s{display:inline-block}}
+</style>
+<section id="contact">
+  <div class="blob" id="ctBlob"></div>
+  <div class="wrap">
+    <div class="ct-top fu">
+      <h2>함께 일할<br>엔지니어를<br><span class="o">찾고 계신가요?</span></h2>
+      <div>
+        <div class="ct-row"><span class="lbl">Email</span><button class="v" id="mailCopy" aria-label="이메일 주소 복사: sworksong@gmail.com">sworksong@gmail.com</button></div>
+        <div class="ct-row"><span class="lbl">Location</span><span class="v">Seoul, South Korea</span></div>
+        <div class="ct-links"><a class="btn" href="../../about-me/resume/">이력서</a><a class="btn" href="../../about-me/cover-letter/">자기소개서</a><a class="btn" href="https://github.com/s-work-song" target="_blank" rel="noopener">GitHub ↗</a></div>
+      </div>
+    </div>
+    <a class="send magnet" href="mailto:sworksong@gmail.com">SEND EMAIL</a>
+    <div class="ft">
+      <div><h3>Pages</h3><a href="../../about-me/resume/">이력서</a><a href="../../about-me/cover-letter/">자기소개서</a><a href="../../about-me/research/">연구 경험</a><a href="../../about-me/ai-workflow/">AI·SI 활용 단계</a><a href="../../about-me/log/">기록</a><a href="../../about-me/architecture/">개발·배포 환경</a><a href="../../about-me/#about-faq">자주 묻는 질문</a></div>
+      <div><h3>Notation</h3><p>이 사이트는 AI에 SI(Super Intelligence)를 함께 적어 AI·SI로 표기합니다.</p><a href="https://s-work-song.github.io/ssw-portfolio-public/about-me/" target="_blank" rel="noopener">AI·SI 표기 안내 ↗</a></div>
+    </div>
+    <div class="wm" id="wm" aria-label="Song Sangwoon"><div class="l" aria-hidden="true">Song Sangwoon</div><div class="s" aria-hidden="true">SSW</div></div>
+    <div class="cp"><span>© SSW All rights reserved</span><button id="replay">인트로 다시 보기</button><a href="#top">Back to Top ↑</a></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const RM = { matches: false };   /* 요청에 따라 OS의 '동작 줄이기' 설정과 상관없이 항상 재생 */
+const hasG = !!(window.gsap && window.ScrollTrigger);
+if (hasG) gsap.registerPlugin(ScrollTrigger);
+
+/* ── 부드러운 스크롤 (Lenis) ── */
+let lenis = null;
+if (window.Lenis && hasG && !RM.matches) {
+  lenis = new Lenis({ duration: 1.1 }); window.__sswLenis = lenis;
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(t => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+let goSecT = 0; const goSec = t => { goTo(t); clearTimeout(goSecT); goSecT = setTimeout(() => { const d = t.getBoundingClientRect().top; if (Math.abs(d) > 6) { const y = Math.round(d + scrollY); lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); } }, 1400); };
+['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => clearTimeout(goSecT), { passive: true }));
+const lock = on => { on ? lenis?.stop() : lenis?.start(); root.style.overflow = on ? 'hidden' : ''; };
+const goTo = (y, dur = 1) => { if (lenis) lenis.scrollTo(y, { duration: dur }); else scrollTo({ top: typeof y === 'number' ? y : y.getBoundingClientRect().top + scrollY, behavior: RM.matches ? 'auto' : 'smooth' }); };
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const t = $(a.getAttribute('href')); if (!t) return;
+  e.preventDefault(); closeMenu(); goSec(t);
+});
+
+/* ── 헤더: 내리면 숨고 올리면 나옴, 현재 섹션 메뉴 주황, 진행 막대 ── */
+const hdr = $('#hdr'), progI = $('#prog i');
+const navMap = { about: 'about', projects: 'projects', research: 'research', lab: 'research', levels: 'levels', experience: 'experience', archive: '', contact: 'contact' };
+const secs = Object.keys(navMap).map(id => $('#' + id));
+let lastY = 0;
+function onScroll() {
+  const y = scrollY, vh = innerHeight;
+  hdr.classList.toggle('hide', y > vh * .9 && y > lastY + 2 ? true : y < lastY - 2 ? false : hdr.classList.contains('hide'));
+  if (y <= vh * .9) hdr.classList.remove('hide');
+  lastY = y; hdr.classList.toggle('solid', y > vh * .9);
+  progI.style.transform = `scaleY(${Math.min(1, y / Math.max(1, root.scrollHeight - vh))})`;
+  let cur = '';
+  for (const s of secs) if (s.getBoundingClientRect().top <= vh * .5) cur = navMap[s.id];
+  $$('#hdr nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur));
+}
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+/* ── 전체 메뉴 ── */
+const menu = $('#menu'), burger = $('#burger');
+function openMenu() { menu.classList.add('open'); menu.inert = false; root.classList.add('menu-open'); burger.setAttribute('aria-expanded', 'true'); burger.setAttribute('aria-label', '전체 메뉴 닫기'); lock(true); }
+function closeMenu() { if (!menu.classList.contains('open')) return; menu.classList.remove('open'); menu.inert = true; root.classList.remove('menu-open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', '전체 메뉴 열기'); lock(false); }
+burger.addEventListener('click', () => menu.classList.contains('open') ? closeMenu() : openMenu()); $('#menuX').addEventListener('click', closeMenu);
+menu.addEventListener('click', e => { if (e.target === menu) closeMenu(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+
+/* ── 등장(fade-up): 20% 들어오면 한 번만 ── */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
+$$('.fu').forEach(el => io.observe(el));
+
+/* ── 커서(PC만) · 자석 버튼 ── */
+if (matchMedia('(hover:hover) and (pointer:fine)').matches && !RM.matches) {
+  const cur = $('#cur'), cDot = $('.c-dot', cur), cRing = $('.c-ring', cur); root.classList.add('cc');
+  let cx = -200, cy = -200, tx = -200, ty = -200;
+  const kind = el => !el?.closest ? '' : el.closest('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable=""],[contenteditable=true]') ? 'is-text' : el.closest('.cir:not(.on)') ? 'is-view' : el.closest('a,button,[role=tab],select,label,summary') ? 'is-link' : '';
+  const setKind = el => { const k = kind(el); for (const c of ['is-text', 'is-view', 'is-link']) cur.classList.toggle(c, c === k); };
+  addEventListener('mousemove', e => { tx = e.clientX; ty = e.clientY; if (cx < -100) { cx = tx; cy = ty; } cur.classList.remove('out'); cDot.style.transform = `translate3d(${tx}px,${ty}px,0)`; setKind(e.target); });
+  addEventListener('scroll', () => setKind(document.elementFromPoint(tx, ty)), { passive: true });
+  addEventListener('mousedown', () => cur.classList.add('is-down')); addEventListener('mouseup', () => cur.classList.remove('is-down'));
+  document.addEventListener('mouseleave', () => cur.classList.add('out'));
+  (function loop() { cx += (tx - cx) * .22; cy += (ty - cy) * .22; cRing.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`; requestAnimationFrame(loop); })();
+  $$('.magnet').forEach(b => {
+    let gx = 0, gy = 0, x = 0, y = 0, raf = 0;
+    const run = () => { x += (gx - x) * .14; y += (gy - y) * .14; if (Math.abs(gx - x) < .05 && Math.abs(gy - y) < .05) { x = gx; y = gy; raf = 0; } else raf = requestAnimationFrame(run); b.style.transform = x || y ? `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)` : ''; };
+    const aim = (nx, ny) => { gx = nx; gy = ny; if (!raf) raf = requestAnimationFrame(run); };
+    b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); aim((e.clientX - (r.left - x) - r.width / 2) * .22, (e.clientY - (r.top - y) - r.height / 2) * .35); });
+    b.addEventListener('pointerleave', () => aim(0, 0));
+  });
+}
+
+/* ── S1 히어로: 탭 · 자동 재생 6초 · Canvas 배경 4종 ── */
+const hero = (() => {
+  const tabs = $$('.tab'), slides = $$('.slide'), mbar = $('.mbar i'), N = 4, DUR = 6000;
+  let cur = 0, el = 0, paused = false, hold = false, running = false, last = 0;
+  function show(i, focus) {
+    cur = (i + N) % N; el = 0;
+    tabs.forEach((t, k) => { const on = k === cur; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; t.style.setProperty('--p', 0); });
+    slides.forEach((s, k) => s.classList.toggle('on', k === cur));
+    mbar.style.setProperty('--mp', cur / N);
+    if (focus) tabs[cur].focus();
+    bg.set(cur);
+  }
+  function tick(t) {
+    const dt = Math.min(100, t - last); last = t;
+    if (running && !hold && !RM.matches) { el += dt; const k = Math.min(1, el / DUR); tabs[cur].style.setProperty('--p', k); mbar.style.setProperty('--mp', (cur + k) / N); if (el >= DUR) show(cur + 1); }
+    requestAnimationFrame(tick);
+  }
+  tabs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+  const tl = $('#tabs');
+  tl.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); show(cur + 1, true); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); show(cur - 1, true); } });
+  const finePtr = matchMedia('(hover:hover) and (pointer:fine)');                       /* 마우스가 있는 기기에서만 올려 두면 멈춤. 터치에서는 항상 자동으로 넘어감 */
+  tl.addEventListener('mouseenter', () => { if (finePtr.matches) hold = true; }); tl.addEventListener('mouseleave', () => hold = false);
+  tl.addEventListener('focusin', e => { if (finePtr.matches && e.target.matches(':focus-visible')) hold = true; }); tl.addEventListener('focusout', () => hold = false);
+  addEventListener('touchstart', () => hold = false, { passive: true });
+  let sx = null; const top = $('#top');
+  top.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
+  top.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); sx = null; }, { passive: true });
+
+  /* 배경: 01 떠다니는 입자 · 02 노드 연결선 · 03 수평 광선 · 04 격자 */
+  const bg = (() => {
+    const c = $('#heroCv'), x = c.getContext('2d'); let W = 0, H = 0, vis = true, mode = 0; const w = [1, 0, 0, 0];
+    const P = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .00035, vy: (Math.random() - .5) * .00035, r: 1 + Math.random() * 2.4, ph: Math.random() * 6.28 }));
+    const R = Array.from({ length: 26 }, () => ({ y: Math.random(), x: Math.random() * 1.6 - .3, l: .12 + Math.random() * .3, v: .0012 + Math.random() * .004, a: .25 + Math.random() * .6 }));
+    function size() { const d = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); }
+    function frame(t) {
+      x.clearRect(0, 0, W, H);
+      for (let i = 0; i < 4; i++) w[i] += ((i === mode ? 1 : 0) - w[i]) * .05;
+      const pa = Math.max(w[0], w[1]);
+      if (pa > .01) {
+        for (const p of P) { p.x = (p.x + p.vx * (1 + w[1]) + 1) % 1; p.y = (p.y + p.vy + 1) % 1; }
+        if (w[1] > .01) { x.lineWidth = 1; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const dx = (P[i].x - P[j].x) * W, dy = (P[i].y - P[j].y) * H, d = Math.hypot(dx, dy); if (d < 170) { x.strokeStyle = `rgba(52,224,176,${(1 - d / 170) * .55 * w[1]})`; x.beginPath(); x.moveTo(P[i].x * W, P[i].y * H); x.lineTo(P[j].x * W, P[j].y * H); x.stroke(); } } }
+        for (const p of P) { const a = (.35 + .35 * Math.sin(t * .001 + p.ph)) * pa, px = p.x * W, py = p.y * H, g = x.createRadialGradient(px, py, 0, px, py, p.r * 7); g.addColorStop(0, `rgba(150,240,210,${a})`); g.addColorStop(1, 'rgba(52,224,176,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, p.r * 7, 0, 6.28); x.fill(); x.fillStyle = `rgba(255,255,255,${a * .9})`; x.beginPath(); x.arc(px, py, p.r * .6, 0, 6.28); x.fill(); }
+      }
+      if (w[2] > .01) for (const r of R) { r.x += r.v; if (r.x > 1.2) { r.x = -r.l - .1; r.y = Math.random(); } const x0 = r.x * W, x1 = (r.x + r.l) * W, y = r.y * H, g = x.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(52,224,176,0)'); g.addColorStop(.85, `rgba(52,224,176,${r.a * w[2]})`); g.addColorStop(1, `rgba(255,255,255,${r.a * w[2]})`); x.strokeStyle = g; x.lineWidth = 1.5; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke(); }
+      if (w[3] > .01) { const s = 80, off = (t * .012) % s; x.lineWidth = 1; x.strokeStyle = `rgba(255,255,255,${.1 * w[3]})`; x.beginPath(); for (let gx = -s + off; gx < W + s; gx += s) { x.moveTo(gx, 0); x.lineTo(gx, H); } for (let gy = 0; gy < H + s; gy += s) { x.moveTo(0, gy); x.lineTo(W, gy); } x.stroke();
+        for (let gx = -s + off, i = 0; gx < W + s; gx += s, i++) for (let gy = 0, j = 0; gy < H + s; gy += s, j++) { const a = Math.max(0, Math.sin(t * .0012 + i * 1.7 + j * 2.3)) ** 6 * w[3]; if (a > .03) { x.fillStyle = `rgba(52,224,176,${a})`; x.fillRect(gx - 3, gy - 3, 6, 6); x.fillStyle = `rgba(52,224,176,${a * .12})`; x.fillRect(gx, gy, s, s); } } }
+    }
+    function loop(t) { if (vis) frame(t); if (!RM.matches) requestAnimationFrame(loop); }
+    size(); addEventListener('resize', size);
+    new IntersectionObserver(es => vis = es[0].isIntersecting).observe(c);
+    if (RM.matches) frame(0); else requestAnimationFrame(loop);
+    return { set(i) { mode = i; if (RM.matches) { w.fill(0); w[i] = 1; frame(0); } } };
+  })();
+  requestAnimationFrame(t => { last = t; tick(t); });
+  return { start() { running = true; } };
+})();
+
+/* ── S0 인트로 · FX-03: 발광 지점에서 원형 창이 열려 히어로가 됨 ── */
+const intro = (() => {
+  const box = $('#intro'), bgEl = $('.bg', box), gl = $('.gl', box);
+  let done = true, timer = 0;
+  $$('.iw', box).forEach(w => { const s = w.textContent; w.textContent = ''; [...s].forEach(ch => { const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = ch; w.appendChild(sp); }); });
+  const chs = $$('.ch', box);
+  function finish() { root.classList.remove('intro-on'); lock(false); hero.start(); removeEventListener('wheel', open); removeEventListener('touchmove', open); removeEventListener('keydown', open); }
+  function open() {
+    if (done) return; done = true; clearTimeout(timer);
+    const r = gl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    box.style.setProperty('--cx', cx + 'px'); box.style.setProperty('--cy', cy + 'px');
+    gl.classList.add('lit');
+    const end = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) * 1.25;
+    gsap.timeline({ onComplete: finish })
+      .to(box, { '--r': '30px', duration: .45, ease: 'power2.out' })
+      .to($('p', box), { opacity: 0, scale: 1.06, duration: .5 }, '+=.05')
+      .to(box, { '--r': end + 'px', duration: 1.1, ease: 'power2.in' }, '<')
+      .to(bgEl, { opacity: 0, duration: .25 }, '-=.2');
+  }
+  function play() {
+    if (!hasG || RM.matches) { hero.start(); return; }
+    done = false; scrollTo(0, 0); root.classList.add('intro-on'); lock(true);
+    gsap.set(box, { '--r': '-120px' }); gsap.set(bgEl, { opacity: 1 }); gsap.set($('p', box), { opacity: 1, scale: 1 }); gl.classList.remove('lit');
+    gsap.fromTo(chs, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .3, stagger: .03, onComplete() { gl.classList.add('lit'); timer = setTimeout(open, 1800); } });
+    addEventListener('wheel', open, { passive: true }); addEventListener('touchmove', open, { passive: true }); addEventListener('keydown', open);
+  }
+  let seen = false; try { seen = sessionStorage.getItem('ssw-intro') === '1'; sessionStorage.setItem('ssw-intro', '1'); } catch (e) {}
+  if (seen || scrollY > 50) hero.start(); else play();
+  $('#replay').addEventListener('click', () => { if (hasG && !RM.matches) play(); else goTo(0); });
+})();
+
+/* ── S3 Projects: 아코디언. PC는 섹션을 고정한 채 스크롤에 따라 하나씩 열리고, 그 밖에는 화면에 들어오는 순서대로 펼쳐짐 ── */
+const pjs = $$('.pj'); let pjPinned = false, pjGo = null;
+const pjOpen = i => pjs.forEach((x, k) => x.classList.toggle('open', k === i));
+const pjIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !pjPinned) e.target.classList.add('open'); }), { rootMargin: '0px 0px -42% 0px' });
+pjs.forEach((x, i) => { pjIO.observe(x); const h = $('.pj-h', x), act = () => { if (pjPinned && pjGo) pjGo(i); else x.classList.toggle('open'); };
+  h.addEventListener('click', act); h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } }); });
+
+/* ── S4 수치: 점 켜짐 + 카운트 1.2초 ── */
+(() => {
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  const o = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; o.unobserve(e.target); e.target.classList.add('on');
+    const c = $('.cnt', e.target), to = +c.dataset.to;
+    if (RM.matches) return; const t0 = performance.now();
+    (function step(t) { const k = Math.min(1, (t - t0) / 1200); c.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(t0);
+  }), { rootMargin: '0px 0px -35% 0px' });
+  $$('.rs').forEach(r => o.observe(r));
+})();
+
+/* ── S2 About: 비눗방울 막 오브젝트. 글 A(하드웨어)에서는 칩 모양 방울, 글 B(에이전트)에서는 칩이 둥근 행성으로 풀리고 둘레를 소행성 띠가 돎. WebGL이 안 되면 CSS 링 ── */
+const planet = (() => {
+  const host = $('.ab-sticky'), cv = $('#abPlanet'), flash = $('.ab-flash');
+  let P = 0;
+  let gl = false; try { const c = document.createElement('canvas'); gl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {}
+  if (!gl) return { set() {} };
+  root.classList.add('planet-on');
+  const fail = () => root.classList.remove('planet-on');
+  new IntersectionObserver((es, ob) => {          /* About이 화면에 가까워지면 그때 불러옴 */
+    if (!es[0].isIntersecting) return; ob.disconnect();
+    import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js').then(T => { try { build(T); } catch (e) { fail(); } }).catch(fail);
+  }, { rootMargin: '120% 0px' }).observe($('#about'));
+
+  function build(T) {
+    const mobile = matchMedia('(max-width:767px)').matches, still = RM.matches;
+    const ACC = new T.Color(getComputedStyle(root).getPropertyValue('--o').trim() || '#34E0B0');
+    const renderer = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.5)); renderer.setClearColor(0x000000, 0);
+    cv.addEventListener('webglcontextlost', fail);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, .1, 100); cam.position.z = 6;
+
+    /* 비눗방울 막: 보는 각도·흐름에 따라 무지갯빛 간섭색이 돌고, 가운데는 거의 투명, 창문 모양 하이라이트 2개 */
+    const VS = 'uniform float uM;uniform float uT;uniform float uW;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 d=normalize(position);vec3 a=abs(d);float k=pow(pow(a.x,6.)+pow(a.y,6.)+pow(a.z,6.),1./6.);vec3 p=mix(d,d/k*.84,uM);vec3 n=normalize(mix(d,sign(d)*pow(a,vec3(5.)),uM));float w=sin(d.x*3.+uT*1.3)*sin(d.y*4.-uT*1.1)*sin(d.z*3.5+uT*.9);p+=n*w*uW;vP=d;vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*n);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}';
+    const FS = 'uniform vec3 uC;uniform float uT;uniform float uK;uniform float uA;uniform float uB;uniform float uS;uniform float uF;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 n=normalize(vN);vec3 v=normalize(vV);float dv=dot(n,v);float d=abs(dv);float fr=pow(1.-d,1.8);float flow=sin(vP.x*3.1+uT*.35+sin(vP.y*2.3-uT*.25)*1.7)*.5+sin(vP.z*2.7-uT*.3+vP.y*1.9)*.5;float th=fr*1.35+flow*.3+vP.y*.22+uT*.04;vec3 film=.5+.5*cos(6.2832*(th+vec3(0.,.33,.67)));film=mix(film,uC,.28);vec3 nf=n*sign(dv);float s1=smoothstep(.93,.985,dot(nf,normalize(vec3(-.5,.6,.62))));float s2=smoothstep(.955,.99,dot(nf,normalize(vec3(.45,-.55,.7))))*.4;float rim=pow(1.-d,4.);vec3 col=film*(uF+fr)+uC*rim*.55*uK+vec3(s1+s2)*uS;float al=clamp(uB+fr*.68+rim*.3*uK+(s1+s2)*uS,0.,1.)*uA;gl_FragColor=vec4(col,al);}';
+    const film = (side, A, W) => new T.ShaderMaterial({ side, transparent: true, depthWrite: false, vertexShader: VS, fragmentShader: FS, uniforms: { uC: { value: ACC }, uT: { value: 0 }, uK: { value: 1 }, uA: { value: A }, uB: { value: .04 }, uS: { value: 1 }, uF: { value: .16 }, uM: { value: 0 }, uW: { value: W } } });
+    const mats = [];
+    const grp = new T.Group(), wob = new T.Group(); scene.add(grp); grp.add(wob);
+    const geo = new T.SphereGeometry(1, 96, 64), geoS = new T.SphereGeometry(1, 36, 24);
+    const mBack = film(T.BackSide, .45, .03), mFront = film(T.FrontSide, 1, .03), mCore = film(T.FrontSide, .8, .02), mSmall = film(T.FrontSide, 1, .04); mats.push(mBack, mFront, mCore, mSmall);
+    const main = new T.Group(); main.scale.setScalar(1.2); wob.add(main); main.add(new T.Mesh(geo, mBack), new T.Mesh(geo, mFront));
+    const core = new T.Mesh(geo, mCore); wob.add(core);                         /* 칩 안의 코어(하드웨어 상태에서만) */
+
+    /* 칩 둘레를 네모 궤도로 도는 데이터 알갱이(하드웨어 상태에서만) */
+    const subs = [[.42, 0], [-.33, 1.3], [.5, 2.6], [-.4, 3.9], [.36, 5.1], [.7, .7]].slice(0, mobile ? 4 : 6).map(([sp, ph], i) => { const m = new T.Mesh(geoS, mSmall); grp.add(m); return { m, sp, th: ph, ax: i % 3 }; });
+
+        const mGear = new T.ShaderMaterial({ side: T.FrontSide, transparent: true, depthWrite: false, fragmentShader: FS, uniforms: { uC: { value: ACC }, uT: { value: 0 }, uK: { value: 1 }, uA: { value: 1 }, uF: { value: .3 }, uB: { value: .08 }, uS: { value: 1 } },
+      vertexShader: 'varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vP=normal;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}' }); mats.push(mGear);
+    /* 소행성: 울퉁불퉁하지만 모난 데 없는 방울 덩어리 3종을 28개(모바일 14개) 띠 모양 궤도에 흩어 놓음. 가운데 행성은 칩이 둥글게 풀린 방울 */
+    const rockGeo = seed => { const g = new T.SphereGeometry(1, 22, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .26 * Math.sin(3 * x + seed) * Math.sin(2.6 * y + seed * 2) + .17 * Math.sin(3.7 * z + seed * 3) * Math.cos(2.2 * x); p.setXYZ(i, x * k, y * k * .82, z * k); } g.computeVertexNormals(); return g; };
+    const rocks = [rockGeo(.7), rockGeo(2.9), rockGeo(5.3)];
+    const gears = new T.Group(); gears.rotation.set(.4, 0, .28); grp.add(gears); const G = []; let gth = 0;
+    for (let i = 0, n = mobile ? 14 : 28; i < n; i++) { const m = new T.Mesh(rocks[i % 3], mGear), big = i % 9 === 0; m.scale.setScalar(big ? .15 + Math.random() * .05 : .04 + Math.random() * .07); gears.add(m);
+      G.push({ m, a: 1.62 + Math.random() * .62, th: Math.random() * 6.283, y: (Math.random() - .5) * .22, sp: .55 + Math.random() * .5, rx: Math.random() * 2 - 1, ry: Math.random() * 2 - 1 }); }
+
+    /* 별 */
+    const N = mobile ? 150 : 400, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), alp = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const rr = Math.sqrt(Math.random()) * 11, th = Math.random() * 6.283; pos.set([Math.cos(th) * rr, Math.sin(th) * rr, -3 - Math.random() * 5], i * 3); const c = Math.random() < .05 ? ACC : new T.Color(1, 1, 1); col.set([c.r, c.g, c.b], i * 3); siz[i] = 1 + Math.random(); alp[i] = .2 + Math.random() * .6; }
+    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(pos, 3)); sg.setAttribute('color', new T.BufferAttribute(col, 3)); sg.setAttribute('aSize', new T.BufferAttribute(siz, 1)); sg.setAttribute('aAlpha', new T.BufferAttribute(alp, 1));
+    const stars = new T.Points(sg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPR: { value: renderer.getPixelRatio() } },
+      vertexShader: 'attribute float aSize;attribute float aAlpha;attribute vec3 color;uniform float uPR;varying float vA;varying vec3 vC;void main(){vA=aAlpha;vC=color;gl_PointSize=aSize*uPR;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vC,vA*smoothstep(.5,.3,d));}' }));
+    scene.add(stars);
+
+    /* 스크롤 진행률 → 위치(글 기준 오른쪽 → 왼쪽 → 가운데)와 모양(1 = 칩, 0 = 방울 무리) */
+    const HH = Math.tan(T.MathUtils.degToRad(17.5)) * 6; let HW = HH, fit = 1;
+    const ease = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
+    const goal = p => { const xs = HW * (mobile ? .5 : .8), s0 = mobile ? .74 : .68, yb = HH * (mobile ? .56 : .06);
+      if (p < .45) return { m: 1, s: s0, x: xs * (1 - .14 * p / .45), y: yb };
+      if (p < .55) { const t = ease((p - .45) / .1), a = Math.sin(t * Math.PI); return { m: 1 - t, s: s0 + .2 * a, x: mix(xs * .86, -xs * .86, t), y: yb - HH * .2 * a }; }
+      if (p < .85) return { m: 0, s: s0, x: -xs * (.86 + .14 * (p - .55) / .3), y: yb };
+      const t = (p - .85) / .15; return { m: 0, s: s0 + t * t * 2.9, x: mix(-xs, 0, ease(Math.min(1, t * 1.6))), y: yb * (1 - t) }; };
+    const cur = { s: .68, x: 0, y: 0, p: 0, m: 1, mx: 0, my: 0, hov: 0, sv: 0 };
+    let first = true, mx = 0, my = 0, lastY = scrollY, vis = false, raf = 0, last = 0, time = 0, pulse = 0, pv = 0, px = 0;
+    const sq = th => { const c = Math.cos(th), s = Math.sin(th), k = Math.pow(Math.pow(Math.abs(c), 8) + Math.pow(Math.abs(s), 8), 1 / 8); return [c / k, s / k]; };
+    function size() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); HW = HH * cam.aspect; fit = Math.max(.5, Math.min(1, HW / 1.75)); }
+    function frame(dt) {
+      const pp = still ? .7 : P, g = goal(pp), k = first || still ? 1 : 1 - Math.pow(.92, dt * 60); first = false;
+      cur.s += (g.s - cur.s) * k; cur.x += (g.x - cur.x) * k; cur.y += (g.y - cur.y) * k; cur.p += (pp - cur.p) * k; cur.m += (g.m - cur.m) * k;
+      const km = 1 - Math.pow(.94, dt * 60); cur.mx += (mx - cur.mx) * km; cur.my += (my - cur.my) * km;
+      let x = cur.x, y = cur.y, sc = cur.s * fit, stretch = 0, boost = 0; const M = cur.m, B = 1 - M;
+      if (!still) {
+        time += dt; const dy = scrollY - lastY; lastY = scrollY;
+        cur.sv += (Math.min(60, Math.abs(dy)) - cur.sv) * .12; boost = cur.sv * .12;         /* 스크롤 속도: 공전이 빨라지고 막이 더 출렁임 */
+        main.rotation.y += dt * (.25 * M + .08) + dy * .002; main.rotation.x = .45 * M; core.rotation.y -= dt * .5; core.rotation.x = .45 * M; stars.rotation.z += dt * .006;
+        pv += (-70 * pulse - 9 * pv) * dt; pulse += pv * dt; gth += dt * .45 * (1 + boost) + dy * .004;
+                                         /* 클릭하면 통통 튐 */
+        x += cur.mx * .2 + Math.sin(time * .5) * .04; y += -cur.my * .14 + Math.sin(time * .8) * .07;
+        const vx = dt > 0 ? (x - px) / dt : 0; px = x; stretch = Math.max(-.16, Math.min(.16, vx * .035));
+        const hd = Math.hypot(cur.mx * HW - x, -cur.my * HH - y); cur.hov += ((hd < 1.6 * sc ? 1 : 0) - cur.hov) * km;
+        sc *= 1 + cur.hov * .07 + pulse * .12; stars.position.set(-cur.mx * .25, cur.my * .15, 0);
+      }
+      grp.scale.setScalar(sc); grp.position.set(x, y, 0); grp.rotation.set(cur.my * .3, cur.mx * .3, -stretch * 1.2);
+      wob.scale.set(1 + Math.abs(stretch), 1 - Math.abs(stretch) * .6, 1);
+      core.scale.setScalar(.52 * Math.max(0, M) + .0001); core.visible = M > .02;
+      const eM = ease(Math.max(0, Math.min(1, M))), eB = ease(Math.max(0, Math.min(1, B)));
+      main.scale.setScalar(mix(1.02, 1.2, eM)); gears.scale.setScalar(.25 + .75 * eB); gears.visible = B > .02;
+      G.forEach(o => { const th = o.th + gth * o.sp * Math.pow(1.9 / o.a, 1.5), a = o.a * (1 + Math.abs(pulse) * .35);      /* 안쪽 궤도일수록 빠르게. 스크롤하면 더 돌고, 클릭하면 띠가 잠깐 넓어짐 */
+        o.m.position.set(Math.cos(th) * a, o.y + Math.sin(th * 2 + o.a * 5) * .04, Math.sin(th) * a * .94); o.m.rotation.set(time * o.rx * .6, time * o.ry * .6, 0); });
+      gears.rotation.z = .28 + Math.sin(time * .25) * .06;
+      subs.forEach((o, i) => { o.th += dt * o.sp * (1 + boost) * 2; const [qx, qy] = sq(o.th), ra = 1.5 + (i % 2) * .22;
+        o.m.position.set(o.ax === 2 ? 0 : qx * ra, o.ax === 0 ? qy * ra : o.ax === 1 ? 0 : qx * ra, o.ax === 0 ? 0 : qy * ra); o.m.scale.setScalar(.055 * eM + .0001); o.m.visible = M > .02; });
+      const out = Math.max(0, Math.min(1, (cur.p - .86) / .14)), glow = 1 + out * 1.5 + cur.hov * .9 + Math.abs(pulse) * 2, wb = .03 + boost * .012 + Math.abs(pulse) * .08;
+      mats.forEach(m => { m.uniforms.uT.value = time; m.uniforms.uK.value = glow; }); mGear.uniforms.uK.value = glow * 1.7; mGear.uniforms.uA.value = Math.min(1, eB * 1.6);
+      mBack.uniforms.uM.value = mFront.uniforms.uM.value = mCore.uniforms.uM.value = M; mBack.uniforms.uW.value = mFront.uniforms.uW.value = wb * (1 - M * .6);
+      flash.style.opacity = (Math.sin(out * Math.PI) * .6).toFixed(3); cv.style.opacity = (1 - Math.max(0, (cur.p - .93) / .07)).toFixed(3);
+      renderer.render(scene, cam);
+    }
+    function loop(t) { raf = 0; if (!vis) return; frame(Math.min(.05, (t - last) / 1000 || 0)); last = t; raf = requestAnimationFrame(loop); }
+    const kick = () => { if (still) { frame(0); return; } if (vis && !raf) { last = performance.now(); lastY = scrollY; raf = requestAnimationFrame(loop); } };
+    new ResizeObserver(() => { size(); if (still) frame(0); }).observe(host); size();
+    new IntersectionObserver(es => { vis = es[0].isIntersecting; kick(); }).observe(host);       /* 화면 밖이면 렌더링을 멈춤 */
+    if (!still) {
+      addEventListener('pointermove', e => { const r = host.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width * 2 - 1; my = (e.clientY - r.top) / r.height * 2 - 1; }, { passive: true });
+      addEventListener('pointerdown', () => { if (vis) pv += 2.2; }, { passive: true });
+    }
+    frame(0);
+  }
+  return { set(p) { P = p; } };
+})();
+
+/* ── S6 원: 클릭하면 활성화, 활성 상태에서 다시 누르면 해당 단계 페이지로 ── */
+const cirs = $$('.cir');
+let lvSingle = false; const lvC = $('.lv-center');
+const lvSet = i => { cirs.forEach((c, k) => c.classList.toggle('on', k === i)); lvC.style.opacity = i < 0 ? 0 : 1; if (i >= 0) { lvC.firstElementChild.textContent = String(i + 1).padStart(2, '0'); lvC.lastElementChild.textContent = $('span', cirs[i]).textContent; } };
+cirs.forEach((c, i) => {
+  c.addEventListener('click', e => { if (lvSingle && !c.classList.contains('on')) { e.preventDefault(); lvSet(i); } });
+  c.addEventListener('focus', () => { if (lvSingle) lvSet(i); });
+});
+const lvIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !lvSingle) { e.target.classList.add('on'); } }), { threshold: .5 });
+
+/* ── S8 마키: 스크롤 속도에 따라 빨라지고 섹션을 벗어날 때 느려지며 멈춤 ── */
+const mq = $('#mq'); let mqX = 0, mqV = 0, mqK = 1, mqLast = scrollY;
+if (!RM.matches) (function loop() {
+  const dy = Math.abs(scrollY - mqLast); mqLast = scrollY;
+  mqV += ((1.2 + dy * .35) * mqK - mqV) * .08;
+  const half = mq.scrollWidth / 2; mqX = (mqX - mqV) % half; mq.style.transform = `translate3d(${mqX}px,0,0)`;
+  requestAnimationFrame(loop);
+})();
+
+/* ── S9: 이메일 복사 · 워드마크 ── */
+const toast = $('#toast'); let toastT = 0;
+$('#mailCopy').addEventListener('click', async () => {
+  let ok = true; try { await navigator.clipboard.writeText('sworksong@gmail.com'); } catch (e) { ok = false; }
+  toast.textContent = ok ? '복사했습니다' : '복사하지 못했습니다. 주소를 직접 선택해 주세요.'; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2000);
+});
+const wm = $('#wm');
+$$('.l,.s', wm).forEach(line => { const s = line.textContent; line.textContent = ''; [...s].forEach((ch, i) => { const sp = document.createElement('span'); sp.textContent = ch; sp.style.transitionDelay = i * .04 + 's'; line.appendChild(sp); }); });
+function fitWm() { const l = $$('.l,.s', wm).find(x => x.offsetParent); if (!l) return; wm.style.fontSize = '100px'; const w = l.scrollWidth; wm.style.fontSize = (100 * wm.clientWidth / w * .99) + 'px'; }
+fitWm(); addEventListener('resize', fitWm); document.fonts?.ready.then(() => { fitWm(); hasG && ScrollTrigger.refresh(); });
+new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { wm.classList.add('in'); ob.disconnect(); } }, { threshold: .4 }).observe(wm);
+
+/* ── 스크롤 연동 구간 (FX-04 · FX-05 · FX-06). 화면 폭·모션 설정이 바뀌면 다시 구성 ── */
+function staticMode() { planet.set(.7); if (matchMedia('(min-width:768px)').matches) { lvSingle = true; lvSet(0); } else cirs.forEach(c => lvIO.observe(c)); $('.rs-line i').style.transform = 'scaleY(1)'; $('#rsItems').classList.add('done'); }
+if (!hasG) { staticMode(); return; }
+{ let rt = 0, lh = document.body.offsetHeight; new ResizeObserver(() => { const h = document.body.offsetHeight; if (Math.abs(h - lh) < 2) return; lh = h; clearTimeout(rt); rt = setTimeout(() => ScrollTrigger.refresh(), 250); }).observe(document.body); }
+const mm = gsap.matchMedia();
+mm.add({ all: '(min-width:0px)', wide: '(min-width:768px)', desk: '(min-width:1200px)', tallA: '(min-height:560px)', tallX: '(min-height:600px)', tallL: '(min-height:680px)' }, ctx => {
+  const { wide, desk, tallA, tallX, tallL } = ctx.conditions, rm = false, pinA = tallA, pinX = tallX, pinL = wide && tallL, pinP = desk && tallL;
+  if (rm) { staticMode(); return; }
+  root.classList.toggle('pin-ab', pinA); root.classList.toggle('pin-lv', pinL); root.classList.toggle('pin-xp', pinX); root.classList.toggle('flow-lv', wide && !pinL);
+  const vw = () => innerWidth, vh = () => innerHeight;
+
+  /* S2 About: A → B 교체, 링 이동·확대 후 화면 밖으로 (FX-04, FX-05) */
+  const ring = $('.ab-ring'), A = $('.ab-a'), B = $('.ab-b');
+  gsap.set([ring, A, B], { force3D: true });
+  if (!pinA) { gsap.set([A, B], { clearProps: 'all' }); planet.set(.7); } else gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#about', start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true, onUpdate: s => planet.set(s.progress), onRefresh: s => planet.set(s.progress) } })
+    .fromTo(ring, { x: () => vw() * .3, y: () => -vh() * .5, scale: .5, opacity: .5 }, { x: 0, y: () => -vh() * .02, scale: 1, opacity: 1, duration: .1, ease: 'sine.inOut' }, .45)
+    .to(A, { autoAlpha: 0, y: -70, duration: .05 }, .45)
+    .fromTo(B, { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: .05 }, .5)
+    .to(B, { autoAlpha: 0, duration: .06 }, .85)
+    .to(ring, { scale: 2.8, duration: .15, ease: 'sine.in' }, .85)
+    .to(ring, { opacity: 0, duration: .04 }, .96);
+
+  /* S3 Projects: 고정 구간을 4등분해 차례로 하나씩 엶 (PC) */
+  root.classList.toggle('pin-pj', pinP); pjPinned = pinP;
+  if (pinP) { pjOpen(0); const st = ScrollTrigger.create({ trigger: '.pj-pin', start: 'top top', end: 'bottom bottom', onUpdate: s => pjOpen(Math.min(3, Math.floor(s.progress * 4))) }); pjGo = i => goTo(st.start + (st.end - st.start) * (i + .5) / 4, .8); }
+
+  /* S4 진행선: 가운데에서 곧게 내려가 Lab 머리 위 점에서 끝남 (FX-05) */
+  const rsI = $('#rsItems');
+  gsap.fromTo('.rs-line i', { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: rsI, start: 'top 62%', end: 'bottom 62%', scrub: .3, onUpdate: s => rsI.classList.toggle('done', s.progress > .995), onRefresh: s => rsI.classList.toggle('done', s.progress > .995) } });
+
+  /* S6 Levels: 고정한 채 01 → 06 차례로 점등 (PC·태블릿) */
+  if (wide && !pinL) { lvSingle = true; cirs.forEach(c => lvIO.unobserve(c)); lvSet(0); }
+  else if (pinL) {
+    lvSingle = true; cirs.forEach(c => lvIO.unobserve(c)); lvSet(-1);
+    ScrollTrigger.create({ trigger: '.lv-pin', start: 'top top', end: 'bottom bottom', onUpdate: s => lvSet(Math.min(5, Math.floor(s.progress * 6.4))), onLeaveBack: () => lvSet(-1), onEnter: () => lvSet(0) });
+  } else { lvSingle = false; cirs.forEach(c => lvIO.observe(c)); }
+
+  /* S7 Experience: 세로 스크롤 → 가로 이동 (FX-06, PC·태블릿) */
+  let xpKey = null;
+  if (pinX) {
+    const track = $('#xpTrack'), items = $$('.xp-item'), fill = $('.xp-fill'), view = $('#xpView'), pin = $('.xp-pin');
+    const st = { p: 0 };
+    const geo = () => { const iw = items[0].offsetWidth, pad = parseFloat(getComputedStyle(track).paddingLeft), n = items.length - 1; const max = Math.max(0, pad + n * iw - (vw() - iw - pad)); return { iw, pad, n, max, span: max + vw() - pad }; };
+    const apply = () => {
+      const g = geo(), head = g.pad + st.p * g.span;               /* 채움선의 끝: 첫 점에서 출발해 마지막에는 화면 오른쪽 끝 */
+      track.style.transform = `translate3d(${-st.p * g.max}px,0,0)`;
+      fill.style.width = `calc(100vw + ${head}px)`;
+      const c = Math.max(0, Math.min(g.n, Math.floor((head - g.pad + 8) / g.iw)));
+      items.forEach((it, i) => { it.classList.toggle('cur', i === c); it.classList.toggle('past', i < c); });
+    };
+    const tw = gsap.to(st, { p: 1, ease: 'none', onUpdate: apply, scrollTrigger: { trigger: pin, start: 'top top', end: 'bottom bottom', scrub: .4, onRefresh: apply } });
+    apply();
+    xpKey = e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault();
+      const g = geo(), now = Math.max(0, Math.min(g.n, Math.floor((g.pad + st.p * g.span - g.pad + 8) / g.iw)));
+      const c = Math.max(0, Math.min(g.n, now + (e.key === 'ArrowRight' ? 1 : -1)));
+      const tp = c === g.n ? 1 : c * g.iw / g.span, sc = tw.scrollTrigger; goTo(sc.start + (sc.end - sc.start) * tp, .6);
+    };
+    view.addEventListener('keydown', xpKey);
+  }
+
+  /* S8 → S9: 마키가 멈추고 광원이 커져 Contact 배경이 됨 (FX-05) */
+  ScrollTrigger.create({ trigger: '#archive', start: 'bottom 85%', end: 'bottom 35%', onUpdate: s => mqK = 1 - s.progress, onLeaveBack: () => mqK = 1 });
+  gsap.fromTo('#ctBlob', { scale: .25, opacity: .2 }, { scale: 1, opacity: 1, ease: 'none', scrollTrigger: { trigger: '#contact', start: 'top 95%', end: 'top 20%', scrub: .4 } });
+
+  ScrollTrigger.refresh();
+  return () => {
+    root.classList.remove('pin-ab', 'pin-lv', 'pin-xp', 'pin-pj', 'flow-lv'); pjPinned = false; pjGo = null; lvSingle = false; mqK = 1;
+    if (xpKey) $('#xpView').removeEventListener('keydown', xpKey);
+    $('#xpTrack').style.transform = ''; $('.xp-fill').style.width = ''; $$('.xp-item').forEach(i => i.classList.remove('cur', 'past'));
+  };
+});
+})();
+</script>
+<style>
+#menu{overflow-y:auto}#menu .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:40px}#menu h2{font-family:var(--en);font-size:var(--fs-sm);font-weight:500;color:var(--w70);margin-bottom:14px}
+#menu .big a{font-family:var(--en);font-weight:700;font-size:clamp(30px,5.4vh,60px);line-height:1.3;display:inline-block;transition:color .2s,transform .3s}#menu .big a:hover,#menu .big a:focus-visible{color:var(--o);transform:translateX(16px)}
+#menu .small a{display:block;font-size:var(--fs-lead);line-height:2;color:var(--w90)}#menu .small a:hover{color:var(--o)}#menu .m-foot{margin-top:40px}
+@media(max-width:767px){#menu .cols{grid-template-columns:1fr}}
+/* 닫기 버튼: 햄버거와 같은 자리·같은 선 길이(30px) */
+#menu .x{font-size:0;display:grid;place-items:center}#menu .x::before,#menu .x::after{content:"";grid-area:1/1;width:30px;height:2px;background:#fff;transform:rotate(45deg)}#menu .x::after{transform:rotate(-45deg)}@media(max-width:767px){#menu .x{top:8px}}
+/* ══ 공통(랜딩·서브 같은 규칙): 스크롤바 · 헤더 · 메뉴 버튼 · 전체 메뉴 · 푸터 ══ */
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.32);border-radius:999px;border:4px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background-color:var(--o)}
+@supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}}
+#hdr{transition:transform .4s ease,opacity .4s,background-color .3s,box-shadow .3s}
+#hdr::before{background:linear-gradient(rgba(0,0,0,.9),transparent);transition:opacity .3s}
+#hdr.solid{background:#000;box-shadow:0 1px 0 rgba(255,255,255,.14)}#hdr.solid::before{opacity:0}
+#hdr nav{transition:opacity .25s,visibility .25s}
+.hdr-r{display:flex;align-items:center}
+.burger{position:relative;display:block;width:44px;height:44px;margin-left:clamp(20px,3vw,56px);margin-right:-7px}
+.burger span{position:absolute;left:7px;top:21px;display:block;width:30px;height:2px;background:#fff;transition:transform .45s cubic-bezier(.65,0,.2,1)}
+.burger span:first-child{transform:translateY(-4.5px)}.burger span:last-child{transform:translateY(4.5px)}
+.burger[aria-expanded=true] span:first-child{transform:rotate(45deg)}.burger[aria-expanded=true] span:last-child{transform:rotate(-45deg)}
+@media(max-width:1199px){.burger{margin-left:0}}
+/* 메뉴가 열리면 헤더가 메뉴 위에 남고, 같은 버튼이 X로 바뀜 */
+html.menu-open #hdr{z-index:70;transform:none;opacity:1;background:#000;box-shadow:none}html.menu-open #hdr::before{opacity:0}html.menu-open #hdr nav{opacity:0;visibility:hidden}
+#menu .x{display:none}
+#menu{justify-content:flex-start;overflow-y:auto;padding:104px var(--gutx) 40px}
+#menu .cols{display:block;margin-top:auto}#menu .cols h2{display:none}#menu .m-foot{margin-bottom:auto}#menu h2{font-family:var(--en);font-size:var(--fs-sm);font-weight:500;color:var(--w70);margin-bottom:14px}
+#menu .big a{font-family:var(--en);font-weight:700;font-size:clamp(24px,5.4vh,60px);line-height:1.3;display:inline-block;transition:color .2s,transform .3s}#menu .big a:hover,#menu .big a:focus-visible,#menu .big a.on{color:var(--o);transform:translateX(16px)}
+#menu .big>div{opacity:0;transform:translateY(18px);transition:opacity .4s,transform .5s cubic-bezier(.2,.7,.2,1)}#menu.open .big>div{opacity:1;transform:none}
+#menu.open .big>div:nth-child(2){transition-delay:.05s}#menu.open .big>div:nth-child(3){transition-delay:.1s}#menu.open .big>div:nth-child(4){transition-delay:.15s}#menu.open .big>div:nth-child(5){transition-delay:.2s}#menu.open .big>div:nth-child(6){transition-delay:.25s}#menu.open .big>div:nth-child(7){transition-delay:.3s}
+#menu .m-foot{margin-top:40px;padding-top:0;display:flex;gap:32px;flex-wrap:wrap;color:var(--w70);font-size:var(--fs-sm)}#menu .m-foot a:hover{color:#fff}
+/* 푸터 */
+.ft{display:flex;gap:clamp(40px,8vw,140px);flex-wrap:wrap;position:relative;font-size:var(--fs-sm)}
+.ft h3{font-family:var(--en);font-size:16px;font-weight:700;margin-bottom:12px}.ft a,.ft button{color:var(--w70);display:block;line-height:2;text-align:left}.ft a:hover,.ft button:hover{color:#fff}.ft p{color:var(--w70);max-width:420px}
+.wm{font-family:var(--en);font-weight:700;line-height:1;white-space:nowrap;margin:clamp(48px,5vw,80px) 0 28px;position:relative;font-size:12vw;overflow:clip;padding:.08em 0 .16em}
+.wm span{display:inline-block;white-space:pre}.js .wm span{transform:translateY(110%);transition:transform .7s cubic-bezier(.2,.7,.2,1)}.js .wm.in span{transform:none}
+.wm .l{display:inline-block}.wm .s{display:none}
+.cp{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:var(--fs-sm);color:var(--w70);position:relative}.cp a:hover,.cp button:hover{color:#fff}
+@media(max-width:767px){.wm .l{display:none}.wm .s{display:inline-block}.ft{gap:32px 40px}}
+@media(max-width:767px){#menu{padding-top:80px;padding-bottom:28px}}
+@media(max-height:520px){#menu .m-foot{margin-top:24px}}
+/* ══ 랜딩: 섹션 이동 플로팅 페이징 ══ */
+#pager{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:45;display:flex;flex-direction:column;align-items:flex-end;transition:opacity .35s}
+#pager a{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:5px 6px;min-height:22px}
+#pager span{font-family:var(--en);font-size:12px;font-weight:500;letter-spacing:.02em;color:#fff;opacity:0;transform:translateX(8px);transition:opacity .25s,transform .3s;white-space:nowrap;text-shadow:0 0 10px #000,0 0 4px #000;pointer-events:none}
+#pager i{display:block;width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.4);transition:height .35s cubic-bezier(.65,0,.2,1),background-color .25s}
+#pager a:hover i,#pager a:focus-visible i{background:#fff}#pager a:hover span,#pager a:focus-visible span{opacity:1;transform:none}
+#pager a.on i{height:22px;background:var(--o)}#pager a.on span{color:var(--o)}
+@media(min-width:1560px){#pager a.on span{opacity:1;transform:none}}
+.intro-on #pager,html.menu-open #pager{opacity:0;pointer-events:none}
+@media(max-width:1199px){#pager{right:8px}}
+@media(max-width:767px){#pager{right:1px}#pager a{padding:4px 6px;min-height:0}#pager span{display:none}#pager i{width:5px;height:5px}#pager a.on i{height:16px}}
+/* ══ 랜딩: 낮은 화면 높이 대응 ══ */
+.pin-ab .ab-sticky,.pin-pj .pj-sticky,.pin-lv .lv-sticky,.pin-xp .xp-sticky{height:100svh}   /* 모바일 주소창을 뺀 높이에 맞춤 */
+#top{min-height:min(620px,max(480px,100svh))}
+@media(max-height:520px){#top{min-height:440px}.slide h1,.slide h2{margin-bottom:14px}.slide p{margin-bottom:18px}}
+.flow-lv .lv-hex{--s:min(820px,100vw - 2*var(--gut))!important}   /* 고정이 풀린 태블릿·가로 화면: 육각 배치를 폭 기준으로 */
+/* Experience 가로 이동: 높이가 모자라면 위쪽 제목을 침범하지 않게(가운데 정렬은 여유가 있을 때만) */
+.pin-xp .xp-view{align-items:stretch}.pin-xp .xp-track{margin-block:auto}
+@media(max-height:760px){.pin-xp .xp-track{--th:96px}.pin-xp .xp-top{padding-bottom:16px}.pin-xp .xp-body{padding-top:18px}.pin-xp .xp-sticky{padding-top:72px;padding-bottom:14px}.pin-xp .xp-skills{margin-top:12px;padding-top:12px}}
+@media(max-width:767px) and (max-height:720px){.pin-xp .xp-track{--th:92px}.pin-xp .xp-head .btn{display:none}.pin-xp .xp-head .lead{margin-bottom:8px}}
+/* 가로로 눕힌 폰: Levels 원을 3열로 줄여 한 화면에 들어오게 */
+@media(max-width:767px) and (orientation:landscape){.lv-hex{--d:min(calc((100vw - 2*var(--gut) - 44px)/3),210px);grid-template-columns:repeat(3,var(--d))}}
+</style>
+<nav id="pager" aria-label="섹션 이동"><a href="#top" data-sec="top" aria-label="Home 섹션으로"><span>Home</span><i></i></a><a href="#about" data-sec="about" aria-label="About 섹션으로"><span>About</span><i></i></a><a href="#projects" data-sec="projects" aria-label="Projects 섹션으로"><span>Projects</span><i></i></a><a href="#research" data-sec="research" aria-label="Research 섹션으로"><span>Research</span><i></i></a><a href="#lab" data-sec="lab" aria-label="Lab 섹션으로"><span>Lab</span><i></i></a><a href="#levels" data-sec="levels" aria-label="Levels 섹션으로"><span>Levels</span><i></i></a><a href="#experience" data-sec="experience" aria-label="Experience 섹션으로"><span>Experience</span><i></i></a><a href="#archive" data-sec="archive" aria-label="Archive 섹션으로"><span>Archive</span><i></i></a><a href="#contact" data-sec="contact" aria-label="Contact 섹션으로"><span>Contact</span><i></i></a></nav>
+<script>
+/* 랜딩: 섹션 이동 플로팅 페이징 — 현재 섹션 표시 */
+(() => { const as = [...document.querySelectorAll('#pager a')], ss = as.map(a => document.getElementById(a.dataset.sec));
+  const up = () => { let k = 0; ss.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * .5) k = i; }); as.forEach((a, i) => { a.classList.toggle('on', i === k); i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); };
+  addEventListener('scroll', up, { passive: true }); addEventListener('resize', up); up(); })();
+</script>
+</body>
+</html>

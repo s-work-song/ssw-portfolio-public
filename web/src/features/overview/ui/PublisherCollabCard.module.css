@@ -1,0 +1,61 @@
+/* 소개 첫 패널 아래의 협업 디자인 카드다. 넓은 화면은 글·화면 두 칸, 좁은 화면은 한 줄로 쌓는다. */
+.card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: center;
+  gap: clamp(20px, 4vw, 36px);
+  scroll-margin-top: 96px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-text);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.25rem, 3.6vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.text {
+  margin: 0;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+.text strong {
+  color: var(--text);
+}
+
+/* 포인트 색 단추다(.hover-btn-primary와 함께 쓴다). 반전 단추는 페이지 끝 다음 장 이동에만 쓴다. */
+.link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}

@@ -18,6 +18,7 @@ import AiWorkflowPreview from '@/features/ai-workflow/ui/AiWorkflowPreview';
 import ArchitecturePreview from '@/features/architecture/ui/ArchitecturePreview';
 import OptimizationPreview from '@/features/research/ui/OptimizationPreview';
 import SiTerminologyNotice from '@/features/ai-workflow/ui/SiTerminologyNotice';
+import PublisherCollabCard from '@/features/overview/ui/PublisherCollabCard';
 import { aboutArchiveProjects, aboutDestinations, aboutOverview, aboutProjects, aboutSectionHeadings } from '@/features/overview/data/about';
 import { openWeightExperiments } from '@/features/experiments/data/openWeightExperiments';
 import styles from './Overview.module.css';
@@ -36,6 +37,8 @@ export default function OverviewPage() {
         <PageHeroTitle size="lg">{aboutOverview.title}</PageHeroTitle>
         <PageHeroLead size="lg" paragraphs={aboutOverview.paragraphs} />
       </PageHero>
+
+      <PublisherCollabCard />
 
       {/* Grid of Sections */}
       <div className={styles.destinations}>
