@@ -12,7 +12,7 @@ export interface FaqItem {
   /** 답 문단 아래에 붙는 작은 표. 첫 열은 행 이름으로 읽힌다. */
   table?: FaqTable;
   /** 답 문단 아래에 나란히 놓는 두 카드. title에 무엇을 비교하는지 적는다. 뒤 카드가 강조색이라 달라진 쪽이 먼저 보인다. */
-  compare?: { title: string; before: FaqCompareCard; after: FaqCompareCard; note?: string };
+  compare?: { title: string; before: FaqCompareCard; after: FaqCompareCard };
   /** 소제목 아래 카드로 놓는 불릿 묶음. 묶음마다 작은 카드 하나로 보인다. */
   bullets?: readonly FaqBulletSection[];
   /** 표·비교 카드·불릿 뒤에 이어지는 문단. 모두 없으면 answer 뒤에 그대로 붙는다. */
@@ -26,7 +26,7 @@ export interface FaqItem {
 export interface FaqCompareCard {
   label: string;
   title: string;
-  text: string;
+  text: string | readonly string[];
 }
 
 export interface FaqBulletSection {
@@ -99,11 +99,10 @@ function FaqAnswer({ item }: { item: FaqItem }) {
               <div key={card.label} className={index === 1 ? `${styles.compareCard} ${styles.compareAfter}` : styles.compareCard}>
                 <span className={styles.compareLabel}>{card.label}</span>
                 <p className={styles.compareTitle}>{card.title}</p>
-                <p>{emphasize(card.text)}</p>
+                {(typeof card.text === 'string' ? [card.text] : card.text).map((paragraph) => <p key={paragraph}>{emphasize(paragraph)}</p>)}
               </div>
             ))}
           </div>
-          {item.compare.note && <p className={styles.bulletNote}>{emphasize(item.compare.note)}</p>}
         </div>
       )}
       {item.bullets?.map((section, sectionIndex) => (
