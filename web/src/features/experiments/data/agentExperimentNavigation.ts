@@ -71,7 +71,7 @@ export const AGENT_EXPERIMENT_SHOWCASE = {
   url: 'https://pf-samples.sworksong.workers.dev/plaza/',
   linkLabel: '광장 둘러보기',
   /** 광장 버튼 옆에 나란히 두는 보조 링크. */
-  secondaryLink: { url: 'https://pf-samples.sworksong.workers.dev/showcase-game/', label: '쇼케이스 게임' },
+  secondaryLink: { url: 'https://pf-samples.sworksong.workers.dev/showcase-game/about/', label: '쇼케이스 게임' },
   note: '받는 양이 많은 편이라 와이파이에서 여는 것을 권합니다.',
   images: [
     { src: '/images/agent-experiments/portfolio-plaza/plaza-fountain.webp', alt: '분수 광장 너머로 소개관·전시관·상영관이 보이는 3D 포트폴리오 광장', caption: '분수 광장' },
