@@ -28,7 +28,10 @@ export const publisherCollab = {
     strong: '처음부터 끝까지 저 혼자 작업',
     after: '했습니다.',
   },
-  collabNote: '화려한 디자인과 스크롤 연출이 필요한 작업이라면 웹 퍼블리셔 지인과 함께합니다. 같은 소개 내용을 협업으로 새로 꾸민 랜딩 페이지를 직접 확인해 보세요.',
+  collabNotes: [
+    '화려한 디자인과 스크롤 연출이 필요한 작업이라면 웹 퍼블리셔 지인과 함께합니다.',
+    '같은 소개 내용을 협업으로 새로 꾸민 랜딩 페이지를 직접 확인해 보세요.',
+  ],
   href: '/showcases/publisher-collab/index.html',
   label: '협업 디자인 보기',
   image: {
