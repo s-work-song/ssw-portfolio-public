@@ -10,12 +10,35 @@ export interface FaqItem {
   answer: string | readonly string[];
   /** 답 문단 아래에 붙는 작은 표. 첫 열은 행 이름으로 읽힌다. */
   table?: FaqTable;
-  /** 표 뒤에 이어지는 문단. 표 없이 쓰면 answer 뒤에 그대로 붙는다. */
+  /** 답 문단 아래에 나란히 놓는 두 카드. title에 무엇을 비교하는지 적는다. 뒤 카드가 강조색이라 달라진 쪽이 먼저 보인다. */
+  compare?: { title: string; before: FaqCompareCard; after: FaqCompareCard };
+  /** 소제목 아래 카드로 놓는 불릿 묶음. 묶음마다 작은 카드 하나로 보인다. */
+  bullets?: readonly FaqBulletSection[];
+  /** 표·비교 카드·불릿 뒤에 이어지는 문단. 모두 없으면 answer 뒤에 그대로 붙는다. */
   answerAfter?: string | readonly string[];
   /** 답 아래에 붙는 기록 글 링크. */
   log?: { slug: string; title: string };
   /** 답 아래에 붙는 사이트 안 다른 화면 링크. */
   link?: { href: string; label: string };
+}
+
+export interface FaqCompareCard {
+  label: string;
+  title: string;
+  text: string;
+}
+
+export interface FaqBulletSection {
+  title: string;
+  groups: readonly FaqBulletGroup[];
+  /** 카드 아래에 붙는 한 줄 설명. */
+  note?: string;
+}
+
+export interface FaqBulletGroup {
+  /** 카드가 하나뿐이면 묶음 소제목으로 충분하므로 비운다. */
+  title?: string;
+  items: readonly string[];
 }
 
 export interface FaqTable {
@@ -61,6 +84,36 @@ function FaqAnswer({ item }: { item: FaqItem }) {
           {item.table.note && <p className={styles.tableNote}>{item.table.note}</p>}
         </div>
       )}
+      {item.compare && (
+        <div role="group" aria-labelledby={`faq-compare-${item.id}`}>
+          <p id={`faq-compare-${item.id}`} className={styles.blockHeading}>{item.compare.title}</p>
+          <div className={styles.compare}>
+            {[item.compare.before, item.compare.after].map((card, index) => (
+              <div key={card.label} className={index === 1 ? `${styles.compareCard} ${styles.compareAfter}` : styles.compareCard}>
+                <span className={styles.compareLabel}>{card.label}</span>
+                <p className={styles.compareTitle}>{card.title}</p>
+                <p>{card.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {item.bullets?.map((section, sectionIndex) => (
+        <div key={section.title} role="group" aria-labelledby={`faq-bullets-${item.id}-${sectionIndex}`}>
+          <p id={`faq-bullets-${item.id}-${sectionIndex}`} className={styles.blockHeading}>{section.title}</p>
+          <div className={styles.bulletGroups}>
+            {section.groups.map((group) => (
+              <div key={group.title ?? section.title} className={styles.bulletGroup}>
+                {group.title && <p className={styles.bulletTitle}>{group.title}</p>}
+                <ul className={styles.bullets}>
+                  {group.items.map((text) => <li key={text}>{text}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {section.note && <p className={styles.bulletNote}>{section.note}</p>}
+        </div>
+      ))}
       {after.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       {(item.log || item.link) && (
         <ul className={styles.related}>
