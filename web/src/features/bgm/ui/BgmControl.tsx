@@ -3,11 +3,12 @@
 /**
  * 머리글의 배경음악(BGM) 단추다. 지금 시즌 테마에 곡이 있을 때만 보인다(지금은 크리스마스).
  *
- * 왼쪽 단추는 바로 재생·일시 정지, 오른쪽 작은 단추는 패널을 연다. 패널에는 지금 곡, 다음 곡,
+ * 왼쪽 단추는 바로 재생·일시 정지, 오른쪽 작은 단추는 패널을 연다. 패널에는 지금 곡, 재생 위치 막대(BgmSeekBar), 다음 곡,
  * 음량, 판 선택(악기·오르골), 곡 목록이 있다. 목록은 곡 단위이고 판은 따로 고른다(샘플 사이트 캐럴 재생기와 같은 방식). 재생 자체는 bgmPlayer(모듈 싱글턴)가 맡으므로
  * 이 부품이 사라져도(다른 화면으로 옮겨도) 소리는 이어진다.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import BgmSeekBar from './BgmSeekBar';
 import {
   BGM_SERVER_STATE,
   getBgmSnapshot,
@@ -30,9 +31,9 @@ import { RadioGroup, RadioItem } from '@/components/ui/RadioGroup';
 import styles from './BgmControl.module.css';
 
 /** 판마다 만든 방식 한 문장이다. 목록에 있는 판만 출처 문구에 붙인다. */
-const VERSION_CREDITS: Record<BgmVersion, string> = {
-  instrument: '악기판은 FluidSynth와 GeneralUser GS 음색으로 렌더링했습니다.',
-  musicbox: '오르골판은 샘플 없이 Python으로 직접 합성했습니다.',
+const VERSION_CREDITS: Record<BgmVersion, { name: string; how: string }> = {
+  instrument: { name: '악기판', how: 'FluidSynth와 GeneralUser GS 음색으로 렌더링했습니다.' },
+  musicbox: { name: '오르골판', how: '샘플 없이 Python으로 직접 합성했습니다.' },
 };
 
 export default function BgmControl() {
@@ -124,6 +125,8 @@ export default function BgmControl() {
             <p className={styles.state} aria-live="polite">{stateText}</p>
           </div>
 
+          <BgmSeekBar />
+
           <div className={styles.controls}>
             <button type="button" className={styles.controlButton} onClick={togglePlay}>
               {playing || ducked ? '일시 정지' : '재생'}
@@ -186,10 +189,17 @@ export default function BgmControl() {
             ))}
           </ol>
 
-          <p className={styles.credit}>
-            퍼블릭 도메인 캐럴을 직접 편곡했습니다. {versions.map((version) => VERSION_CREDITS[version]).join(' ')}{' '}
-            다른 음원이나 영상을 재생하면 잠시 줄었다가 끝나면 다시 이어집니다.
-          </p>
+          <div className={styles.credit}>
+            <p>퍼블릭 도메인 캐럴을 직접 편곡했습니다.</p>
+            <ul className={styles.creditList}>
+              {versions.map((version) => (
+                <li key={version}>
+                  <strong>{VERSION_CREDITS[version].name}</strong> {VERSION_CREDITS[version].how}
+                </li>
+              ))}
+            </ul>
+            <p>다른 음원이나 영상을 재생하면 잠시 줄었다가, 끝나면 다시 이어집니다.</p>
+          </div>
         </div>
       )}
     </div>
