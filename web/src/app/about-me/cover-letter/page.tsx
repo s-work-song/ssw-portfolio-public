@@ -903,7 +903,7 @@ export default function CoverLetterPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <p style={{ margin: 0, fontSize: '0.8125rem', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--accent-text)' }}>구직 안내</p>
           <h3 style={sectionTitleStyle}>자주 묻는 질문</h3>
-          <p style={leadStyle}>구직 과정에서 자주 받는 질문을 모았습니다.</p>
+          <p style={leadStyle}>구직 과정에서 자주 받거나 궁금해하실 만한 질문을 모았습니다.</p>
         </div>
         <FaqList categories={coverLetterFaqCategories} anchorPrefix="cover-letter-faq" />
       </CoverPanel>
