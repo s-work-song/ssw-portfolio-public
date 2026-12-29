@@ -2,6 +2,7 @@ import Link from 'next/link';
 import LogReadingLink from '@/features/logs/navigation/LogReadingLink';
 import styles from './FaqList.module.css';
 
+/** 답·표·카드의 글에서 `**구절**`로 감싼 부분은 굵게 보인다. 문항마다 결론과 핵심만 한두 곳 쓴다. */
 export interface FaqItem {
   /** 문항 고유 이름. 화면에서 `<anchorPrefix>-<id>` 앵커로 쓰인다. */
   id: string;
@@ -11,7 +12,7 @@ export interface FaqItem {
   /** 답 문단 아래에 붙는 작은 표. 첫 열은 행 이름으로 읽힌다. */
   table?: FaqTable;
   /** 답 문단 아래에 나란히 놓는 두 카드. title에 무엇을 비교하는지 적는다. 뒤 카드가 강조색이라 달라진 쪽이 먼저 보인다. */
-  compare?: { title: string; before: FaqCompareCard; after: FaqCompareCard };
+  compare?: { title: string; before: FaqCompareCard; after: FaqCompareCard; note?: string };
   /** 소제목 아래 카드로 놓는 불릿 묶음. 묶음마다 작은 카드 하나로 보인다. */
   bullets?: readonly FaqBulletSection[];
   /** 표·비교 카드·불릿 뒤에 이어지는 문단. 모두 없으면 answer 뒤에 그대로 붙는다. */
@@ -38,7 +39,8 @@ export interface FaqBulletSection {
 export interface FaqBulletGroup {
   /** 카드가 하나뿐이면 묶음 소제목으로 충분하므로 비운다. */
   title?: string;
-  items: readonly string[];
+  /** 예시처럼 딸린 내용이 있으면 sub에 적어 하위 불릿으로 보인다. */
+  items: readonly (string | { text: string; sub: readonly string[] })[];
 }
 
 export interface FaqTable {
@@ -58,12 +60,17 @@ export interface FaqCategory {
   items: readonly FaqItem[];
 }
 
+/** `**구절**` 표기를 굵은 글씨로 바꾼다. 그 밖의 마크다운은 다루지 않는다. */
+function emphasize(text: string) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, index) => (index % 2 === 1 ? <strong key={index}>{part}</strong> : part));
+}
+
 function FaqAnswer({ item }: { item: FaqItem }) {
   const paragraphs = typeof item.answer === 'string' ? [item.answer] : item.answer;
   const after = item.answerAfter === undefined ? [] : typeof item.answerAfter === 'string' ? [item.answerAfter] : item.answerAfter;
   return (
     <div className={styles.answer}>
-      {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      {paragraphs.map((paragraph) => <p key={paragraph}>{emphasize(paragraph)}</p>)}
       {item.table && (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -76,7 +83,7 @@ function FaqAnswer({ item }: { item: FaqItem }) {
                 <tr key={row[0]}>
                   {row.map((cell, index) => (index === 0
                     ? <th key={cell} scope="row">{cell}</th>
-                    : <td key={`${index}-${cell}`} className={index === item.table?.emphasizeColumn ? styles.emphasis : undefined}>{cell}</td>))}
+                    : <td key={`${index}-${cell}`} className={index === item.table?.emphasizeColumn ? styles.emphasis : undefined}>{emphasize(cell)}</td>))}
                 </tr>
               ))}
             </tbody>
@@ -92,10 +99,11 @@ function FaqAnswer({ item }: { item: FaqItem }) {
               <div key={card.label} className={index === 1 ? `${styles.compareCard} ${styles.compareAfter}` : styles.compareCard}>
                 <span className={styles.compareLabel}>{card.label}</span>
                 <p className={styles.compareTitle}>{card.title}</p>
-                <p>{card.text}</p>
+                <p>{emphasize(card.text)}</p>
               </div>
             ))}
           </div>
+          {item.compare.note && <p className={styles.bulletNote}>{emphasize(item.compare.note)}</p>}
         </div>
       )}
       {item.bullets?.map((section, sectionIndex) => (
@@ -106,15 +114,24 @@ function FaqAnswer({ item }: { item: FaqItem }) {
               <div key={group.title ?? section.title} className={styles.bulletGroup}>
                 {group.title && <p className={styles.bulletTitle}>{group.title}</p>}
                 <ul className={styles.bullets}>
-                  {group.items.map((text) => <li key={text}>{text}</li>)}
+                  {group.items.map((entry) => (typeof entry === 'string'
+                    ? <li key={entry}>{emphasize(entry)}</li>
+                    : (
+                      <li key={entry.text}>
+                        {emphasize(entry.text)}
+                        <ul className={styles.subBullets}>
+                          {entry.sub.map((text) => <li key={text}>{text}</li>)}
+                        </ul>
+                      </li>
+                    )))}
                 </ul>
               </div>
             ))}
           </div>
-          {section.note && <p className={styles.bulletNote}>{section.note}</p>}
+          {section.note && <p className={styles.bulletNote}>{emphasize(section.note)}</p>}
         </div>
       ))}
-      {after.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      {after.map((paragraph) => <p key={paragraph}>{emphasize(paragraph)}</p>)}
       {(item.log || item.link) && (
         <ul className={styles.related}>
           {item.log && (
