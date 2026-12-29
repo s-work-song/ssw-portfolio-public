@@ -435,6 +435,12 @@ export const COVER_LETTER_SECTIONS = {
     title: '테스트 전형 안내',
     leads: ['채용 과정 중에 있을 수 있는 테스트 전형에 대한 기준을, 참여 가능한 내용부터 순서대로 적었습니다. 어떤 전형이든 모든 진행 과정에서 AI·SI 에이전트를 활용할 수 있다는 것을 전제로 합니다.'],
   },
+  faq: {
+    id: 'cover-letter-faq',
+    eyebrow: JOB_GUIDE_EYEBROW,
+    title: '자주 묻는 질문',
+    leads: ['구직 과정에서 자주 받거나 궁금해하실 만한 질문을 모았습니다.'],
+  },
   ambitions: {
     id: 'cover-letter-ambitions',
     title: '함께 일하게 된다면',

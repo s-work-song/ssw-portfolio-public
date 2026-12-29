@@ -18,6 +18,7 @@ import AiWorkflowPreview from '@/features/ai-workflow/ui/AiWorkflowPreview';
 import ArchitecturePreview from '@/features/architecture/ui/ArchitecturePreview';
 import OptimizationPreview from '@/features/research/ui/OptimizationPreview';
 import SiTerminologyNotice from '@/features/ai-workflow/ui/SiTerminologyNotice';
+import AboutFaq from '@/features/overview/ui/AboutFaq';
 import PublisherCollabCard from '@/features/overview/ui/PublisherCollabCard';
 import { aboutArchiveProjects, aboutDestinations, aboutOverview, aboutProjects, aboutSectionHeadings } from '@/features/overview/data/about';
 import { openWeightExperiments } from '@/features/experiments/data/openWeightExperiments';
@@ -105,6 +106,8 @@ export default function OverviewPage() {
       <AiWorkflowPreview />
 
       <AgentExperimentGallery />
+
+      <AboutFaq />
 
       {/* Bottom CTA to start with Resume */}
       <NextStepCta

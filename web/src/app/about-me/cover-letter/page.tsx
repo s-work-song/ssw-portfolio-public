@@ -14,6 +14,8 @@ import { AskAiButton } from '@/features/chat';
 import CareerTurningPointPreview from '@/features/profile/ui/CareerTurningPointPreview';
 import LogReadingLink from '@/features/logs/navigation/LogReadingLink';
 import SimdRecordChallenge from '@/features/research/ui/SimdRecordChallenge';
+import FaqList from '@/components/faq/FaqList';
+import { coverLetterFaqCategories } from '@/features/profile/data/coverLetterFaq';
 import {
   AMBITIONS,
   CORE_VALUES,
@@ -461,6 +463,17 @@ export default function CoverLetterPage() {
           <TagCards items={HIRING_TESTS} headingLevel={4} />
         </ul>
         <AskAiButton align="end" question="자기소개서의 「테스트 전형 안내」에서 과제 종류마다 어떻게 참여하는지 설명해 주세요." />
+      </CoverPanel>
+
+      {/* FAQ: 구직 안내 구간의 자주 묻는 질문. 문항은 features/profile/data/coverLetterFaq에서만 고친다. */}
+      <CoverPanel id={COVER_LETTER_SECTIONS.faq.id}>
+        <SectionHeading
+          variant="stacked"
+          eyebrow={COVER_LETTER_SECTIONS.faq.eyebrow}
+          title={COVER_LETTER_SECTIONS.faq.title}
+          intro={COVER_LETTER_SECTIONS.faq.leads[0]}
+        />
+        <FaqList categories={coverLetterFaqCategories} anchorPrefix="cover-letter-faq" />
       </CoverPanel>
 
       {/* Ambitions: 자기소개서 마무리 */}
